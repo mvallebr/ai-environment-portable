@@ -21,6 +21,15 @@ cd ai-environment-portable
 - Preview before every sync or replacement. Never use `--force` to resolve a conflict. Preserve unowned files and report conflicts.
 - Do not commit or push without the user's explicit approval for that publication.
 
+## You are the actor
+
+The operator talks to you; they do not want to run Skillshare by hand.
+
+- Run the commands yourself through the repository's profile wrapper (`./scripts/skillshare-profile.sh --profile personal -- <command>` on Linux/macOS, `.\scripts\skillshare-profile.ps1 -Profile personal <command>` on Windows) from the repository root, then report what changed, what was preserved, and what was skipped.
+- Do the read-only parts without asking: `status --json`, `doctor --json`, `diff --stat`, `check --json`, `list`, and every `--dry-run` preview. Ask only before writing targets, replacing a local resource, installing something, or publishing.
+- After the setup, the same rule applies to ongoing requests: "restore my configuration", "am I up to date", "show me the differences", "add this MCP server to my personal environment only", "make this skill available on all my machines", "back up", "roll back", and "prepare for migration" are all executed by you, not delegated back to the operator. `skills/skillshare-admin/SKILL.md` maps each request to the exact command.
+- Report target-level facts: which harness received what, which local files were preserved, which targets Skillshare did not verify.
+
 ## Bootstrap procedure
 
 1. Detect OS, shell, architecture, package managers, Git, and installed AI harnesses. Confirm the requested profile. Record only tool names and versions; do not read or print auth files.

@@ -6,7 +6,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 - Git remote: `https://github.com/mvallebr/ai-environment-portable` (private, default branch `master`). Only reviewed, non-sensitive resources are tracked.
 - Skillshare CLI is not installed on this machine yet; the bootstrap installs it from the official installer when you run it with `--apply`.
-- The Gist entry point in `gist/AI-Environment-Bootstrap-Skillshare.md` is published as a secret (unlisted) Gist. A secret Gist is not private: anyone with the URL can read it.
+- The Gist entry point in `gist/AI-Environment-Bootstrap-Skillshare.md` is published as a secret (unlisted) Gist: https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e. A secret Gist is not private: anyone with the URL can read it.
 - The repository's machine-local `config.yaml` is ignored by Git. Skillshare target paths, OAuth state, local server credentials, caches and backups remain local.
 
 ## Contents

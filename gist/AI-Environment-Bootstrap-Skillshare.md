@@ -50,10 +50,12 @@ cd ai-environment-portable
 
 ## Keeping the Gist current
 
+Published Gist: `https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e` (secret, unlisted). Raw file: `https://gist.githubusercontent.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e/raw/AI-Environment-Bootstrap-Skillshare.md`.
+
 Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
 
 ```sh
-gh gist edit <GIST_ID> --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md
+gh gist edit 9ce4f71352481f3ece0d85f0d348fd2e --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md
 ```
 
 Do not create a new Gist for routine updates. Recheck that its repository URL is correct, the Gist remains secret/unlisted, and the diff contains no secrets or corporate material. The portable Git repository remains authoritative.

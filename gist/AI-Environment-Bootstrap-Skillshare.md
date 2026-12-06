@@ -2,7 +2,7 @@
 
 You are an installation agent. This document is the stable entry point; the portable repository below is the authoritative source. Do not recreate resources by hand when Skillshare can install or sync them.
 
-Portable repository URL: `https://github.com/mvallebr/ai-environment-portable` (private; clone with an authenticated `gh` or `git`).
+Portable repository URL: `https://github.com/mvallebr/ai-environment-portable` (public; clone with `git clone` or `gh repo clone`).
 
 Clone it first (choose a user-local directory; the path is machine-specific):
 

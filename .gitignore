@@ -1,7 +1,7 @@
 # Skillshare's machine-local config, credentials, target paths and active profile.
 /config.yaml
 /config.yaml.*
-/bootstrap-profile
+/.bootstrap-profile
 /profiles/*/config.yaml
 
 # Runtime state, backups, caches and private session data.

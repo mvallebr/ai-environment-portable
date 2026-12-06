@@ -112,7 +112,7 @@ Put it under `skills/<name>/SKILL.md`, validate frontmatter and content, run Ski
 `skills/chrome-control/SKILL.md` is the reference. Two paths: the OMP browser relay for the user's own signed-in Chrome, and a managed headless Chromium (the `chrome-devtools` MCP server) for everything else.
 
 - The relay needs the extension in the profile of the Chrome that actually runs, its native host registered in the same profile, and the relay daemon up. Check with `browser.targets({app:"relay"})`; re-register the host with `omp browser-relay install --no-chrome` and reload the extension.
-- "No omp browser relay found: omp has no relay endpoint to use" means the endpoint file names a pid that no longer owns the socket (the native host re-execs after an omp update). Run `scripts/browser-relay-connect.sh` from the repository to republish it; that is a local cache write, not a configuration change.
+- "No omp browser relay found: omp has no relay endpoint to use" means the endpoint file names a pid that no longer owns the socket (the native host re-execs after an omp update). Run the repository's `../../scripts/browser-relay-connect.sh` to republish it; that is a local cache write, not a configuration change.
 - The `chrome-devtools` MCP server is launched through the `skillshare-chrome-devtools-mcp` shim, installed by the bootstrap into `~/.local/bin`. Keep the Chrome path out of `mcp.yaml`: the shim resolves it locally.
 - Chrome 136 and newer ignore `--remote-debugging-port` for the default user data directory; a CDP attachment to the user's main profile is therefore not available, only to a separate profile.
 

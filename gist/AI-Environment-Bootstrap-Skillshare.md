@@ -47,7 +47,7 @@ The operator talks to you; they do not want to run Skillshare by hand.
 
 The repository tracks `mcp.yaml` as the Skillshare MCP source (`sources.mcp`). Credentials are environment references (`{fromEnv: VAR}`) only; the values stay in a local, uncommitted file that the shell profiles load. The receiving clients are detected per machine: the bootstrap writes `mcp.targets` into the machine-local `config.yaml` and then runs `sync mcp`, so a harness installed later is picked up without editing the repository. Clients that cannot hold an environment reference block the whole sync and are never selected, and a client whose MCP file is a symlink is skipped because Skillshare only manages regular files.
 
-Browser control has two paths: the OMP browser relay for the user's own signed-in Chrome, and a headless Chromium for everything else (the `chrome-devtools` MCP server, launched through a shim that resolves the Chrome binary locally). The `chrome-control` skill documents both, including the relay registration steps and the Chrome 136 limit on `--remote-debugging-port` for the default profile.
+Browser control has two paths: the OMP browser relay for the user's own signed-in Chrome, and a headless Chromium for everything else (the `chrome-devtools` MCP server, launched through a shim that resolves the Chrome binary locally). The `chrome-control` skill documents both, including the relay registration steps, the Chrome 136 limit on `--remote-debugging-port` for the default profile, and `scripts/browser-relay-connect.sh`, which republishes the relay endpoint when the extension's native host re-execs after an omp update and leaves the published pid stale.
 
 ## Shared steering and review workflow
 

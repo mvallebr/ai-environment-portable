@@ -21,6 +21,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.
 - `scripts/skillshare-profile.sh`: runs every Skillshare command against this profile with the local credential files loaded.
 - `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path.
+- `scripts/browser-relay-connect.sh`: republish the browser relay endpoint after the extension's native host re-execs (the harness otherwise reports "no relay endpoint").
 - `docs/portability.md`: supported mechanisms, profile boundaries and known gaps.
 - `bootstrap.sh` / `bootstrap.ps1`: explicit, repeatable setup for macOS/Linux and Windows PowerShell.
 - `.portable-environment.yaml` and `VERSION-INFO.md`: resource scope and version policy.

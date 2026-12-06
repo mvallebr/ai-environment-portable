@@ -36,6 +36,20 @@ Machine facts that decide whether this works:
 
 Rules: it is the user's real browser, so never navigate a borrowed tab without authorization, and prefer a new tab (`browser.open({name, url})` without `target`) over taking over a tab they are using.
 
+### When the harness says "no relay endpoint"
+
+The relay server is the extension's native host process. After an omp update that process re-execs itself, so the endpoint file it publishes in `~/.omp/browser-relay/endpoints/` keeps the pre-exec pid while the listening socket already belongs to the new pid. The harness accepts an endpoint only when the pid named in the file owns that socket, so it reports "omp has no relay endpoint to use" and lists no tab even though the relay is serving.
+
+Republish it from the live process:
+
+```sh
+bash scripts/browser-relay-connect.sh
+```
+
+It writes the correct `<pid>-<port>` file and prunes the dead ones. It touches only that endpoint cache: it never navigates a tab and never changes a harness configuration. Then check with `browser.targets({ app: "relay" })`.
+
+The other escape hatch is the `browser.relayUrl` setting, which points the harness straight at a relay URL. Use it for a relay forwarded from another machine; on the local machine the port changes every time Chrome restarts, so the helper is the better route.
+
 ## Headless Chromium
 
 In OMP:

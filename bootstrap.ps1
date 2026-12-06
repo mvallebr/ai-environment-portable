@@ -79,6 +79,49 @@ $CodexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.c
 if ((Get-Command codex -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $CodexHome 'config.toml'))) { $CodexFound = $true }
 if ($CodexFound -or $SelectedTargets.Count -gt 0) { Add-SelectedTarget 'universal' }
 Write-Host "Skillshare targets selected: $(if ($SelectedTargets) { $SelectedTargets -join ', ' } else { 'none' })"
+
+# MCP receiving clients: detected per machine, so a new harness is picked up without
+# touching the portable source. Clients that cannot hold an environment reference block
+# the whole MCP sync, so they are never selected; a client whose MCP file is a symlink
+# is skipped because Skillshare only manages regular files.
+$script:McpTargets = @()
+$script:McpSkipped = @()
+function Add-McpClient {
+    param([string]$Id, [string]$File, [string]$Dir)
+    if ($script:McpTargets -contains $Id) { return }
+    if ($File -and (Test-Path -PathType Leaf $File)) {
+        $item = Get-Item -Force $File
+        if ($item.LinkType) { $script:McpSkipped += "$Id (symlinked MCP file: $File)"; return }
+        $script:McpTargets += $Id
+        return
+    }
+    if ($Dir -and (Test-Path -PathType Container $Dir)) { $script:McpTargets += $Id }
+}
+function Test-SelectedTarget { param([string]$Name) return $SelectedTargets -contains $Name }
+
+$OmpHome = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME '.omp/agent' }
+$OpenCodeDir = if ($env:OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR } else { Join-Path $HOME '.config/opencode' }
+$ClaudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$GrokHome = if ($env:GROK_HOME) { $env:GROK_HOME } else { Join-Path $HOME '.grok' }
+if (Test-SelectedTarget 'omp') { Add-McpClient 'omp' (Join-Path $OmpHome 'mcp.json') $OmpHome }
+if (Test-SelectedTarget 'opencode') { Add-McpClient 'opencode' (Join-Path $OpenCodeDir 'opencode.json') $OpenCodeDir }
+if ($CodexFound) { Add-McpClient 'codex' (Join-Path $CodexHome 'config.toml') $CodexHome }
+if (Test-SelectedTarget 'claude') { Add-McpClient 'claude' "$ClaudeHome.json" $ClaudeHome }
+if (Test-SelectedTarget 'gemini') { Add-McpClient 'gemini' (Join-Path $HOME '.gemini/settings.json') (Join-Path $HOME '.gemini') }
+if (Test-SelectedTarget 'cursor') { Add-McpClient 'cursor' (Join-Path $HOME '.cursor/mcp.json') (Join-Path $HOME '.cursor') }
+if (Test-SelectedTarget 'copilot') { Add-McpClient 'copilot' (Join-Path $HOME '.copilot/mcp-config.json') (Join-Path $HOME '.copilot') }
+if (Test-SelectedTarget 'kiro') { Add-McpClient 'kiro' (Join-Path $HOME '.kiro/settings/mcp.json') (Join-Path $HOME '.kiro') }
+if (Test-SelectedTarget 'grok') { Add-McpClient 'grok' (Join-Path $GrokHome 'config.toml') $GrokHome }
+if (Test-SelectedTarget 'amp') { Add-McpClient 'amp' (Join-Path $HOME '.config/amp/settings.json') (Join-Path $HOME '.config/amp') }
+if (Test-SelectedTarget 'cline') { Add-McpClient 'cline' (Join-Path $HOME '.cline/data/settings/cline_mcp_settings.json') (Join-Path $HOME '.cline') }
+if (Test-SelectedTarget 'hermes') { Add-McpClient 'hermes' (Join-Path $HOME '.hermes/config.yaml') (Join-Path $HOME '.hermes') }
+if (Test-SelectedTarget 'windsurf') { Add-McpClient 'windsurf' (Join-Path $HOME '.codeium/windsurf/mcp_config.json') (Join-Path $HOME '.codeium/windsurf') }
+if ((Get-Command code -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.config/Code/User/mcp.json'))) {
+    Add-McpClient 'vscode' (Join-Path $HOME '.config/Code/User/mcp.json') (Join-Path $HOME '.config/Code')
+}
+Write-Host "MCP receiving clients: $(if ($script:McpTargets) { $script:McpTargets -join ', ' } else { 'none detected' })"
+foreach ($skipped in $script:McpSkipped) { Write-Host "MCP client skipped: $skipped" }
+
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Missing dependency: git. Install it using an approved package manager, then rerun.' }
 
 $ConfigFile = Join-Path $Root 'config.yaml'
@@ -138,6 +181,49 @@ function Invoke-Skillshare {
 Write-Host "Skillshare: $((Invoke-Skillshare version | Select-Object -Last 1))"
 Write-Host "Profile: $EnvironmentProfile`nRepository: $Root"
 
+function Set-McpConfiguration {
+    $rel = 'mcp.yaml'
+    if (-not (Test-Path (Join-Path $Root $rel))) {
+        Write-Host 'No portable MCP source in this repository; MCP connections are left to each harness.'
+        return
+    }
+    if ($script:McpTargets.Count -eq 0) {
+        Write-Host 'No MCP receiving client detected; the portable MCP source stays in the repository only.'
+        return
+    }
+    if (-not $Apply) {
+        Write-Host "Would use the portable MCP source ($rel) for: $($script:McpTargets -join ', ')"
+        return
+    }
+    $text = Get-Content -Raw $ConfigFile
+    if ($text -notmatch "(?m)^sources:\r?\n(?:[ \t]+.*\r?\n)*?[ \t]+mcp:\s*\S+") {
+        if ($text -match '(?m)^sources:\s*$') {
+            $text = [regex]::Replace($text, '(?m)^sources:\s*$', "sources:`n  mcp: $rel", 1)
+        } else {
+            $text = "sources:`n  mcp: $rel`n" + $text
+        }
+    }
+    $text = [regex]::Replace($text, '(?ms)^mcp:\r?\n(?:[ \t]+.*\r?\n)*', '')
+    $block = "`nmcp:`n  targets:`n" + (($script:McpTargets | ForEach-Object { "    - $_`n" }) -join '')
+    $text = $text.TrimEnd("`r", "`n") + "`n" + $block
+    Set-Content -NoNewline -Path $ConfigFile -Value $text
+    Write-Host "Portable MCP source configured for: $($script:McpTargets -join ', ')"
+}
+
+function Install-ChromeShim {
+    $src = Join-Path $Root 'scripts/chrome-devtools-mcp.ps1'
+    if (-not (Test-Path $src)) { return }
+    $bin = Join-Path $HOME '.local/bin'
+    $dest = Join-Path $bin 'skillshare-chrome-devtools-mcp.cmd'
+    if (-not $Apply) {
+        Write-Host "Would install the Chrome control shim: $dest"
+        return
+    }
+    New-Item -ItemType Directory -Force -Path $bin | Out-Null
+    Set-Content -NoNewline -Path $dest -Value "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$src`" %*`r`n"
+    Write-Host "Installed the Chrome control shim: $dest"
+}
+
 if (-not (Test-Path $ConfigFile)) {
     $InitArgs = @('init', '--source', (Join-Path $Root 'skills'), '--git-root', 'root', '--mode', 'merge', '--no-copy', '--no-skill', '--no-targets', '-g')
     if ($Apply) {
@@ -146,9 +232,11 @@ if (-not (Test-Path $ConfigFile)) {
         New-Item -ItemType Directory -Force -Path $StateBase | Out-Null
         Set-Content -NoNewline -Path $Marker -Value "$EnvironmentProfile|$Root"
         Invoke-Skillshare extras source (Join-Path $Root 'extras')
+        Set-McpConfiguration
     } else {
         Write-Host 'Skillshare init preview (no targets, no import, no sync):'
         Invoke-Skillshare @InitArgs --dry-run
+        Set-McpConfiguration
         if ($EnvironmentProfile -eq 'personal') {
             Write-Host 'Next: discover targets, review the sync preview, then apply with -Apply.'
         } else {
@@ -157,8 +245,10 @@ if (-not (Test-Path $ConfigFile)) {
         exit 0
     }
 }
+Set-McpConfiguration
 
 if ($EnvironmentProfile -eq 'personal') {
+    Install-ChromeShim
     if ($SelectedTargets.Count -gt 0) {
         $TargetSelection = $SelectedTargets -join ','
         if ($Apply) {
@@ -170,6 +260,15 @@ if ($EnvironmentProfile -eq 'personal') {
         }
     } else {
         Write-Host 'No supported installed harnesses detected; no targets will be added.'
+    }
+    if ($script:McpTargets.Count -gt 0) {
+        if ($Apply) {
+            Write-Host 'Writing the portable MCP connections into the detected clients.'
+            try { Invoke-Skillshare sync mcp -g } catch { Write-Warning "MCP sync reported a problem: $_" }
+        } else {
+            Write-Host 'Previewing the portable MCP connections:'
+            try { Invoke-Skillshare sync mcp --dry-run -g } catch { Write-Warning "MCP preview reported a problem: $_" }
+        }
     }
 } else {
     Write-Host 'Corporate profile: automatic target discovery is disabled. Only explicitly configured and reviewed harness-account targets can receive resources.'

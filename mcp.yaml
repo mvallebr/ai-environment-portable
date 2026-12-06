@@ -1,0 +1,77 @@
+# Portable MCP connection definitions (personal profile).
+#
+# Tracked in Git on purpose: the definitions travel with the repository, while the
+# credentials stay local. Every secret is an environment reference ({fromEnv: VAR});
+# never put a literal token here. The receiving clients are selected per machine by
+# `mcp.targets` in the machine-local config.yaml, which the bootstrap fills with the
+# harnesses detected on that machine.
+#
+# No server sets its own `targets`: every one inherits the machine-local selection,
+# so a new harness on a new machine is picked up without touching this file.
+#
+# Clients that cannot hold an environment reference (claude-desktop, goose, junie,
+# lmstudio, warp, antigravity) block the whole sync, so they are never auto-selected.
+#
+# Commands are PATH lookups on purpose (funes, uvx, npx); the machine-specific
+# absolute paths they replace are environment references instead.
+servers:
+  artificial-analysis:
+    url: https://mcp.artificialanalysis.ai/mcp
+    headers:
+      x-api-key:
+        fromEnv: AA_API_KEY
+  chrome-devtools:
+    command: skillshare-chrome-devtools-mcp
+    args: []
+  funes:
+    transport: stdio
+    command: funes
+    args:
+      - mcp
+  google-ads:
+    command: uvx
+    args:
+      - --from
+      - git+https://github.com/googleads/google-ads-mcp.git
+      - google-ads-mcp
+    env:
+      GOOGLE_ADS_DEVELOPER_TOKEN:
+        fromEnv: GOOGLE_ADS_DEVELOPER_TOKEN
+      GOOGLE_ADS_LOGIN_CUSTOMER_ID:
+        fromEnv: GOOGLE_ADS_LOGIN_CUSTOMER_ID
+      GOOGLE_PROJECT_ID:
+        fromEnv: GOOGLE_PROJECT_ID
+  minimax-coding-plan:
+    command: npx
+    args:
+      - -y
+      - minimax-coding-plan-mcp@0.1.2
+    env:
+      MINIMAX_API_HOST: https://api.minimax.io
+      MINIMAX_API_KEY:
+        fromEnv: MINIMAX_API_KEY
+  minimax-media:
+    transport: stdio
+    command: uvx
+    args:
+      - minimax-mcp==0.0.20
+      - -y
+    env:
+      MINIMAX_API_HOST: https://api.minimax.io
+      MINIMAX_API_KEY:
+        fromEnv: MINIMAX_API_KEY
+      MINIMAX_MCP_RESOURCE_MODE: local
+      MINIMAX_MCP_BASE_PATH:
+        fromEnv: MINIMAX_MCP_BASE_PATH
+    options:
+      omp:
+        timeout: 180000
+  search-console:
+    command: npx
+    args:
+      - -y
+      - search-console-mcp@2.1.4
+  stripe:
+    url: https://mcp.stripe.com
+  wasabi-s3:
+    url: https://mcp.wasabisys.dev/s3

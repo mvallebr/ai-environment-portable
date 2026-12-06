@@ -23,6 +23,9 @@ if [[ "$PROFILE" == corporate ]] && ! grep -Eq '^corporate_target_isolation:[[:s
 fi
 [[ -f "$ROOT/config.yaml" ]] || { echo 'Profile has not been bootstrapped; run bootstrap.sh first.' >&2; exit 2; }
 export SKILLSHARE_CONFIG="$ROOT/config.yaml"
+# Local credentials the harnesses use, so checks and syncs see the same environment.
+[[ -r "$HOME/.config/skillshare/mcp.env" ]] && . "$HOME/.config/skillshare/mcp.env"
+[[ -r "$HOME/.shared_env.sh" ]] && . "$HOME/.shared_env.sh"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/ai-environment/$PROFILE"
 export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/ai-environment/$PROFILE"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}/ai-environment/$PROFILE"

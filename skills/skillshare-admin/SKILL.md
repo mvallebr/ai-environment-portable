@@ -98,7 +98,22 @@ Put it under `skills/<name>/SKILL.md`, validate frontmatter and content, run Ski
 
 ### Add a personal-only MCP server
 
-Use the personal wrapper and Skillshare `mcp add` / `mcp import`; choose only personal targets. Credentials must be local environment references (`fromEnv`), never literal values. Keep environment variable values in the receiving harness or OS credential store. For cross-machine definitions, use Skillshare's documented `sources.mcp` file inside this repository, and keep per-machine target selection in local `config.yaml`. Run `mcp check --json`, `sync mcp --dry-run --json`, then `sync mcp` after review. Do not import existing local MCP definitions wholesale; classify and sanitize each one first.
+`mcp.yaml` in the repository root is the Skillshare MCP source (`sources.mcp`). Edit it there; do not hand-edit a harness's MCP file.
+
+- Credentials are environment references only (`{fromEnv: VAR}`), never literal values. The values live in the local `~/.config/skillshare/mcp.env` (mode 600), which the shell profiles and `~/.config/environment.d/` load.
+- The receiving clients are machine-local: `config.yaml` holds `mcp.targets`, which the bootstrap fills from the harnesses detected on that machine. Never set `targets` on a server in `mcp.yaml`; that would pin one machine's client list for every machine.
+- A client that cannot hold an environment reference (`claude-desktop`, `goose`, `junie`, `lmstudio`, `warp`, `antigravity`) blocks the whole sync, so it is never selected. A client whose MCP file is a symlink is skipped, because Skillshare only manages regular files.
+- Run `mcp check --json --no-dns`, then `sync mcp --dry-run`, then `sync mcp` through the profile wrapper.
+- When a harness already has the server under the same name, the preview shows "adopt" for a matching entry and a conflict for a different one. Adopt it with `mcp import <name> --from <client> --target <client> --replace`, then make the source portable again (PATH-based commands, environment references) and sync; a managed entry follows the source from then on.
+- Classify and sanitize each definition before it enters the source. Nothing corporate, and no literal secret, ever goes into this repository.
+
+### Browser control
+
+`skills/chrome-control/SKILL.md` is the reference. Two paths: the OMP browser relay for the user's own signed-in Chrome, and a managed headless Chromium (the `chrome-devtools` MCP server) for everything else.
+
+- The relay needs the extension in the profile of the Chrome that actually runs, its native host registered in the same profile, and the relay daemon up. Check with `browser.targets({app:"relay"})`; re-register the host with `omp browser-relay install --no-chrome` and reload the extension.
+- The `chrome-devtools` MCP server is launched through the `skillshare-chrome-devtools-mcp` shim, installed by the bootstrap into `~/.local/bin`. Keep the Chrome path out of `mcp.yaml`: the shim resolves it locally.
+- Chrome 136 and newer ignore `--remote-debugging-port` for the default user data directory; a CDP attachment to the user's main profile is therefore not available, only to a separate profile.
 
 ### Add a plugin or hook
 

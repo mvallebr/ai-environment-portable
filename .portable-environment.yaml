@@ -24,6 +24,12 @@ resources:
       source_skill_folder_hash: 7419c79874a955276ddb8f417aa8c110b7260202
       license: MIT-as-declared-by-source
       reviewer_policy: skills/review-loop/reviewer-policy.yaml
+
+    - id: chrome-control
+      path: skills/chrome-control
+      scope: baseline
+      targets: all-detected-supported-harnesses
+      purpose: drive the user's own Chrome through the OMP relay, or a headless Chromium
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal
@@ -38,7 +44,40 @@ resources:
       scope: personal
       default_sync: false
       enable_only_on_explicit_request: true
-  mcp_servers: []
+  mcp_servers:
+    source: mcp.yaml
+    scope: personal
+    delivery: Skillshare MCP source (sources.mcp), synced with sync mcp
+    targets: machine-local mcp.targets, filled from the harnesses detected on each machine
+    credential_policy: "environment references only ({fromEnv: VAR}); never a literal secret"
+    local_credential_file: ~/.config/skillshare/mcp.env
+    servers:
+      - minimax-coding-plan
+      - minimax-media
+      - funes
+      - artificial-analysis
+      - stripe
+      - wasabi-s3
+      - search-console
+      - google-ads
+      - chrome-devtools
+    clients_that_cannot_hold_env_references:
+      - claude-desktop
+      - goose
+      - junie
+      - lmstudio
+      - warp
+      - antigravity
+  helper_scripts:
+    - id: skillshare-profile
+      path: scripts/skillshare-profile.sh
+      scope: baseline
+      purpose: run every Skillshare command against this profile, with the local credential files loaded
+    - id: chrome-devtools-mcp
+      path: scripts/chrome-devtools-mcp.sh
+      scope: baseline
+      installed_to: ~/.local/bin/skillshare-chrome-devtools-mcp
+      purpose: keep the machine-specific Chrome path out of the shared MCP source
   plugins: []
   hooks: []
   rules: []
@@ -58,6 +97,6 @@ excluded_from_portable_repository:
   - native session histories and private transcripts
   - corporate resources, memory, MCP servers and credentials
   - machine-local Skillshare config.yaml, caches, backups and absolute paths
-  - unclassified local plugins, extensions, hooks and MCP definitions
+  - unclassified local plugins, extensions and hooks
   - image-worker agent, which contains a machine-specific output path and tool dependency
   - collie-walky-talky skill, which contains machine, session and absolute plugin-path details

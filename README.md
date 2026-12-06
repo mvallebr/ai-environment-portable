@@ -14,12 +14,24 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
 - `skills/review-loop/`: shared review workflow. Its one policy file selects MiniMax M3.1 by default and keeps M4 opt-in.
 - `skills/review-loop/reviewer-policy.yaml`: the default reviewer alias, loop defaults, and explicit M4 opt-in rule.
+- `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
+- `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.
 - `extras/shared-steering/AGENTS.md`: one public, generic steering baseline appended to supported native instruction files without replacing them.
 - `extras/omp-agents/`: selected personal OMP reviewer definitions. Bootstrap installs them through Skillshare's documented `extras` mechanism only when OMP is present.
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.
+- `scripts/skillshare-profile.sh`: runs every Skillshare command against this profile with the local credential files loaded.
+- `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path.
 - `docs/portability.md`: supported mechanisms, profile boundaries and known gaps.
 - `bootstrap.sh` / `bootstrap.ps1`: explicit, repeatable setup for macOS/Linux and Windows PowerShell.
 - `.portable-environment.yaml` and `VERSION-INFO.md`: resource scope and version policy.
+
+## MCP connections and credentials
+
+- The tracked `mcp.yaml` is the Skillshare MCP source (`sources.mcp`). `sync mcp` writes each connection into the clients detected on that machine.
+- The receiving list lives in the machine-local `config.yaml` (`mcp.targets`), filled by the bootstrap from the harnesses it detects. A new harness on a new machine is picked up without editing this repository.
+- Clients that cannot hold an environment reference (`claude-desktop`, `goose`, `junie`, `lmstudio`, `warp`, `antigravity`) block the whole MCP sync, so the bootstrap never selects them.
+- A client whose MCP file is a symlink is skipped: Skillshare only manages regular files. On this machine that is OpenCode, whose `opencode.json` points into a dotfiles repository.
+- Credentials live in `~/.config/skillshare/mcp.env` (mode 600, never committed), which `~/.zshrc`, `~/.bashrc` and `~/.config/environment.d/99-skillshare-mcp.conf` load. The portable source only names variables.
 
 ## Quick start on a prepared machine
 
@@ -47,7 +59,7 @@ Use this prompt:
 
 ## Why some current local resources are not copied
 
-The existing `collie-walky-talky` skill embeds machine labels, session addresses, and absolute paths into its instructions. Existing MCP definitions and plugins were not classified as personal versus corporate and may contain local commands or credential references. They remain untouched in their native locations; they are not copied here. Skillshare's merge mode and previews preserve unrelated target resources.
+The existing `collie-walky-talky` skill embeds machine labels, session addresses, and absolute paths into its instructions. Local plugins were not classified as personal versus corporate and may contain local commands or credential references. They remain untouched in their native locations; they are not copied here. Skillshare's merge mode and previews preserve unrelated target resources.
 
 The current OMP `image-worker` definition contains a machine-specific output directory and a MiniMax MCP tool dependency; it is excluded. The optional M4 reviewer is retained as an opt-in source, not made active by bootstrap.
 

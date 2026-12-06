@@ -43,6 +43,12 @@ The operator talks to you; they do not want to run Skillshare by hand.
 7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal discovery selects only detected, supported targets (not every directory that contains a skills folder). Shared instructions are registered as single-file Skillshare Extras in `append` mode, preserving native steering. Both profiles use merge mode, avoid importing existing target files, preview sync, and sync plugins separately.
 8. Validate with `skillshare doctor --json`, `skillshare status --json`, `skillshare mcp check --json`, and `skillshare plugin list --json` under the selected profile. Report skipped targets and unsupported features; do not claim success for a target Skillshare did not verify.
 
+## MCP connections and browser control
+
+The repository tracks `mcp.yaml` as the Skillshare MCP source (`sources.mcp`). Credentials are environment references (`{fromEnv: VAR}`) only; the values stay in a local, uncommitted file that the shell profiles load. The receiving clients are detected per machine: the bootstrap writes `mcp.targets` into the machine-local `config.yaml` and then runs `sync mcp`, so a harness installed later is picked up without editing the repository. Clients that cannot hold an environment reference block the whole sync and are never selected, and a client whose MCP file is a symlink is skipped because Skillshare only manages regular files.
+
+Browser control has two paths: the OMP browser relay for the user's own signed-in Chrome, and a headless Chromium for everything else (the `chrome-devtools` MCP server, launched through a shim that resolves the Chrome binary locally). The `chrome-control` skill documents both, including the relay registration steps and the Chrome 136 limit on `--remote-debugging-port` for the default profile.
+
 ## Shared steering and review workflow
 
 The portable repository includes the `review-loop` skill and `skills/review-loop/reviewer-policy.yaml`. Its `defaults.reviewer` currently selects `minimax-reviewer`, mapped to MiniMax M3.1 by the OMP adapter. MiniMax M4 is currently opt-in. Change `defaults.reviewer` in that one file to change the default; a configured default takes precedence over runtime opt-in gating. For one-off M4 use, request it explicitly. The selected harness still needs a compatible, enabled adapter and its own provider authentication.
@@ -88,4 +94,4 @@ Skillshare's `extras memory` manages Markdown notes, not private session histori
 
 ## Current repository limitations
 
-The portable manifest is authoritative. It includes the shared administration and review-loop skills, a central reviewer policy, append-only shared steering, and selected personal OMP reviewers. No MCP server, plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`; use documented resource-specific commands and report this gap rather than simulating support.
+The portable manifest is authoritative. It includes the shared administration, review-loop and chrome-control skills, a central reviewer policy, append-only shared steering, selected personal OMP reviewers, and the tracked MCP source `mcp.yaml` with per-machine client selection. No plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`; use documented resource-specific commands and report this gap rather than simulating support.

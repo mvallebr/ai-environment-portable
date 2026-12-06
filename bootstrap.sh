@@ -122,6 +122,43 @@ if ((${#HARNESS_FOUND[@]})); then printf '%s\n' "${HARNESS_FOUND[*]}"; else echo
 printf 'Skillshare targets selected: '
 if ((${#TARGETS[@]})); then printf '%s\n' "${TARGETS[*]}"; else echo 'none'; fi
 
+# MCP receiving clients: detected per machine, so a new harness is picked up without
+# touching the portable source. Clients that cannot hold an environment reference
+# block the whole MCP sync, so they are never selected; a client whose MCP file is a
+# symlink is skipped because Skillshare only manages regular files.
+MCP_TARGETS=()
+MCP_SKIPPED=()
+mcp_client() {
+  local id="$1" file="$2" dir="$3"
+  [[ " ${MCP_TARGETS[*]} " == *" $id "* ]] && return 0
+  if [[ -L "$file" ]]; then
+    MCP_SKIPPED+=("$id (symlinked MCP file: $file)")
+    return 0
+  fi
+  if [[ -f "$file" || -d "$dir" ]]; then
+    MCP_TARGETS+=("$id")
+  fi
+}
+target_selected omp && mcp_client omp "$HOME/.omp/agent/mcp.json" "$HOME/.omp/agent"
+target_selected opencode && mcp_client opencode "${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/opencode.json" "$HOME/.config/opencode"
+((CODEX_FOUND)) && mcp_client codex "${CODEX_HOME:-$HOME/.codex}/config.toml" "${CODEX_HOME:-$HOME/.codex}"
+target_selected claude && mcp_client claude "${CLAUDE_CONFIG_DIR:-$HOME/.claude}.json" "$HOME/.claude"
+target_selected gemini && mcp_client gemini "$HOME/.gemini/settings.json" "$HOME/.gemini"
+target_selected cursor && mcp_client cursor "$HOME/.cursor/mcp.json" "$HOME/.cursor"
+target_selected copilot && mcp_client copilot "$HOME/.copilot/mcp-config.json" "$HOME/.copilot"
+target_selected kiro && mcp_client kiro "$HOME/.kiro/settings/mcp.json" "$HOME/.kiro"
+target_selected grok && mcp_client grok "${GROK_HOME:-$HOME/.grok}/config.toml" "$HOME/.grok"
+target_selected amp && mcp_client amp "$HOME/.config/amp/settings.json" "$HOME/.config/amp"
+target_selected cline && mcp_client cline "$HOME/.cline/data/settings/cline_mcp_settings.json" "$HOME/.cline"
+target_selected hermes && mcp_client hermes "$HOME/.hermes/config.yaml" "$HOME/.hermes"
+target_selected windsurf && mcp_client windsurf "$HOME/.codeium/windsurf/mcp_config.json" "$HOME/.codeium/windsurf"
+{ command -v code >/dev/null 2>&1 || [[ -f "$HOME/.config/Code/User/mcp.json" ]]; } && mcp_client vscode "$HOME/.config/Code/User/mcp.json" "$HOME/.config/Code"
+printf 'MCP receiving clients: '
+if ((${#MCP_TARGETS[@]})); then printf '%s\n' "${MCP_TARGETS[*]}"; else echo 'none detected'; fi
+for skipped in "${MCP_SKIPPED[@]:-}"; do
+  [[ -n "$skipped" ]] && printf 'MCP client skipped: %s\n' "$skipped"
+done
+
 command -v git >/dev/null 2>&1 || { echo 'Missing dependency: git. Install it using an approved package manager, then rerun.' >&2; exit 4; }
 CONFIG_FILE="$ROOT/config.yaml"
 if [[ -n "${SKILLSHARE_CONFIG:-}" && "$SKILLSHARE_CONFIG" != "$CONFIG_FILE" ]]; then
@@ -190,6 +227,32 @@ run_ss() {
 printf 'Skillshare: %s\n' "$(run_ss version 2>&1 | tail -n 1)"
 printf 'Profile: %s\nRepository: %s\n' "$PROFILE" "$ROOT"
 
+configure_mcp_source() {
+  local rel="mcp.yaml"
+  if [[ ! -f "$ROOT/$rel" ]]; then
+    echo 'No portable MCP source in this repository; MCP connections are left to each harness.'
+    return 0
+  fi
+  if ((${#MCP_TARGETS[@]} == 0)); then
+    echo 'No MCP receiving client detected; the portable MCP source stays in the repository only.'
+    return 0
+  fi
+  if ((APPLY)); then
+    if ! awk '/^sources:/{f=1;next} f&&/^[^[:space:]]/{exit} f&&/^[[:space:]]+mcp:/{found=1} END{exit(found?0:1)}' "$CONFIG_FILE"; then
+      if grep -q '^sources:' "$CONFIG_FILE"; then
+        awk -v rel="$rel" '/^sources:$/{print; print "  mcp: " rel; next} {print}' "$CONFIG_FILE" > "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+      else
+        printf 'sources:\n  mcp: %s\n' "$rel" > "$CONFIG_FILE.tmp" && cat "$CONFIG_FILE" >> "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+      fi
+    fi
+    awk '/^mcp:$/{skip=1; next} skip && /^[^[:space:]]/{skip=0} !skip{print}' "$CONFIG_FILE" > "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+    { printf '\nmcp:\n  targets:\n'; for target in "${MCP_TARGETS[@]}"; do printf '    - %s\n' "$target"; done; } >> "$CONFIG_FILE"
+    printf 'Portable MCP source configured for: %s\n' "${MCP_TARGETS[*]}"
+  else
+    printf 'Would use the portable MCP source (%s) for: %s\n' "$rel" "${MCP_TARGETS[*]}"
+  fi
+}
+
 if [[ ! -f "$CONFIG_FILE" ]]; then
   INIT_ARGS=(init --source "$ROOT/skills" --git-root root --mode merge --no-copy --no-skill --no-targets -g)
   if ((APPLY)); then
@@ -198,9 +261,11 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
     mkdir -p "$STATE_BASE"
     printf '%s' "$PROFILE|$ROOT" > "$ROOT/.bootstrap-profile"
     run_ss extras source "$ROOT/extras"
+    configure_mcp_source
   else
     echo 'Skillshare init preview (no targets, no import, no sync):'
     run_ss "${INIT_ARGS[@]}" --dry-run
+    configure_mcp_source
     if [[ "$PROFILE" == personal ]]; then
       echo 'Next: discover targets, review the sync preview, then apply with --apply.'
     else
@@ -209,8 +274,23 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
     exit 0
   fi
 fi
+configure_mcp_source
+
+install_chrome_shim() {
+  local src="$ROOT/scripts/chrome-devtools-mcp.sh"
+  [[ -f "$src" ]] || return 0
+  local dest="$HOME/.local/bin/skillshare-chrome-devtools-mcp"
+  if ((APPLY)); then
+    mkdir -p "$HOME/.local/bin"
+    install -m 0755 "$src" "$dest"
+    printf 'Installed the Chrome control shim: %s\n' "$dest"
+  else
+    printf 'Would install the Chrome control shim: %s\n' "$dest"
+  fi
+}
 
 if [[ "$PROFILE" == personal ]]; then
+  install_chrome_shim
   if ((${#TARGETS[@]})); then
     TARGET_SELECTION="$(IFS=,; printf '%s' "${TARGETS[*]}")"
     if ((APPLY)); then
@@ -222,6 +302,15 @@ if [[ "$PROFILE" == personal ]]; then
     fi
   else
     echo 'No supported installed harnesses detected; no targets will be added.'
+  fi
+  if ((${#MCP_TARGETS[@]})); then
+    if ((APPLY)); then
+      echo 'Writing the portable MCP connections into the detected clients.'
+      run_ss sync mcp -g || echo 'MCP sync reported a problem; run skillshare sync mcp --dry-run to review it.'
+    else
+      echo 'Previewing the portable MCP connections:'
+      run_ss sync mcp --dry-run -g || true
+    fi
   fi
 else
   echo 'Corporate profile: automatic target discovery is disabled. Only explicitly configured and reviewed harness-account targets can receive resources.'

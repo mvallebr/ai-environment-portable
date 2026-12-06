@@ -4,9 +4,9 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 ## State
 
-- Skillshare CLI is not installed on the current machine yet.
-- The local repository has no remote. No external synchronization has been configured.
-- The secret-Gist instructions are a draft in `gist/`; nothing has been published.
+- Git remote: `https://github.com/mvallebr/ai-environment-portable` (private, default branch `master`). Only reviewed, non-sensitive resources are tracked.
+- Skillshare CLI is not installed on this machine yet; the bootstrap installs it from the official installer when you run it with `--apply`.
+- The Gist entry point in `gist/AI-Environment-Bootstrap-Skillshare.md` is published as a secret (unlisted) Gist. A secret Gist is not private: anyone with the URL can read it.
 - The repository's machine-local `config.yaml` is ignored by Git. Skillshare target paths, OAuth state, local server credentials, caches and backups remain local.
 
 ## Contents
@@ -44,4 +44,4 @@ The current OMP `image-worker` definition contains a machine-specific output dir
 
 ## External publishing
 
-Publishing a private repository and an unlisted (secret) Gist requires the owner's separate approval. A secret Gist is not private: anyone with its URL can read it. The Gist draft intentionally contains a repository URL placeholder until the private repository is approved and created.
+The owner approved publishing on 2026-12-06: the private repository above and the secret (unlisted) Gist whose source of truth is `gist/AI-Environment-Bootstrap-Skillshare.md`. A secret Gist is not private: anyone with its URL can read it. Keep the Gist a stable entry point; update it with `gh gist edit <GIST_ID> --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md` after reviewing and committing the repository change.

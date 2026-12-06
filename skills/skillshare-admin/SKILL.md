@@ -1,0 +1,103 @@
+---
+name: skillshare-admin
+description: Manage, bootstrap, restore, update, audit, compare, back up, and safely roll back the portable Skillshare AI environment across machines and personal/corporate profiles. Use for requests about Skillshare, shared skills, MCP, plugins, hooks, rules, agents, memory, migration, or environment drift.
+---
+
+# Skillshare environment administration
+
+Use Skillshare as the resource manager. Do not independently edit OMP, OpenCode, Codex, or other harness configuration files. Use this repository's bootstrap and profile wrapper plus documented Skillshare commands. Native authentication and sessions remain owned by each harness.
+
+## Safety and profile selection
+
+1. Choose `personal` or `corporate` only from the user's explicit request. If unclear, ask. Never infer from host, folder, login, or API availability.
+2. Personal resources belong only in the personal repository. Corporate data, MCP definitions, notes, credentials, and session histories must never enter it or its Git/Gist remotes.
+3. Corporate setup requires a separate organization-approved repository, local checkout, or managed-drive location. If none is identified, stop before applying changes. Never use the personal repo as a fallback.
+4. Preview before target writes. Never use `--force` to resolve a conflict. Preserve unowned files and show the exact conflict first.
+5. Never inspect, copy, print, commit, or push credential files, tokens, OAuth state, native memory databases, or private session history.
+6. The local `config.yaml` is machine-specific and ignored by Git. Resource files are versioned. Do not commit or push until the user explicitly approves publication.
+
+## Entry points
+
+From this repository root:
+
+- Linux/macOS personal preview: `./bootstrap.sh --profile personal`
+- Linux/macOS personal apply: `./bootstrap.sh --profile personal --apply`
+- Windows personal preview: `./bootstrap.ps1 -Profile personal`
+- Windows personal apply: `./bootstrap.ps1 -Profile personal -Apply`
+- Corporate: use its separate approved repository with `--repo-dir DIR` / `-RepoDir DIR`. Corporate apply additionally requires dedicated reviewed target roots, `corporate_target_isolation: verified`, and `--corporate-targets-reviewed` / `-CorporateTargetsReviewed`.
+
+Personal bootstrap discovers supported installed harnesses. Corporate bootstrap never auto-discovers default targets; `SKILLSHARE_CONFIG` does not isolate harness directories. If the corporate repo has no explicit, reviewed target paths under separate native accounts/config roots, stop before sync.
+
+Run later Skillshare commands through the profile wrapper so config, backup, state, and cache remain separated:
+
+```sh
+./scripts/skillshare-profile.sh --profile personal -- status --json
+./scripts/skillshare-profile.sh --profile personal -- doctor --json
+```
+
+Windows:
+
+```powershell
+.\scripts\skillshare-profile.ps1 -Profile personal status --json
+```
+
+For a corporate repo, use `--repo-dir` with the profile wrapper. It refuses corporate commands until the corporate manifest records verified isolated targets; if the requested profile or approved source is missing, stop and ask.
+
+## Common operations
+
+### Compare this machine with the portable source
+
+Run the profile wrapper with `status --json`, `doctor --json`, `diff --stat`, and `sync --all --dry-run --json`. Read warnings and target paths. Report missing or unsupported targets. Do not write.
+
+### Restore or set up a new machine
+
+1. Read `README.md`, `.portable-environment.yaml`, and `docs/portability.md`.
+2. Ask for the profile if not explicit. For personal, obtain the approved personal repository through the authenticated GitHub CLI or the user's existing local clone. For corporate, use only its separate approved source.
+3. Inspect OS, package managers, Git, installed harnesses, and current Skillshare config without reading auth files.
+4. Preview the bootstrap, explain the target plan and conflicts, then apply only with authorization. The bootstrap uses Skillshare `init`, `init --discover`, `sync --all`, and `sync plugins`; it never installs harnesses.
+5. Validate with `doctor --json`, `status --json`, `mcp check --json --no-dns`, and `plugin list --json`. A successful CLI exit is not proof that a harness loaded a skill; report target-level output accurately.
+
+### Add a skill to all selected machines
+
+Put it under `skills/<name>/SKILL.md`, validate frontmatter and content, run Skillshare `audit`, then `sync --all --dry-run --json`. Apply `sync --all` after review. Make a local checkpoint with Skillshare `commit` only after checking Git status and excluding secrets. Push only after explicit approval. Use Skillshare's tracked remote source/ref and commit pin where applicable; record the exact revision in the manifest.
+
+### Add a personal-only MCP server
+
+Use the personal wrapper and Skillshare `mcp add` / `mcp import`; choose only personal targets. Credentials must be local environment references (`fromEnv`), never literal values. Keep environment variable values in the receiving harness or OS credential store. For cross-machine definitions, use Skillshare's documented `sources.mcp` file inside this repository, and keep per-machine target selection in local `config.yaml`. Run `mcp check --json`, `sync mcp --dry-run --json`, then `sync mcp` after review. Do not import existing local MCP definitions wholesale; classify and sanitize each one first.
+
+### Add a plugin or hook
+
+Use Skillshare `plugin discover/add/import` or `hooks add/import`, followed by the corresponding `--dry-run` and sync command. Pin plugin `source_ref` to a reviewed tag or commit when supported. Review code and native permissions. Hooks are executable; do not auto-trust them. Plugin sync is separate from `sync --all` (`sync plugins`). Skillshare's ordinary Git push/pull does not carry the plugin and hook sections held only in local `config.yaml`; either recreate them with reviewed resource-specific commands or stop and document the gap. Never pretend an untracked local declaration is portable.
+
+### Add or update a shared rule/instruction
+
+Use a Skillshare skill for agent guidance that should be available across supported harnesses. Use `extras` only for files with a known native destination; preview all destinations and preserve existing instructions. Do not overwrite `AGENTS.md`, `CLAUDE.md`, or a harness config with a generated template. Skillshare's supported agent-file destinations are harness-specific; this repository's OMP agents use a documented `extras` resource because OMP is not in the native agent-target list.
+
+### Make the MiniMax M4 reviewer available
+
+M4 is opt-in and not included in normal sync. Only after an explicit request, preview adding `optional/omp/minimax-m4-reviewer.md` as a Skillshare single-file extra targeting the OMP agent directory; do not copy it manually. Then let the user enable/disable it through OMP's `/agents` UI. Skillshare does not manage OMP's `disabledAgents` state, so never edit that config directly or claim the state was changed.
+
+### Shared memory
+
+Skillshare's `extras memory` stores user-owned Markdown notes; it does not export native session histories or automatic memories. Memory is off in this repo. If the user requests it, run `extras memory init` under the selected profile and keep the source inside that profile's approved store. Use separate corporate memory, and never commit corporate notes or transcripts to the personal repo. Connect agents through Skillshare's reviewed memory-guidance workflow; this does not enable native auto-memory.
+
+### Back up and restore
+
+Before a risky change, run `backup --dry-run`, review, then `backup`. To restore a target snapshot, run `restore <target> --dry-run` and choose a specific backup. To roll back shared source, select a known-good Git commit and preview `sync --all --dry-run --json`; apply only after reviewing. A Skillshare target backup does not roll back the source repo.
+
+### Update from another machine
+
+Run `pull --dry-run` first; inspect repository changes and conflicts. Then use `pull` (which pulls and syncs its configured Git-root scope), followed by `sync --all --dry-run --json` and `sync plugins --dry-run --json`. Apply only after review. “Update to latest” is not the same as restoring a known-good pinned commit.
+
+### Prepare migration
+
+Run `backup --dry-run`, then `backup`; check `status`, `doctor`, Git status, and the resource manifest. Confirm the target profile's repo is available and approved. Exclude `config.yaml`, authentication, caches, backups, sessions, and memory content. Report which harness-specific settings require separate sign-in or native migration.
+
+## Known limits
+
+- Skillshare has no general named-profile command. This setup uses separate repository checkouts and `SKILLSHARE_CONFIG` plus XDG data/state/cache overrides.
+- Native auth, session history, and harness memory are not transferable Skillshare resources.
+- The official Skillshare installer follows the current CLI release; this repository records the observed upstream release but does not pin the binary.
+- No MCP servers, hooks, or plugins are currently approved for this portable baseline.
+- Skillshare's normal agent target list does not include OMP. The selected OMP Markdown agents are distributed through the supported `extras` API, not by pretending they are native agent sync targets.
+- Corporate setup is intentionally unconfigured until an approved separate source and policy are provided.

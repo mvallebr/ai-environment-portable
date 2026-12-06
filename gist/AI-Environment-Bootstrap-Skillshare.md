@@ -1,0 +1,62 @@
+# AI Environment Bootstrap — Skillshare
+
+You are an installation agent. This document is the stable entry point; the portable repository below is the authoritative source. Do not recreate resources by hand when Skillshare can install or sync them.
+
+Portable repository URL: `__PORTABLE_REPOSITORY_URL_PENDING_OWNER_APPROVAL__`
+
+## Safety contract
+
+- Ask whether the desired profile is **personal** or **corporate** if the user has not explicitly said. Never infer from hostname, directory, login, or account.
+- The personal repository is personal-only. For corporate setup, use only a separate repository or local directory approved by the organization. Never clone, sync, upload, or copy corporate data into the personal repository, Gist, or external services. If no approved corporate source is provided, stop before applying changes and explain what's missing.
+- Corporate `SKILLSHARE_CONFIG` alone does not isolate native harness skill/config directories. Do not auto-discover or sync corporate targets. Use separate, organization-approved harness account/config roots and explicit Skillshare target paths; if any supported harness would share the personal target/auth/session root, leave it unsynced.
+- A secret Gist is unlisted, not private. Anyone with the URL can read it. Do not put secrets, corporate content, credentials, native memory, sessions, or transcripts in it.
+- Do not install missing AI harnesses. Do not change sign-ins, subscriptions, OAuth, credentials, native histories, or local resources.
+- Preview before every sync or replacement. Never use `--force` to resolve a conflict. Preserve unowned files and report conflicts.
+- Do not commit or push without the user's explicit approval for that publication.
+
+## Bootstrap procedure
+
+1. Detect OS, shell, architecture, package managers, Git, and installed AI harnesses. Confirm the requested profile. Record only tool names and versions; do not read or print auth files.
+2. Inspect existing Skillshare config and target directories read-only. If an existing Skillshare config manages these targets, do not create a second config or overwrite it. Read the repo's `docs/portability.md` and reconcile via documented Skillshare commands.
+3. For `personal`, clone this repository using the already-authenticated GitHub CLI or Git into a user-local directory (choose a platform-native data directory; do not hard-code an absolute path in tracked files). For `corporate`, do not use this personal URL; locate the separate approved corporate source or stop and ask.
+4. Run the repository's native bootstrap preview:
+   - Personal, Linux/macOS: `./bootstrap.sh --profile personal`; Windows: `./bootstrap.ps1 -Profile personal`.
+   - Corporate: use only the separate approved corporate checkout. Preview with `--profile corporate` / `-Profile corporate`; automatic target discovery is disabled.
+5. Corporate resources must use dedicated native harness account/config roots. If the Skillshare profile config is not initialized, obtain approval for those roots, add `corporate_target_isolation: verified` to the separate corporate manifest, then run its bootstrap with `--apply --corporate-targets-reviewed`; corporate bootstrap creates the Skillshare profile without discovering or syncing default targets. Add only explicit, profile-specific destinations with Skillshare's documented target/account mechanisms, inspect `skillshare target list --json`, and verify every path again before syncing. If a harness cannot isolate its account/config root, leave it unsynced.
+6. Explain the plan, missing dependencies, package managers, detected harnesses, and conflicts. Ask before applying any changes if the user has not already explicitly authorized the bootstrap. Apply with `--apply` / `-Apply` only after approval.
+7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal setup discovers installed supported harnesses; corporate setup never auto-discovers default targets. Both use merge mode, no import of existing target files, a dry-run, `sync --all`, and separate `sync plugins`. Credentials remain in each harness.
+8. Validate with `skillshare doctor --json`, `skillshare status --json`, `skillshare mcp check --json`, and `skillshare plugin list --json` under the selected profile. Report skipped targets and unsupported features; do not claim success for a target Skillshare did not verify.
+
+## Existing installations
+
+- Keep the existing Skillshare configuration if one exists. Use `skillshare status`, `doctor`, and `sync --all --dry-run --json` before any change.
+- The repository bootstrap intentionally refuses an unmarked or conflicting config instead of overwriting it. An agent should inspect the existing source and use `skillshare init --discover`, `target`, `extras`, `mcp`, `hooks`, or `plugin` commands as appropriate; never patch native harness files directly.
+- Existing same-name or locally modified files are conflicts, not permission to replace them. Resolve per resource after showing the diff and obtaining approval.
+
+## Updates, backups, rollback
+
+- Check status and repository changes first. Use `skillshare pull --dry-run` before `skillshare pull`; then run `skillshare sync --all --dry-run --json` and `skillshare sync plugins --dry-run --json` before applying.
+- To update tracked external skills, use `skillshare check` / `skillshare update --all --dry-run` and review source refs/commits. Pin a Git commit or tag with Skillshare's supported `source_ref` when the source allows it. “Latest” and “reproducible” are different choices.
+- Before risky target operations, run `skillshare backup --dry-run`, review, then `skillshare backup`. For target recovery use `skillshare restore <target> --dry-run`, then restore the chosen backup.
+- For source rollback, check out a known-good repository commit, preview Skillshare sync, and apply only the selected changes. Do not reset uncommitted user work.
+- Push/publish only after a separate explicit approval and a secret/corporate-data review.
+
+## Keeping the Gist current
+
+Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
+
+```sh
+gh gist edit <GIST_ID> --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md
+```
+
+Do not create a new Gist for routine updates. Recheck that its repository URL is correct, the Gist remains secret/unlisted, and the diff contains no secrets or corporate material. The portable Git repository remains authoritative.
+
+## Profile isolation and memory
+
+Skillshare has no general named-profile command. This repository uses separate checkouts plus `SKILLSHARE_CONFIG` and XDG data/state/cache overrides. Keep personal and corporate config roots and repositories separate. Harness authentication, sessions, and native memory are not Skillshare resources; use each harness's documented profile/config directory and authenticate independently.
+
+Skillshare's `extras memory` manages Markdown notes, not private session histories. It is disabled by default here. Enable it only for the selected profile and keep corporate memory in an organization-approved local/private/managed location. Never copy native transcripts into this repository.
+
+## Current repository limitations
+
+The portable manifest is authoritative. It currently contains the shared administration skill and selected personal OMP reviewers; no MCP server, plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`. Use the documented resource-specific commands, explicit profile scope, and review this gap rather than simulating unsupported behavior.

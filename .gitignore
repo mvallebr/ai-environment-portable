@@ -1,0 +1,28 @@
+# Skillshare's machine-local config, credentials, target paths and active profile.
+/config.yaml
+/config.yaml.*
+/bootstrap-profile
+/profiles/*/config.yaml
+
+# Runtime state, backups, caches and private session data.
+/state/
+/cache/
+/backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+
+# Never put corporate resources in the personal repository.
+/profiles/corporate/**
+!/profiles/corporate/README.md
+
+# Local credentials and machine-specific overrides.
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+.DS_Store
+Thumbs.db

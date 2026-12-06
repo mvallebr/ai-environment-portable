@@ -1,0 +1,48 @@
+schema_version: 1
+repository_profile: personal
+purpose: Personal shared AI resources only; never store corporate data here.
+
+skillshare:
+  upstream: https://github.com/runkids/skillshare
+  observed_release: 0.37.1
+  install_policy: official-current-release
+  version_pinned: false
+
+resources:
+  shared_skills:
+    - id: skillshare-admin
+      path: skills/skillshare-admin
+      scope: baseline
+      targets: all-detected-supported-harnesses
+      revision: this-repository-commit
+  personal_omp_agents:
+    path: extras/omp-agents
+    scope: personal
+    targets: [omp]
+    default_files:
+      - minimax-reviewer.md
+      - luna-reviewer.md
+      - deepseek-reviewer.md
+  opt_in_resources:
+    - id: minimax-m4-reviewer
+      path: optional/omp/minimax-m4-reviewer.md
+      scope: personal
+      default_sync: false
+      enable_only_on_explicit_request: true
+  mcp_servers: []
+  plugins: []
+  hooks: []
+  rules: []
+  shared_memory:
+    configured_by: Skillshare extras memory
+    content_committed: false
+    auto_sync: false
+
+excluded_from_portable_repository:
+  - credentials, tokens, API keys and authentication state
+  - native session histories and private transcripts
+  - corporate resources, memory, MCP servers and credentials
+  - machine-local Skillshare config.yaml, caches, backups and absolute paths
+  - unclassified local plugins, extensions, hooks and MCP definitions
+  - image-worker agent, which contains a machine-specific output path and tool dependency
+  - collie-walky-talky skill, which contains machine, session and absolute plugin-path details

@@ -48,12 +48,13 @@ Skillshare memory is an optional Markdown-notes extra, not an export of native m
 | --- | --- | --- |
 | Shared skill | Included | `skillshare` Git root + `sync --all`; all detected supported skill targets |
 | Skillshare admin workflow | Included as a shared skill | Available to OMP, OpenCode, Codex and other detected supported skill targets |
+| Review workflow | Included as a shared skill | `review-loop` syncs to supported skill targets; agent spawning and model availability remain harness/provider-specific |
 | OMP reviewers | Selected non-sensitive definitions included | Installed with Skillshare `extras`; existing target files are previewed and never force-overwritten |
 | Optional MiniMax M4 reviewer | Included, opt-in only | Not synced by bootstrap; requires explicit user request and OMP `/agents` enablement |
 | MCP servers | No portable entries | Use `fromEnv` references and explicit target lists; never copy literal credentials. `sources.mcp` can point to a tracked file, but per-client targets remain local |
 | Hooks | No portable entries | Skillshare supports hooks, but config declarations are not part of ordinary cross-machine Git sync; import/review per profile before applying |
 | Plugins/extensions | No portable entries | Use `plugin import/add`, pin `source_ref` where supported, and run `sync plugins` separately. Native installs/auth remain local |
-| Rules/instructions | Admin guidance lives in the skill | Skillshare Extras can sync explicit resource files. No existing instruction file is overwritten by this baseline |
+| Rules/instructions | Shared `extras/shared-steering/AGENTS.md` | Append-mode Skillshare Extras connects it to known native instruction files; native steering remains intact; Cursor global settings are not file-managed |
 | Shared memory | Disabled; content excluded | Use Skillshare's memory extra with separate profile roots only; never include transcripts |
 | Native sign-ins/history | Excluded | Remain independently managed by each harness |
 

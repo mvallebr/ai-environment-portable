@@ -31,14 +31,24 @@ cd ai-environment-portable
    - Corporate: use only the separate approved corporate checkout. Preview with `--profile corporate` / `-Profile corporate`; automatic target discovery is disabled.
 5. Corporate resources must use dedicated native harness account/config roots. If the Skillshare profile config is not initialized, obtain approval for those roots, add `corporate_target_isolation: verified` to the separate corporate manifest, then run its bootstrap with `--apply --corporate-targets-reviewed`; corporate bootstrap creates the Skillshare profile without discovering or syncing default targets. Add only explicit, profile-specific destinations with Skillshare's documented target/account mechanisms, inspect `skillshare target list --json`, and verify every path again before syncing. If a harness cannot isolate its account/config root, leave it unsynced.
 6. Explain the plan, missing dependencies, package managers, detected harnesses, and conflicts. Ask before applying any changes if the user has not already explicitly authorized the bootstrap. Apply with `--apply` / `-Apply` only after approval.
-7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal setup discovers installed supported harnesses; corporate setup never auto-discovers default targets. Both use merge mode, no import of existing target files, a dry-run, `sync --all`, and separate `sync plugins`. Credentials remain in each harness.
+7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal discovery selects only detected, supported targets (not every directory that contains a skills folder). Shared instructions are registered as single-file Skillshare Extras in `append` mode, preserving native steering. Both profiles use merge mode, avoid importing existing target files, preview sync, and sync plugins separately.
 8. Validate with `skillshare doctor --json`, `skillshare status --json`, `skillshare mcp check --json`, and `skillshare plugin list --json` under the selected profile. Report skipped targets and unsupported features; do not claim success for a target Skillshare did not verify.
+
+## Shared steering and review workflow
+
+The portable repository includes the `review-loop` skill and `skills/review-loop/reviewer-policy.yaml`. Its `defaults.reviewer` currently selects `minimax-reviewer`, mapped to MiniMax M3.1 by the OMP adapter. MiniMax M4 is currently opt-in. Change `defaults.reviewer` in that one file to change the default; a configured default takes precedence over runtime opt-in gating. For one-off M4 use, request it explicitly. The selected harness still needs a compatible, enabled adapter and its own provider authentication.
+
+The common steering source is `extras/shared-steering/AGENTS.md`. Bootstrap attaches it to supported harness instruction files using Skillshare Extras `append` mode; do not replace native instructions. To change shared steering, edit that file and run `skillshare sync extras` through the profile wrapper. Cursor has no global steering file managed by this setup; project `AGENTS.md` remains native.
+
+For routine changes in a fresh agent session, provide this instruction:
+
+> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (M3.1 default, M4 explicit opt-in), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
 
 ## Existing installations
 
 - Keep the existing Skillshare configuration if one exists. Use `skillshare status`, `doctor`, and `sync --all --dry-run --json` before any change.
 - The repository bootstrap intentionally refuses an unmarked or conflicting config instead of overwriting it. An agent should inspect the existing source and use `skillshare init --discover`, `target`, `extras`, `mcp`, `hooks`, or `plugin` commands as appropriate; never patch native harness files directly.
-- Existing same-name or locally modified files are conflicts, not permission to replace them. Resolve per resource after showing the diff and obtaining approval.
+- Existing same-name or locally modified files are conflicts, not permission to replace them. To take over a specific shared resource such as the common `review-loop`, show the diff, back up the affected target, inspect the exact `--dry-run --force` plan, and obtain explicit user approval before applying. Preserve all unrelated local files.
 
 ## Updates, backups, rollback
 
@@ -55,7 +65,8 @@ Published Gist: this file is the stable entry point. Its URL, the portable repos
 Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
 
 ```sh
-gh gist edit 9ce4f71352481f3ece0d85f0d348fd2e --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md
+gh api --method PATCH gists/17d02c0bc02b241f8f38c4d59c4a0364 \
+  -F 'files[AI-Environment-Bootstrap-Skillshare.md][content]=@gist/AI-Environment-Bootstrap-Skillshare.md'
 ```
 
 Do not create a new Gist for routine updates. Recheck that the repository URL is correct, that the Gist and the repository stay free of secrets and corporate material, and that the published snapshot link in the repository README points at the current revision. The portable Git repository remains authoritative.
@@ -68,4 +79,4 @@ Skillshare's `extras memory` manages Markdown notes, not private session histori
 
 ## Current repository limitations
 
-The portable manifest is authoritative. It currently contains the shared administration skill and selected personal OMP reviewers; no MCP server, plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`. Use the documented resource-specific commands, explicit profile scope, and review this gap rather than simulating unsupported behavior.
+The portable manifest is authoritative. It includes the shared administration and review-loop skills, a central reviewer policy, append-only shared steering, and selected personal OMP reviewers. No MCP server, plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`; use documented resource-specific commands and report this gap rather than simulating support.

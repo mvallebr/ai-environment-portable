@@ -15,6 +15,15 @@ resources:
       scope: baseline
       targets: all-detected-supported-harnesses
       revision: this-repository-commit
+
+    - id: review-loop
+      path: skills/review-loop
+      scope: baseline
+      targets: all-detected-supported-harnesses
+      source: https://github.com/2dmurali/review-loop-skill
+      source_skill_folder_hash: 7419c79874a955276ddb8f417aa8c110b7260202
+      license: MIT-as-declared-by-source
+      reviewer_policy: skills/review-loop/reviewer-policy.yaml
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal
@@ -33,6 +42,12 @@ resources:
   plugins: []
   hooks: []
   rules: []
+
+  shared_steering:
+    path: extras/shared-steering/AGENTS.md
+    delivery: Skillshare single-file extras
+    mode: append
+    scope: personal
   shared_memory:
     configured_by: Skillshare extras memory
     content_committed: false

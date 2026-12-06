@@ -1,0 +1,13 @@
+schema_version: 1
+# Change `defaults.reviewer` here to change the selected agent. A configured default takes precedence over opt-in runtime gating.
+defaults:
+  min_loops: 2
+  max_loops: 4
+  quality_gate: 8
+  reviewer: minimax-reviewer
+opt_in:
+  - minimax-m4-reviewer
+fallback_on_rate_limit:
+  - deepseek-reviewer
+  - luna-reviewer
+switch_on_non_quota_errors: false

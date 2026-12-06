@@ -12,7 +12,7 @@ Use Skillshare as the resource manager. Do not independently edit OMP, OpenCode,
 1. Choose `personal` or `corporate` only from the user's explicit request. If unclear, ask. Never infer from host, folder, login, or API availability.
 2. Personal resources belong only in the personal repository. Corporate data, MCP definitions, notes, credentials, and session histories must never enter it or its Git/Gist remotes.
 3. Corporate setup requires a separate organization-approved repository, local checkout, or managed-drive location. If none is identified, stop before applying changes. Never use the personal repo as a fallback.
-4. Preview before target writes. Never use `--force` to resolve a conflict. Preserve unowned files and show the exact conflict first.
+4. Preview before target writes. Never use `--force` blindly. If the user explicitly asks to take over a same-name local resource, back it up, inspect the `--dry-run --force` plan, confirm its scope, then apply. Preserve unrelated files.
 5. Never inspect, copy, print, commit, or push credential files, tokens, OAuth state, native memory databases, or private session history.
 6. The local `config.yaml` is machine-specific and ignored by Git. Resource files are versioned. Do not commit or push until the user explicitly approves publication.
 
@@ -54,7 +54,7 @@ Run the profile wrapper with `status --json`, `doctor --json`, `diff --stat`, an
 1. Read `README.md`, `.portable-environment.yaml`, and `docs/portability.md`.
 2. Ask for the profile if not explicit. For personal, obtain the approved personal repository through the authenticated GitHub CLI or the user's existing local clone. For corporate, use only its separate approved source.
 3. Inspect OS, package managers, Git, installed harnesses, and current Skillshare config without reading auth files.
-4. Preview the bootstrap, explain the target plan and conflicts, then apply only with authorization. The bootstrap uses Skillshare `init`, `init --discover`, `sync --all`, and `sync plugins`; it never installs harnesses.
+4. Preview the bootstrap. It selects only detected, supported targets (not every directory that happens to contain a skills folder), uses merge mode, avoids importing existing files, then previews `sync --all` and separate `sync plugins`. It never installs AI harnesses.
 5. Validate with `doctor --json`, `status --json`, `mcp check --json --no-dns`, and `plugin list --json`. A successful CLI exit is not proof that a harness loaded a skill; report target-level output accurately.
 
 ### Add a skill to all selected machines
@@ -69,9 +69,15 @@ Use the personal wrapper and Skillshare `mcp add` / `mcp import`; choose only pe
 
 Use Skillshare `plugin discover/add/import` or `hooks add/import`, followed by the corresponding `--dry-run` and sync command. Pin plugin `source_ref` to a reviewed tag or commit when supported. Review code and native permissions. Hooks are executable; do not auto-trust them. Plugin sync is separate from `sync --all` (`sync plugins`). Skillshare's ordinary Git push/pull does not carry the plugin and hook sections held only in local `config.yaml`; either recreate them with reviewed resource-specific commands or stop and document the gap. Never pretend an untracked local declaration is portable.
 
-### Add or update a shared rule/instruction
+### Shared steering and instructions
 
-Use a Skillshare skill for agent guidance that should be available across supported harnesses. Use `extras` only for files with a known native destination; preview all destinations and preserve existing instructions. Do not overwrite `AGENTS.md`, `CLAUDE.md`, or a harness config with a generated template. Skillshare's supported agent-file destinations are harness-specific; this repository's OMP agents use a documented `extras` resource because OMP is not in the native agent-target list.
+The public, generic source is `extras/shared-steering/AGENTS.md`. Bootstrap registers single-file Skillshare Extras with `append` mode for supported native instruction files; this preserves existing harness instructions. To change the shared text, edit this one source and run `sync extras` through the personal profile wrapper. Use the target's documented instruction filename; don't copy or publish native steering content.
+
+New file-based instruction target: use the extra's documented `--add-target PATH --as FILENAME --mode append` operation after checking that the harness reads that file. Cursor has no global instruction-file target; project `AGENTS.md` remains available.
+
+### Review-loop policy
+
+`skills/review-loop/reviewer-policy.yaml` is the single policy source: `defaults.reviewer` currently selects `minimax-reviewer` (the OMP adapter maps it to M3.1); `minimax-m4-reviewer` is opt-in. Change the default alias in that file; a deliberate configured default takes precedence over opt-in runtime gating. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
 
 ### Make the MiniMax M4 reviewer available
 

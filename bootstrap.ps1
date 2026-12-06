@@ -38,9 +38,47 @@ $Arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToSt
 Write-Host "Platform: Windows ($Arch)"
 $PackageManagers = @('winget', 'choco', 'scoop', 'uv', 'pipx') | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue }
 Write-Host "Package managers: $(if ($PackageManagers) { $PackageManagers -join ', ' } else { 'none detected' })"
-$HarnessCommands = @('omp', 'opencode', 'codex', 'claude', 'gemini', 'pi', 'cursor', 'aider', 'amp', 'copilot', 'dsh', 'kiro-cli')
-$Harnesses = $HarnessCommands | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue }
-Write-Host "Harnesses found on PATH: $(if ($Harnesses) { $Harnesses -join ', ' } else { 'none from the checked CLI names; Skillshare will also run its own discovery' })"
+$HarnessCommands = @('omp', 'opencode', 'codex', 'claude', 'gemini', 'pi', 'cursor', 'aiderdesk', 'aider-desk', 'amp', 'copilot', 'dsh', 'kiro-cli', 'grok', 'minimax-code', 'zcode', 'agy', 'cline', 'goose', 'hermes', 'qwen', 'droid', 'windsurf', 'warp')
+$Harnesses = @($HarnessCommands | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue })
+Write-Host "Harnesses found on PATH: $(if ($Harnesses) { $Harnesses -join ', ' } else { 'none from the checked CLI names' })"
+$SelectedTargets = @()
+$CodexFound = $false
+function Add-SelectedTarget {
+    param([string]$Name)
+    if ($script:SelectedTargets -notcontains $Name) { $script:SelectedTargets += $Name }
+}
+$TargetMappings = @(
+    @{ Command = 'omp'; Target = 'omp' }, @{ Command = 'opencode'; Target = 'opencode' },
+    @{ Command = 'codex'; Target = 'universal' }, @{ Command = 'claude'; Target = 'claude' },
+    @{ Command = 'gemini'; Target = 'gemini' }, @{ Command = 'pi'; Target = 'pi' },
+    @{ Command = 'cursor'; Target = 'cursor' }, @{ Command = 'aiderdesk'; Target = 'aiderdesk' },
+    @{ Command = 'aider-desk'; Target = 'aiderdesk' }, @{ Command = 'amp'; Target = 'amp' },
+    @{ Command = 'copilot'; Target = 'copilot' }, @{ Command = 'dsh'; Target = 'deepseek-harness' },
+    @{ Command = 'kiro-cli'; Target = 'kiro' }, @{ Command = 'grok'; Target = 'grok' },
+    @{ Command = 'minimax-code'; Target = 'minimax-code' }, @{ Command = 'zcode'; Target = 'zcode' },
+    @{ Command = 'agy'; Target = 'antigravity-cli' }, @{ Command = 'cline'; Target = 'cline' },
+    @{ Command = 'goose'; Target = 'goose' }, @{ Command = 'hermes'; Target = 'hermes' },
+    @{ Command = 'qwen'; Target = 'qwen' }, @{ Command = 'droid'; Target = 'droid' },
+    @{ Command = 'windsurf'; Target = 'windsurf' }, @{ Command = 'warp'; Target = 'warp' }
+)
+foreach ($Mapping in $TargetMappings) {
+    if (Get-Command $Mapping.Command -ErrorAction SilentlyContinue) { Add-SelectedTarget $Mapping.Target }
+    if ($Mapping.Command -eq 'codex' -and (Get-Command codex -ErrorAction SilentlyContinue)) { $CodexFound = $true }
+}
+if (Test-Path (Join-Path $HOME '.claude/settings.json')) { Add-SelectedTarget 'claude' }
+if (Test-Path (Join-Path $HOME '.gemini/settings.json')) { Add-SelectedTarget 'gemini' }
+if ((Test-Path (Join-Path $HOME '.gemini/config/mcp_config.json')) -or (Test-Path (Join-Path $HOME '.gemini/config/plugins'))) { Add-SelectedTarget 'antigravity' }
+if (Test-Path (Join-Path $HOME '.gemini/antigravity-cli/bin')) { Add-SelectedTarget 'antigravity-cli' }
+if ((Test-Path (Join-Path $HOME '.copilot/config.json')) -or (Test-Path (Join-Path $HOME '.copilot/mcp-config.json'))) { Add-SelectedTarget 'copilot' }
+if ((Test-Path (Join-Path $HOME '.cursor/argv.json')) -or (Test-Path (Join-Path $HOME '.cursor/extensions'))) { Add-SelectedTarget 'cursor' }
+if ((Test-Path (Join-Path $HOME '.kiro/agents')) -or (Test-Path (Join-Path $HOME '.kiro/settings')) -or (Test-Path (Join-Path $HOME '.kiro/steering'))) { Add-SelectedTarget 'kiro' }
+if ((Test-Path (Join-Path $HOME '.minimax/agents')) -or (Test-Path (Join-Path $HOME '.minimax/bin'))) { Add-SelectedTarget 'minimax-code' }
+if ((Test-Path (Join-Path $HOME '.zcode/v2')) -or (Test-Path (Join-Path $HOME '.zcode/bin'))) { Add-SelectedTarget 'zcode' }
+if (Test-Path (Join-Path $HOME '.grok/config.toml')) { Add-SelectedTarget 'grok' }
+$CodexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+if ((Get-Command codex -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $CodexHome 'config.toml'))) { $CodexFound = $true }
+if ($CodexFound -or $SelectedTargets.Count -gt 0) { Add-SelectedTarget 'universal' }
+Write-Host "Skillshare targets selected: $(if ($SelectedTargets) { $SelectedTargets -join ', ' } else { 'none' })"
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Missing dependency: git. Install it using an approved package manager, then rerun.' }
 
 $ConfigFile = Join-Path $Root 'config.yaml'
@@ -121,23 +159,77 @@ if (-not (Test-Path $ConfigFile)) {
 }
 
 if ($EnvironmentProfile -eq 'personal') {
-    if ($Apply) {
-        Write-Host 'Discovering supported installed harnesses; this updates Skillshare target configuration only.'
-        Invoke-Skillshare init --discover -g
+    if ($SelectedTargets.Count -gt 0) {
+        $TargetSelection = $SelectedTargets -join ','
+        if ($Apply) {
+            Write-Host "Adding only selected installed harness targets: $TargetSelection"
+            Invoke-Skillshare init --discover --select $TargetSelection -g
+        } else {
+            Write-Host "Previewing selected harness targets only: $TargetSelection"
+            Invoke-Skillshare init --discover --select $TargetSelection --dry-run -g
+        }
     } else {
-        Write-Host 'Previewing Skillshare target discovery:'
-        Invoke-Skillshare init --discover --dry-run -g
+        Write-Host 'No supported installed harnesses detected; no targets will be added.'
     }
 } else {
     Write-Host 'Corporate profile: automatic target discovery is disabled. Only explicitly configured and reviewed harness-account targets can receive resources.'
 }
 
-if (($EnvironmentProfile -eq 'personal') -and (Get-Command omp -ErrorAction SilentlyContinue)) {
+
+function Register-SingleFileExtra {
+    param([string]$Name, [string]$TargetFile, [string[]]$TargetDirs)
+    if (-not $TargetDirs -or $TargetDirs.Count -eq 0) { return }
+    $ExtraList = (Invoke-Skillshare extras list --no-tui -g 2>$null | Out-String)
+    if ($ExtraList -match "(?m)^$Name\s") {
+        foreach ($TargetDir in $TargetDirs) {
+            $DisplayPath = $TargetDir.Replace($HOME, '~')
+            if ($ExtraList -notlike "*$DisplayPath*") {
+                if ($Apply) {
+                    Invoke-Skillshare extras $Name --add-target $TargetDir --as $TargetFile --mode append -g
+                } else {
+                    Write-Host "Would add append-only steering target: $TargetDir/$TargetFile"
+                }
+            }
+        }
+        return
+    }
+    if (-not $Apply) {
+        Write-Host "Would register append-only shared steering extra $Name for $($TargetDirs.Count) target(s)."
+        return
+    }
+    $ExtraArgs = @('extras', 'init', $Name, '--source', (Join-Path $Root 'extras/shared-steering'), '--file', 'AGENTS.md', '--as', $TargetFile, '--mode', 'append', '--no-tui', '-g')
+    foreach ($TargetDir in $TargetDirs) { $ExtraArgs += @('--target', $TargetDir) }
+    Invoke-Skillshare @ExtraArgs
+}
+
+if ($EnvironmentProfile -eq 'personal') {
+    $AgentInstructionDirs = @()
+    if ($SelectedTargets -contains 'omp') { $AgentInstructionDirs += $(if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME '.omp/agent' }) }
+    if ($SelectedTargets -contains 'opencode') { $AgentInstructionDirs += $(if ($env:OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR } else { Join-Path $HOME '.config/opencode' }) }
+    if ($SelectedTargets -contains 'grok') { $AgentInstructionDirs += $(if ($env:GROK_HOME) { $env:GROK_HOME } else { Join-Path $HOME '.grok' }) }
+    if ($SelectedTargets -contains 'kiro') { $AgentInstructionDirs += Join-Path $HOME '.kiro/steering' }
+    if ($CodexFound) { $AgentInstructionDirs += $(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }) }
+    if (($SelectedTargets -contains 'cline') -or ($SelectedTargets -contains 'warp')) { $AgentInstructionDirs += Join-Path $HOME '.agents' }
+    Register-SingleFileExtra 'shared-steering-agents' 'AGENTS.md' $AgentInstructionDirs
+
+    $GeminiInstructionDirs = @()
+    if (($SelectedTargets -contains 'gemini') -or ($SelectedTargets -contains 'antigravity') -or ($SelectedTargets -contains 'antigravity-cli')) { $GeminiInstructionDirs += Join-Path $HOME '.gemini' }
+    Register-SingleFileExtra 'shared-steering-gemini' 'GEMINI.md' $GeminiInstructionDirs
+
+    $CopilotInstructionDirs = @()
+    if ($SelectedTargets -contains 'copilot') { $CopilotInstructionDirs += Join-Path $HOME '.copilot' }
+    Register-SingleFileExtra 'shared-steering-copilot' 'copilot-instructions.md' $CopilotInstructionDirs
+
+    $ClaudeInstructionDirs = @()
+    if ($SelectedTargets -contains 'claude') { $ClaudeInstructionDirs += $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }) }
+    Register-SingleFileExtra 'shared-steering-claude' 'CLAUDE.md' $ClaudeInstructionDirs
+}
+if (($EnvironmentProfile -eq 'personal') -and ($SelectedTargets -contains 'omp')) {
+    $OmpRoot = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME '.omp/agent' }
+    $OmpAgents = Join-Path $OmpRoot 'agents'
     $ExtraName = 'omp-personal-agents'
     $ExtraList = (Invoke-Skillshare extras list --no-tui -g 2>$null | Out-String)
     if ($ExtraList -notmatch "(?m)^$ExtraName\s") {
-        $OmpRoot = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME '.omp/agent' }
-        $OmpAgents = Join-Path $OmpRoot 'agents'
         if ($Apply) {
             Invoke-Skillshare extras init $ExtraName --source (Join-Path $Root 'extras/omp-agents') --target $OmpAgents `
                 --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --no-tui -g
@@ -146,6 +238,7 @@ if (($EnvironmentProfile -eq 'personal') -and (Get-Command omp -ErrorAction Sile
         }
     }
 }
+
 
 if ($Apply) {
     Write-Host 'Previewing managed Skillshare resources. Conflicts are not forced or overwritten:'

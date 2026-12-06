@@ -83,13 +83,44 @@ done
 printf 'Package managers: '
 if ((${#PACKAGE_MANAGERS[@]})); then printf '%s\n' "${PACKAGE_MANAGERS[*]}"; else echo 'none detected'; fi
 
-HARNESS_COMMANDS=(omp opencode codex claude gemini pi cursor aider amp copilot dsh kiro-cli)
+HARNESS_COMMANDS=(omp opencode codex claude gemini pi cursor aiderdesk aider-desk amp copilot dsh kiro-cli grok minimax-code zcode agy cline goose hermes qwen droid windsurf warp)
 HARNESS_FOUND=()
-for h in "${HARNESS_COMMANDS[@]}"; do
-  command -v "$h" >/dev/null 2>&1 && HARNESS_FOUND+=("$h")
+TARGETS=()
+CODEX_FOUND=0
+add_target() {
+  local candidate="$1"
+  [[ " ${TARGETS[*]} " == *" $candidate "* ]] || TARGETS+=("$candidate")
+}
+target_selected() {
+  [[ " ${TARGETS[*]} " == *" $1 "* ]]
+}
+for mapping in omp:omp opencode:opencode codex:universal claude:claude gemini:gemini pi:pi cursor:cursor aiderdesk:aiderdesk aider-desk:aiderdesk amp:amp copilot:copilot dsh:deepseek-harness kiro-cli:kiro grok:grok minimax-code:minimax-code zcode:zcode agy:antigravity-cli cline:cline goose:goose hermes:hermes qwen:qwen droid:droid windsurf:windsurf warp:warp; do
+  command_name="${mapping%%:*}"
+  target_name="${mapping#*:}"
+  if command -v "$command_name" >/dev/null 2>&1; then
+    HARNESS_FOUND+=("$command_name")
+    add_target "$target_name"
+    if [[ "$command_name" == codex ]]; then CODEX_FOUND=1; fi
+  fi
 done
+# Detect desktop installs from native config markers, not from a bare skills/ folder.
+[[ -f "$HOME/.claude/settings.json" ]] && add_target claude
+[[ -f "$HOME/.gemini/settings.json" ]] && add_target gemini
+[[ -f "$HOME/.gemini/config/mcp_config.json" || -d "$HOME/.gemini/config/plugins" ]] && add_target antigravity
+[[ -d "$HOME/.gemini/antigravity-cli/bin" ]] && add_target antigravity-cli
+[[ -f "$HOME/.copilot/config.json" || -f "$HOME/.copilot/mcp-config.json" ]] && add_target copilot
+[[ -f "$HOME/.cursor/argv.json" || -d "$HOME/.cursor/extensions" ]] && add_target cursor
+[[ -d "$HOME/.kiro/agents" || -d "$HOME/.kiro/settings" || -d "$HOME/.kiro/steering" ]] && add_target kiro
+[[ -d "$HOME/.minimax/agents" || -d "$HOME/.minimax/bin" ]] && add_target minimax-code
+[[ -d "$HOME/.zcode/v2" || -d "$HOME/.zcode/bin" ]] && add_target zcode
+[[ -f "$HOME/.grok/config.toml" ]] && add_target grok
+CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
+[[ -f "$CODEX_HOME/config.toml" ]] && CODEX_FOUND=1
+if ((CODEX_FOUND)) || ((${#TARGETS[@]})); then add_target universal; fi
 printf 'Harnesses found on PATH: '
-if ((${#HARNESS_FOUND[@]})); then printf '%s\n' "${HARNESS_FOUND[*]}"; else echo 'none from the checked CLI names (Skillshare will also run its own discovery)'; fi
+if ((${#HARNESS_FOUND[@]})); then printf '%s\n' "${HARNESS_FOUND[*]}"; else echo 'none from the checked CLI names'; fi
+printf 'Skillshare targets selected: '
+if ((${#TARGETS[@]})); then printf '%s\n' "${TARGETS[*]}"; else echo 'none'; fi
 
 command -v git >/dev/null 2>&1 || { echo 'Missing dependency: git. Install it using an approved package manager, then rerun.' >&2; exit 4; }
 CONFIG_FILE="$ROOT/config.yaml"
@@ -180,18 +211,23 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
 fi
 
 if [[ "$PROFILE" == personal ]]; then
-  if ((APPLY)); then
-    echo 'Discovering supported installed harnesses; this updates Skillshare target configuration only.'
-    run_ss init --discover -g
+  if ((${#TARGETS[@]})); then
+    TARGET_SELECTION="$(IFS=,; printf '%s' "${TARGETS[*]}")"
+    if ((APPLY)); then
+      echo "Adding only selected installed harness targets: $TARGET_SELECTION"
+      run_ss init --discover --select "$TARGET_SELECTION" -g
+    else
+      echo "Previewing selected harness targets only: $TARGET_SELECTION"
+      run_ss init --discover --select "$TARGET_SELECTION" --dry-run -g
+    fi
   else
-    echo 'Previewing Skillshare target discovery:'
-    run_ss init --discover --dry-run -g
+    echo 'No supported installed harnesses detected; no targets will be added.'
   fi
 else
   echo 'Corporate profile: automatic target discovery is disabled. Only explicitly configured and reviewed harness-account targets can receive resources.'
 fi
 
-if [[ "$PROFILE" == personal ]] && command -v omp >/dev/null 2>&1; then
+if [[ "$PROFILE" == personal ]] && target_selected omp; then
   EXTRA_NAME=omp-personal-agents
   EXTRA_LIST="$(run_ss extras list --no-tui -g 2>&1 || true)"
   if ! grep -Eq "^${EXTRA_NAME}[[:space:]]" <<<"$EXTRA_LIST"; then
@@ -204,6 +240,57 @@ if [[ "$PROFILE" == personal ]] && command -v omp >/dev/null 2>&1; then
       printf 'Would register selected OMP agents through Skillshare extras at the OMP agent directory (M4 remains opt-in).\n'
     fi
   fi
+fi
+
+register_instruction_extra() {
+  local name="$1" target_file="$2"
+  shift 2
+  local targets=("$@")
+  ((${#targets[@]})) || return 0
+  local existing
+  existing="$(run_ss extras list --no-tui -g 2>/dev/null || true)"
+  if grep -Eq "^${name}[[:space:]]" <<<"$existing"; then
+    for target in "${targets[@]}"; do
+      local display="$target"
+      [[ "$target" == "$HOME/"* ]] && display="~/${target#"$HOME"/}"
+      if ! grep -Fq "$display" <<<"$existing"; then
+        if ((APPLY)); then
+          run_ss extras "$name" --add-target "$target" --as "$target_file" --mode append -g
+        else
+          printf 'Would add append-only steering target: %s/%s\n' "$display" "$target_file"
+        fi
+      fi
+    done
+  elif ((APPLY)); then
+    local args=(extras init "$name" --source "$ROOT/extras/shared-steering" --file AGENTS.md --as "$target_file" --mode append --no-tui -g)
+    for target in "${targets[@]}"; do args+=(--target "$target"); done
+    run_ss "${args[@]}"
+  else
+    printf 'Would register append-only shared steering extra %s for %d target(s).\n' "$name" "${#targets[@]}"
+  fi
+}
+
+if [[ "$PROFILE" == personal ]]; then
+  AGENT_INSTRUCTION_DIRS=()
+  target_selected omp && AGENT_INSTRUCTION_DIRS+=("${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}")
+  target_selected opencode && AGENT_INSTRUCTION_DIRS+=("${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}")
+  target_selected grok && AGENT_INSTRUCTION_DIRS+=("${GROK_HOME:-$HOME/.grok}")
+  target_selected kiro && AGENT_INSTRUCTION_DIRS+=("$HOME/.kiro/steering")
+  if ((CODEX_FOUND)); then AGENT_INSTRUCTION_DIRS+=("${CODEX_HOME:-$HOME/.codex}"); fi
+  if command -v cline >/dev/null 2>&1 || command -v warp >/dev/null 2>&1; then AGENT_INSTRUCTION_DIRS+=("$HOME/.agents"); fi
+  register_instruction_extra shared-steering-agents AGENTS.md "${AGENT_INSTRUCTION_DIRS[@]}"
+
+  GEMINI_INSTRUCTION_DIRS=()
+  if target_selected gemini || target_selected antigravity || target_selected antigravity-cli; then GEMINI_INSTRUCTION_DIRS+=("$HOME/.gemini"); fi
+  register_instruction_extra shared-steering-gemini GEMINI.md "${GEMINI_INSTRUCTION_DIRS[@]}"
+
+  COPILOT_INSTRUCTION_DIRS=()
+  target_selected copilot && COPILOT_INSTRUCTION_DIRS+=("$HOME/.copilot")
+  register_instruction_extra shared-steering-copilot copilot-instructions.md "${COPILOT_INSTRUCTION_DIRS[@]}"
+
+  CLAUDE_INSTRUCTION_DIRS=()
+  target_selected claude && CLAUDE_INSTRUCTION_DIRS+=("${CLAUDE_CONFIG_DIR:-$HOME/.claude}")
+  register_instruction_extra shared-steering-claude CLAUDE.md "${CLAUDE_INSTRUCTION_DIRS[@]}"
 fi
 
 if ((APPLY)); then

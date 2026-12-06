@@ -1,6 +1,6 @@
 ---
 name: deepseek-reviewer
-description: "Fallback code reviewer running DeepSeek V4.1 at max reasoning. Use only when MiniMax M4 is rate-limited or the user explicitly requests DeepSeek."
+description: "Fallback code reviewer running DeepSeek V4.1 at max reasoning. Use only when MiniMax M3.1 is rate-limited or the user explicitly requests DeepSeek."
 tools: read, find, grep, glob, bash, lsp, web_search, ast_grep
 model: "opencode-go/deepseek-v4.1-flash:max"
 thinkingLevel: max

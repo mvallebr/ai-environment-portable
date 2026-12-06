@@ -4,9 +4,9 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 ## State
 
-- Git remote: `https://github.com/mvallebr/ai-environment-portable` (private, default branch `master`). Only reviewed, non-sensitive resources are tracked.
+- Git remote: `https://github.com/mvallebr/ai-environment-portable` (public, default branch `master`). It carries only reviewed, non-sensitive resources.
 - Skillshare CLI is not installed on this machine yet; the bootstrap installs it from the official installer when you run it with `--apply`.
-- The Gist entry point in `gist/AI-Environment-Bootstrap-Skillshare.md` is published as a secret (unlisted) Gist: https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e. A secret Gist is not private: anyone with the URL can read it. The Gist page always shows the current revision; the unpinned raw path can lag by a CDN cache, so the published snapshot is pinned at `https://gist.githubusercontent.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e/raw/735e1551526d29079e794eccce0f5ee0016b6416/AI-Environment-Bootstrap-Skillshare.md`.
+- Gist entry point (public): https://gist.github.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364 — "AI Environment Bootstrap — Skillshare", source of truth `gist/AI-Environment-Bootstrap-Skillshare.md`. Raw snapshot of the published revision: `https://gist.githubusercontent.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364/raw/4c5772d13170b8fb1d6a4526b5fc95b3b1673b9b/AI-Environment-Bootstrap-Skillshare.md`. The Gist page always shows the current revision; the unpinned raw path can lag by a CDN cache.
 - The repository's machine-local `config.yaml` is ignored by Git. Skillshare target paths, OAuth state, local server credentials, caches and backups remain local.
 
 ## Contents
@@ -44,4 +44,4 @@ The current OMP `image-worker` definition contains a machine-specific output dir
 
 ## External publishing
 
-The owner approved publishing on 2026-12-06: the private repository above and the secret (unlisted) Gist whose source of truth is `gist/AI-Environment-Bootstrap-Skillshare.md`. A secret Gist is not private: anyone with its URL can read it. Keep the Gist a stable entry point; update it with `gh gist edit <GIST_ID> --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md` after reviewing and committing the repository change.
+The owner approved publishing on 2026-12-06: the public repository above and the public Gist whose source of truth is `gist/AI-Environment-Bootstrap-Skillshare.md`. Both are readable by anyone; neither may carry secrets, corporate content, native memory, sessions, or transcripts. Keep the Gist a stable entry point: after reviewing and committing a repository change, replace the Gist file through the GitHub API (`PATCH /gists/<gist-id>` with the file content), then refresh the revision-pinned raw link recorded above. `gh gist edit` did not apply the change in this environment, and the API refuses to flip an existing secret Gist to public, so visibility changes require a new Gist.

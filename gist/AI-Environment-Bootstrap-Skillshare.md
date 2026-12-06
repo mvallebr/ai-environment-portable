@@ -16,7 +16,7 @@ cd ai-environment-portable
 - Ask whether the desired profile is **personal** or **corporate** if the user has not explicitly said. Never infer from hostname, directory, login, or account.
 - The personal repository is personal-only. For corporate setup, use only a separate repository or local directory approved by the organization. Never clone, sync, upload, or copy corporate data into the personal repository, Gist, or external services. If no approved corporate source is provided, stop before applying changes and explain what's missing.
 - Corporate `SKILLSHARE_CONFIG` alone does not isolate native harness skill/config directories. Do not auto-discover or sync corporate targets. Use separate, organization-approved harness account/config roots and explicit Skillshare target paths; if any supported harness would share the personal target/auth/session root, leave it unsynced.
-- A secret Gist is unlisted, not private. Anyone with the URL can read it. Do not put secrets, corporate content, credentials, native memory, sessions, or transcripts in it.
+- This Gist and the portable repository are public: anyone can read and clone them. Never put secrets, corporate content, credentials, native memory, sessions, or transcripts in either.
 - Do not install missing AI harnesses. Do not change sign-ins, subscriptions, OAuth, credentials, native histories, or local resources.
 - Preview before every sync or replacement. Never use `--force` to resolve a conflict. Preserve unowned files and report conflicts.
 - Do not commit or push without the user's explicit approval for that publication.
@@ -50,7 +50,7 @@ cd ai-environment-portable
 
 ## Keeping the Gist current
 
-Published Gist: `https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e` (secret, unlisted). The Gist page always shows the current revision. The raw path `https://gist.githubusercontent.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e/raw/AI-Environment-Bootstrap-Skillshare.md` can serve the previous revision for a while after an edit, because that CDN caches by URL; `gh api gists/9ce4f71352481f3ece0d85f0d348fd2e` always returns the current content, and its per-file `raw_url` pins the exact revision.
+Published Gist: this file is the stable entry point. Its URL, the portable repository URL, and the revision-pinned raw snapshot are recorded in the repository README. The Gist page always shows the current revision. The unpinned raw path `https://gist.githubusercontent.com/<owner>/<gist-id>/raw/AI-Environment-Bootstrap-Skillshare.md` can serve the previous revision for a while after an edit, because that CDN caches by URL; `gh api gists/<gist-id>` always returns the current content, and its per-file `raw_url` pins the exact revision.
 
 Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
 
@@ -58,7 +58,7 @@ Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and comm
 gh gist edit 9ce4f71352481f3ece0d85f0d348fd2e --filename AI-Environment-Bootstrap-Skillshare.md gist/AI-Environment-Bootstrap-Skillshare.md
 ```
 
-Do not create a new Gist for routine updates. Recheck that its repository URL is correct, the Gist remains secret/unlisted, and the diff contains no secrets or corporate material. The portable Git repository remains authoritative.
+Do not create a new Gist for routine updates. Recheck that the repository URL is correct, that the Gist and the repository stay free of secrets and corporate material, and that the published snapshot link in the repository README points at the current revision. The portable Git repository remains authoritative.
 
 ## Profile isolation and memory
 

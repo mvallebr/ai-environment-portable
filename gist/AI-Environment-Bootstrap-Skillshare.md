@@ -50,7 +50,7 @@ cd ai-environment-portable
 
 ## Keeping the Gist current
 
-Published Gist: `https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e` (secret, unlisted). Raw file: `https://gist.githubusercontent.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e/raw/AI-Environment-Bootstrap-Skillshare.md`.
+Published Gist: `https://gist.github.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e` (secret, unlisted). The Gist page always shows the current revision. The raw path `https://gist.githubusercontent.com/mvallebr/9ce4f71352481f3ece0d85f0d348fd2e/raw/AI-Environment-Bootstrap-Skillshare.md` can serve the previous revision for a while after an edit, because that CDN caches by URL; `gh api gists/9ce4f71352481f3ece0d85f0d348fd2e` always returns the current content, and its per-file `raw_url` pins the exact revision.
 
 Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
 

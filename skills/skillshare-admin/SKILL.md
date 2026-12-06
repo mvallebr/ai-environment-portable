@@ -7,6 +7,41 @@ description: Manage, bootstrap, restore, update, audit, compare, back up, and sa
 
 Use Skillshare as the resource manager. Do not independently edit OMP, OpenCode, Codex, or other harness configuration files. Use this repository's bootstrap and profile wrapper plus documented Skillshare commands. Native authentication and sessions remain owned by each harness.
 
+## You are the actor
+
+The operator talks to you; they do not want to run Skillshare by hand. Run the commands yourself through the profile wrapper, from the repository directory, and report the outcome in plain language.
+
+- Never answer a Skillshare request with "run this command" and stop. Execute it, read the output, and summarize what changed, what was skipped, and what still needs the operator's decision (publication approval, credential setup, harness-native toggles).
+- Do the read-only parts without asking (status, doctor, diff, dry-run previews, `list`). Ask only before an action that writes targets, replaces a local resource, installs something, or publishes.
+- Report target-level facts: which harness received what, what was preserved, what was skipped and why.
+- If a command needs a decision only the operator can make (profile choice, publication, taking over a same-name local file, harness-native enablement), ask exactly that question and continue with everything else.
+
+## Get the repository first
+
+The wrapper and bootstrap live in the portable repository. If it is not present locally, obtain it before running anything:
+
+```sh
+gh repo clone mvallebr/ai-environment-portable ~/ai-environment-portable
+```
+
+Use a user-local directory. The repository is public; the corporate profile has its own separate checkout that only exists once an approved source is identified.
+
+## Request to action
+
+| The operator says | You run (from the repository root) |
+| --- | --- |
+| "Set up my shared AI environment on this machine" | `./bootstrap.sh --profile personal` (preview), then `--apply` after approval |
+| "Restore my Skillshare configuration" | `./scripts/skillshare-profile.sh --profile personal -- sync --all --dry-run --json`, then `sync --all` and `sync plugins` |
+| "Configure this machine using my corporate profile" | Only with the approved corporate checkout: `--repo-dir DIR --profile corporate`; stop if no approved source exists |
+| "Synchronize my shared skills with the latest version" | `skillshare pull --dry-run` (wrapper), then `pull`, then `sync --all --dry-run --json` and `sync --all` |
+| "Add this MCP server to my personal environment only" | `mcp add`/`mcp import` with only personal targets, `fromEnv` for credentials, `mcp check --json`, `sync mcp --dry-run --json`, `sync mcp` |
+| "Make this skill available on all my machines" | Put it in `skills/<name>/SKILL.md`, `audit`, `sync --all --dry-run --json`, `sync --all`, then commit and push after approval |
+| "Show me the differences between this machine and my portable configuration" | `status --json`, `doctor --json`, `diff --stat`, `sync --all --dry-run --json`; write nothing |
+| "Check whether this environment is up to date" | `status --json` plus `skillshare check --json`; report stale skills and remote changes |
+| "Back up my current environment" | `backup --dry-run`, then `backup`; report the snapshot path |
+| "Restore the previous working configuration" | `restore <target> --dry-run`, then restore the chosen snapshot; for source, check out a known-good commit and re-sync |
+| "Prepare my shared environment for migration to another machine" | `backup`, then `status`, `doctor`, Git status, and the resource manifest; report what stays local |
+
 ## Safety and profile selection
 
 1. Choose `personal` or `corporate` only from the user's explicit request. If unclear, ask. Never infer from host, folder, login, or API availability.

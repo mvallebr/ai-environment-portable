@@ -8,7 +8,7 @@ For substantive code, design, specification, or review work, use the portable `r
 
 ## Environment administration
 
-Use the portable `skillshare-admin` skill and the profile bootstrap for Skillshare lifecycle changes. Prefer documented Skillshare commands over direct edits to native harness configuration. Preview before sync and preserve unrelated local resources.
+Use the portable `skillshare-admin` skill for every Skillshare lifecycle change: bootstrapping, restoring, syncing, comparing, backing up, and rolling back. Run the commands yourself through the repository's profile wrapper (`./scripts/skillshare-profile.sh --profile personal -- <command>`) and report the result in plain language; do not ask the operator to run Skillshare by hand. Prefer documented Skillshare commands over direct edits to native harness configuration. Preview before sync and preserve unrelated local resources.
 
 ## Data boundaries
 

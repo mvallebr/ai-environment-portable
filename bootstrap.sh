@@ -289,8 +289,29 @@ install_chrome_shim() {
   fi
 }
 
+# The portable MCP source launches `npx` and `uvx` by name. omp resolves a bare MCP
+# command name under ~/.local/bin, so a tool that lives only in /usr/bin would fail
+# to start there. Link the real binary into ~/.local/bin when it is missing.
+ensure_mcp_commands() {
+  local name resolved target
+  for name in npx uvx; do
+    target="$HOME/.local/bin/$name"
+    [[ -x "$target" ]] && continue
+    resolved="$(command -v "$name" 2>/dev/null || true)"
+    [[ -n "$resolved" && "$resolved" != "$target" ]] || continue
+    if ((APPLY)); then
+      mkdir -p "$HOME/.local/bin"
+      ln -sfn "$resolved" "$target"
+      printf 'Linked %s -> %s for MCP command resolution\n' "$target" "$resolved"
+    else
+      printf 'Would link %s -> %s for MCP command resolution\n' "$target" "$resolved"
+    fi
+  done
+}
+
 if [[ "$PROFILE" == personal ]]; then
   install_chrome_shim
+  ensure_mcp_commands
   if ((${#TARGETS[@]})); then
     TARGET_SELECTION="$(IFS=,; printf '%s' "${TARGETS[*]}")"
     if ((APPLY)); then

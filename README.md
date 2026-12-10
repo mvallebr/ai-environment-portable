@@ -6,7 +6,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 - Git remote: `https://github.com/mvallebr/ai-environment-portable` (public, default branch `master`). It carries only reviewed, non-sensitive resources.
 - Skillshare CLI is managed outside the repository; bootstrap installs the official current release when absent and never silently upgrades an installed CLI.
-- Gist entry point (public): https://gist.github.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364 — "AI Environment Bootstrap — Skillshare", source of truth `gist/AI-Environment-Bootstrap-Skillshare.md`. Raw snapshot of the published revision: `https://gist.githubusercontent.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364/raw/d0152ca733ee651b6f55b888e335eec96f3d15aa/AI-Environment-Bootstrap-Skillshare.md`. The Gist page always shows the current revision; the unpinned raw path can lag by a CDN cache.
+- Gist entry point (public): https://gist.github.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364 — "AI Environment Bootstrap — Skillshare", source of truth `gist/AI-Environment-Bootstrap-Skillshare.md`. Raw snapshot of the published revision: `https://gist.githubusercontent.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364/raw/650a741184b160299bbe868dccd89128e288d654/AI-Environment-Bootstrap-Skillshare.md`. The Gist page always shows the current revision; the unpinned raw path can lag by a CDN cache.
 - The repository's machine-local `config.yaml` is ignored by Git. Skillshare target paths, OAuth state, local server credentials, caches and backups remain local.
 
 ## Contents

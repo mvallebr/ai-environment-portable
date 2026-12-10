@@ -1,8 +1,8 @@
 ---
 name: muse-reviewer
-description: "Code review specialist running Meta Muse Ember 1.1 at max reasoning. Cheap per token and always available, so it is the first fallback when the default reviewer is rate-limited."
+description: "Code review specialist running Muse Ember 1.1 (free tier) at max reasoning through the OpenCode Go provider. Cheap and always available, so it is the first fallback when the default reviewer is rate-limited."
 tools: read, find, grep, glob, bash, lsp, web_search, ast_grep
-model: "meta/muse-ember-1.1"
+model: "opencode-go/muse-ember-1.1-free"
 thinkingLevel: max
 output:
   properties:

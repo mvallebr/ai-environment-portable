@@ -12,7 +12,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 ## Contents
 
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
-- `skills/review-loop/`: shared review workflow. Its one policy file selects DeepSeek V4.1 Flash by default, keeps Muse Ember 1.1 (free tier) as the first rate-limit fallback, and keeps M4 opt-in.
+- `skills/review-loop/`: shared review workflow. Its one policy file selects DeepSeek V4.1 Flash by default, keeps Muse Ember 1.1 (OpenCode Go free tier, not covered by the provider's usage allowance) as the first rate-limit fallback, and keeps M4 opt-in.
 - `skills/review-loop/reviewer-policy.yaml`: the default reviewer alias, loop defaults, and explicit M4 opt-in rule.
 - `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
 - `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.

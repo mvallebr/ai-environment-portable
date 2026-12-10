@@ -58,7 +58,7 @@ Iterative worker-reviewer cycle within a single session. You do the work, spawn 
 | Reviewer | Follow `reviewer-policy.yaml` |
 | MiniMax M4 | Opt-in unless selected as the configured default |
 
-`reviewer-policy.yaml` is the single source of reviewer selection. Its current default alias is `deepseek-reviewer` (DeepSeek V4.1 Flash at max reasoning, through the OpenCode Go provider). The rate-limit fallback order is `muse-reviewer` (Muse Ember 1.1 free tier through the OpenCode Go provider), then `minimax-reviewer` (MiniMax M3.1), then `luna-reviewer`. An alias explicitly selected as `defaults.reviewer` is authorized by policy, including an opt-in alias; otherwise `minimax-m4-reviewer` requires an explicit user request. Never upgrade to M4 because of task complexity.
+`reviewer-policy.yaml` is the single source of reviewer selection. Its current default alias is `deepseek-reviewer` (DeepSeek V4.1 Flash at max reasoning, through the OpenCode Go provider). The rate-limit fallback order is `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier), then `minimax-reviewer` (MiniMax M3.1), then `luna-reviewer`. The free tier is not covered by the provider's usage allowance, so `muse-reviewer` keeps answering while the paid models return 429. An alias explicitly selected as `defaults.reviewer` is authorized by policy, including an opt-in alias; otherwise `minimax-m4-reviewer` requires an explicit user request. Never upgrade to M4 because of task complexity.
 
 ---
 

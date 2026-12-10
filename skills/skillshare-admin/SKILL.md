@@ -128,7 +128,7 @@ New file-based instruction target: use the extra's documented `--add-target PATH
 
 ### Review-loop policy
 
-`skills/review-loop/reviewer-policy.yaml` is the single policy source: `defaults.reviewer` currently selects `deepseek-reviewer`; the rate-limit fallback order starts with `muse-reviewer` (Muse Ember 1.1 free tier through the OpenCode Go provider) and continues with `minimax-reviewer` and `luna-reviewer`; `minimax-m4-reviewer` is opt-in. Change the default alias in that file; a deliberate configured default takes precedence over opt-in runtime gating. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
+`skills/review-loop/reviewer-policy.yaml` is the single policy source: `defaults.reviewer` currently selects `deepseek-reviewer`; the rate-limit fallback order starts with `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance), then `minimax-reviewer` and `luna-reviewer`; `minimax-m4-reviewer` is opt-in. Change the default alias in that file; a deliberate configured default takes precedence over opt-in runtime gating. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
 
 ### Make the MiniMax M4 reviewer available
 

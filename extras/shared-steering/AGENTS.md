@@ -4,7 +4,7 @@ This is the common baseline for supported harnesses. Follow it **in addition to*
 
 ## Review workflow
 
-For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. Its current default alias is `deepseek-reviewer`, with `muse-reviewer` (Muse Ember 1.1 free tier through the OpenCode Go provider) as the first rate-limit fallback, while `minimax-m4-reviewer` is currently opt-in. Follow a deliberate `defaults.reviewer` setting; otherwise M4 requires an explicit user request. If the selected reviewer is unavailable in the current harness, report that limitation; do not silently upgrade or switch providers.
+For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. Its current default alias is `deepseek-reviewer`, with `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance) as the first rate-limit fallback, while `minimax-m4-reviewer` is currently opt-in. Follow a deliberate `defaults.reviewer` setting; otherwise M4 requires an explicit user request. If the selected reviewer is unavailable in the current harness, report that limitation; do not silently upgrade or switch providers.
 
 ## Environment administration
 

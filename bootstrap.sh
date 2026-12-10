@@ -345,7 +345,7 @@ if [[ "$PROFILE" == personal ]] && target_selected omp; then
     OMP_AGENTS="$OMP_ROOT/agents"
     if ((APPLY)); then
       run_ss extras init "$EXTRA_NAME" --source "$ROOT/extras/omp-agents" --target "$OMP_AGENTS" \
-        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --no-tui -g
+        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --no-tui -g
     else
       printf 'Would register selected OMP agents through Skillshare extras at the OMP agent directory (M4 remains opt-in).\n'
     fi

@@ -4,10 +4,11 @@ defaults:
   min_loops: 2
   max_loops: 4
   quality_gate: 8
-  reviewer: minimax-reviewer
+  reviewer: deepseek-reviewer
 opt_in:
   - minimax-m4-reviewer
 fallback_on_rate_limit:
-  - deepseek-reviewer
+  - muse-reviewer
+  - minimax-reviewer
   - luna-reviewer
 switch_on_non_quota_errors: false

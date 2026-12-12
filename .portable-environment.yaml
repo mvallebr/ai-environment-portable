@@ -39,6 +39,7 @@ resources:
       - luna-reviewer.md
       - deepseek-reviewer.md
       - muse-reviewer.md
+      - astra-reviewer.md
   opt_in_resources:
     - id: minimax-m4-reviewer
       path: optional/omp/minimax-m4-reviewer.md

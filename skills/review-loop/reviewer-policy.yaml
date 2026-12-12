@@ -7,6 +7,7 @@ defaults:
   reviewer: deepseek-reviewer
 opt_in:
   - minimax-m4-reviewer
+  - astra-reviewer
 fallback_on_rate_limit:
   - muse-reviewer
   - minimax-reviewer

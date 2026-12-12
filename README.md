@@ -21,7 +21,10 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.
 - `scripts/telegram-flatpak.sh` / `optional/omp/org.telegram.desktop.desktop`: launch the Telegram flatpak without the false "Screen Reader mode" (the sandbox always injects `AT_SPI_BUS_ADDRESS`, so Qt reports accessibility active and Telegram enables screen-reader mode on every start — upstream telegramdesktop/tdesktop#30511). Install: symlink `scripts/telegram-flatpak.sh` to `~/.local/bin/telegram` and copy the `.desktop` entry to `~/.local/share/applications/`; it shadows the flatpak export with the same ID.
 - `scripts/skillshare-profile.sh`: runs every Skillshare command against this profile with the local credential files loaded.
-- `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path.
+- `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path. Attach-first: when Chrome remote debugging is on, attaches to the running Chrome via the `DevToolsActivePort` websocket (`CHROME_CDP_ATTACH=0` forces its own managed browser; `CHROME_BROWSER_URL` still wins when set).
+- `scripts/cdp-ws-endpoint.sh`: print the browser websocket URL from `DevToolsActivePort` (Chrome ≥136 removed HTTP `/json/version` discovery, so ws is the only attach path).
+- `scripts/playwright-mcp.sh`: launch Playwright MCP attached to the running Chrome via the same ws endpoint (`PLAYWRIGHT_CDP_ATTACH=0` launches its own browser instead).
+    - `playwright` (in `mcp.yaml`): fallback browser MCP next to `chrome-devtools`; both attach to the user's real Chrome profile and need no credentials.
 - `scripts/browser-relay-connect.sh`: republish the browser relay endpoint after the extension's native host re-execs (the harness otherwise reports "no relay endpoint").
 - `scripts/browser-relay-doctor.sh`: read-only one-command diagnosis of the relay path (config pin, native host, endpoint ownership, extension registration, CDP fallback).
 - `docs/browser-relay.md`: relay runbook — root causes, ≤3-step recovery, and why `browser.relayUrl` must never be pinned to a local ephemeral port.

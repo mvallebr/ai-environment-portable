@@ -277,15 +277,36 @@ fi
 configure_mcp_source
 
 install_chrome_shim() {
-  local src="$ROOT/scripts/chrome-devtools-mcp.sh"
-  [[ -f "$src" ]] || return 0
-  local dest="$HOME/.local/bin/skillshare-chrome-devtools-mcp"
+  local pair src dest
+  for pair in \
+    "chrome-devtools-mcp.sh:skillshare-chrome-devtools-mcp" \
+    "cdp-ws-endpoint.sh:skillshare-cdp-ws-endpoint" \
+    "playwright-mcp.sh:skillshare-playwright-mcp"; do
+    src="$ROOT/scripts/${pair%%:*}"
+    [[ -f "$src" ]] || continue
+    dest="$HOME/.local/bin/${pair##*:}"
+    if ((APPLY)); then
+      mkdir -p "$HOME/.local/bin"
+      install -m 0755 "$src" "$dest"
+      printf 'Installed the Chrome control shim: %s\n' "$dest"
+    else
+      printf 'Would install the Chrome control shim: %s\n' "$dest"
+    fi
+  done
+  # Pre-install the browser MCP servers so the shims exec node directly; npx at
+  # runtime breaks under OpenCode's command sandbox (ENOSYS on npm cache writes).
+  # Best-effort: the shims fall back to npx when the prefix is absent.
+  local prefix="$HOME/.local/share/browser-mcps"
   if ((APPLY)); then
-    mkdir -p "$HOME/.local/bin"
-    install -m 0755 "$src" "$dest"
-    printf 'Installed the Chrome control shim: %s\n' "$dest"
+    if [[ ! -f "$prefix/lib/node_modules/@playwright/mcp/cli.js" ]] && command -v npm >/dev/null 2>&1; then
+      if npm i -g --prefix "$prefix" @playwright/mcp@0.0.87 chrome-devtools-mcp@1.8.0 >/dev/null 2>&1; then
+        printf 'Installed the browser MCP prefix: %s\n' "$prefix"
+      else
+        printf 'WARNING: could not install the browser MCP prefix (shims fall back to npx): %s\n' "$prefix"
+      fi
+    fi
   else
-    printf 'Would install the Chrome control shim: %s\n' "$dest"
+    printf 'Would install the browser MCP prefix if missing: %s\n' "$prefix"
   fi
 }
 

@@ -19,8 +19,10 @@ find_browser() {
     return 0
   fi
   for candidate in google-chrome-stable google-chrome chromium chromium-browser chrome; do
-    if command -v "$candidate" >/dev/null 2>&1; then
-      command -v "$candidate"
+    local found
+    found="$(command -v "$candidate" || true)"
+    if [[ -n "$found" ]]; then
+      printf '%s\n' "$found"
       return 0
     fi
   done
@@ -34,17 +36,49 @@ find_browser() {
   return 1
 }
 
-browser_path="$(find_browser || true)"
-if [[ -z "$browser_path" ]]; then
-  echo "skillshare-chrome-devtools-mcp: no Chrome or Chromium found." >&2
-  echo "Install one (a system package, Puppeteer or Playwright) or set CHROME_PATH." >&2
-  exit 4
-fi
+resolve_ws_endpoint() {
+  # No redirections here: OpenCode's sandbox blocks /dev/null opens (ENOSYS).
+  local installed="$HOME/.local/bin/skillshare-cdp-ws-endpoint"
+  if [[ -x "$installed" ]]; then
+    "$installed" && return 0
+  fi
+  local sibling
+  sibling="$(dirname "${BASH_SOURCE[0]:-$0}")/cdp-ws-endpoint.sh"
+  [[ -x "$sibling" ]] && "$sibling" && return 0
+  return 1
+}
 
-args=(--executablePath "$browser_path")
+# Attach preference, in order:
+# 1. CHROME_BROWSER_URL (explicit http endpoint; note Chrome >= 136 removed HTTP
+#    discovery, so this is kept only for older Chromes).
+# 2. The running Chrome's websocket endpoint from DevToolsActivePort (see
+#    cdp-ws-endpoint.sh) — attaches to the user's real profile. Disable with
+#    CHROME_CDP_ATTACH=0.
+# 3. Launch a managed Chrome with the resolved binary (previous behavior).
+args=()
 if [[ -n "${CHROME_BROWSER_URL:-}" ]]; then
-  # Attach to a running Chrome instead of launching one.
   args=(--browserUrl "$CHROME_BROWSER_URL")
+elif [[ "${CHROME_CDP_ATTACH:-1}" != "0" ]]; then
+  ws_endpoint="$(resolve_ws_endpoint || true)"
+  [[ -n "$ws_endpoint" ]] && args=(--wsEndpoint "$ws_endpoint")
 fi
 
+if [[ ${#args[@]} -eq 0 ]]; then
+  browser_path="$(find_browser || true)"
+  if [[ -z "$browser_path" ]]; then
+    echo "skillshare-chrome-devtools-mcp: no Chrome or Chromium found." >&2
+    echo "Install one (a system package, Puppeteer or Playwright) or set CHROME_PATH." >&2
+    exit 4
+  fi
+  args=(--executablePath "$browser_path")
+fi
+
+# Prefer the pre-installed prefix and exec node directly: npx at runtime breaks
+# under OpenCode's command sandbox (ENOSYS on npm cache writes). Falls back to
+# npx when the prefix is absent (fine outside sandboxes, e.g. omp).
+PREFIX="${BROWSER_MCP_PREFIX:-$HOME/.local/share/browser-mcps}"
+ENTRY="$PREFIX/lib/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js"
+if [[ -f "$ENTRY" ]]; then
+  exec node "$ENTRY" "${args[@]}" "$@"
+fi
 exec npx -y "chrome-devtools-mcp@${MCP_VERSION}" "${args[@]}" "$@"

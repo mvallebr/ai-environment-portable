@@ -140,6 +140,16 @@ else
 fi
 
 note ""
+note "-- fallback shims"
+for shim in skillshare-cdp-ws-endpoint skillshare-playwright-mcp skillshare-chrome-devtools-mcp; do
+  if command -v "$shim" >/dev/null 2>&1; then
+    ok "$shim installed ($(command -v "$shim"))"
+  else
+    note "absent: $shim (bootstrap installs it from scripts/)"
+  fi
+done
+
+note ""
 if [[ "$problems" -eq 0 ]]; then
   note "RESULT: relay path looks healthy."
 else

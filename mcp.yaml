@@ -66,6 +66,9 @@ servers:
     options:
       omp:
         timeout: 180000
+  playwright:
+    command: skillshare-playwright-mcp
+    args: []
   search-console:
     command: npx
     args:

@@ -22,13 +22,19 @@ prompt tuned for the model that will execute it. The main agent executes.
 
 1. Parse the invocation (intent, executor, execute flag).
 2. Spawn the **`prompt-refiner`** subagent (`task` tool, agent `prompt-refiner`)
-   with a payload containing: raw intent verbatim, executor model id, and any
-   user-supplied context (files, paths, constraints, links). The refiner runs
-   in a separate context on purpose — it must not inherit this conversation's
-   assumptions beyond what the payload carries.
+   with a payload containing: raw intent verbatim, executor model id, and the
+   relevant context **carried over from this conversation** — decisions,
+   constraints, and plan points already discussed. Extracting and embedding
+   that context is the main agent's job; the user never has to re-specify a
+   file or repeat the discussion. Only if the source material is too long to
+   embed, read the relevant excerpts from where it lives and embed those. The
+   refiner runs in a separate context on purpose — it sees only the payload,
+   never the live conversation.
 3. Present the result: the refined prompt verbatim in a code block, then the
    refiner's assumptions (and blocking questions, if any). If the refiner
-   returned only questions, ask them and stop.
+   returned only questions, ask them and stop. Also state, in one line, what
+   conversation context you carried into the payload, so the user can spot
+   omissions.
 4. Execute:
    - With the execute flag: run the refined prompt now, stating that you are
      doing so.

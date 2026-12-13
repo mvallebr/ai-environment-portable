@@ -30,6 +30,12 @@ resources:
       scope: baseline
       targets: all-detected-supported-harnesses
       purpose: drive the user's own Chrome through the OMP relay, or a headless Chromium
+
+    - id: prompt-refine
+      path: skills/prompt-refine
+      scope: baseline
+      targets: all-detected-supported-harnesses
+      purpose: refine a terse intent into a detailed prompt via a separate prompt-refiner subagent (gpt-6-luna max), calibrated per executor model; invoked manually with 'refina:' / 'refina e executa:' — the main agent carries conversation context into the refiner payload, the operator never re-specifies it
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal
@@ -40,6 +46,7 @@ resources:
       - deepseek-reviewer.md
       - muse-reviewer.md
       - astra-reviewer.md
+      - prompt-refiner.md
   opt_in_resources:
     - id: minimax-m4-reviewer
       path: optional/omp/minimax-m4-reviewer.md

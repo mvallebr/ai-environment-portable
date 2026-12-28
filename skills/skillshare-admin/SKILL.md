@@ -100,7 +100,7 @@ Put it under `skills/<name>/SKILL.md`, validate frontmatter and content, run Ski
 
 `mcp.yaml` in the repository root is the Skillshare MCP source (`sources.mcp`). Edit it there; do not hand-edit a harness's MCP file.
 
-- Credentials are environment references only (`{fromEnv: VAR}`), never literal values. The values live in the local `~/.config/skillshare/mcp.env` (mode 600), which the shell profiles and `~/.config/environment.d/` load.
+- Credentials are environment references only (`{fromEnv: VAR}`), never literal values. The values live in the local `~/.config/skillshare/mcp.env` (mode 600), which shell profiles source; assignments must use `export` so child harnesses inherit them. Systemd user services do not read shell profiles: keep the plain `KEY=value` mirror at `~/.config/environment.d/99-skillshare-mcp.conf` (mode 600) updated, refresh the user manager after changes, and use a unit `EnvironmentFile=` drop-in when a service must load it explicitly. `scripts/omp-open-design-setup.sh` automates this for OpenDesign's `COROUTER_API_KEY` and the Herdr drop-in.
 - The receiving clients are machine-local: `config.yaml` holds `mcp.targets`, which the bootstrap fills from the harnesses detected on that machine. Never set `targets` on a server in `mcp.yaml`; that would pin one machine's client list for every machine.
 - A client that cannot hold an environment reference (`claude-desktop`, `goose`, `junie`, `lmstudio`, `warp`, `antigravity`) blocks the whole sync, so it is never selected. A client whose MCP file is a symlink is skipped, because Skillshare only manages regular files.
 - Run `mcp check --json --no-dns`, then `sync mcp --dry-run`, then `sync mcp` through the profile wrapper.
@@ -128,7 +128,7 @@ New file-based instruction target: use the extra's documented `--add-target PATH
 
 ### Review-loop policy
 
-`skills/review-loop/reviewer-policy.yaml` is the single policy source: `defaults.reviewer` currently selects `deepseek-reviewer`; the rate-limit fallback order starts with `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance), then `minimax-reviewer` and `luna-reviewer`; `minimax-m4-reviewer` is opt-in. Change the default alias in that file; a deliberate configured default takes precedence over opt-in runtime gating. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
+`skills/review-loop/reviewer-policy.yaml` is the single policy source: if the active model ID or display name contains `deepseek` (case-insensitive), select `kimi-reviewer`; otherwise `defaults.reviewer` selects `deepseek-reviewer`. The rate-limit fallback order starts with `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance), then `minimax-reviewer` and `luna-reviewer`; `minimax-m4-reviewer` remains opt-in. Explicit requests override policy selection. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
 
 ### Make the MiniMax M4 reviewer available
 

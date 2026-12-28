@@ -12,8 +12,8 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 ## Contents
 
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
-- `skills/review-loop/`: shared review workflow. Its one policy file selects DeepSeek V4.1 Flash by default, keeps Muse Ember 1.1 (OpenCode Go free tier, not covered by the provider's usage allowance) as the first rate-limit fallback, and keeps M4 and GPT-6.3 Astra opt-in.
-- `skills/review-loop/reviewer-policy.yaml`: the default reviewer alias, loop defaults, and the explicit M4 and Astra opt-in rules.
+- `skills/review-loop/`: shared review workflow. Its policy selects Kimi K3.2 Flash Eco when the active model is DeepSeek; otherwise it selects DeepSeek V4.1 Flash. Muse Ember 1.1 (OpenCode Go free tier, not covered by the provider's usage allowance) remains the first rate-limit fallback; M4 and GPT-6.3 Astra remain opt-in.
+- `skills/review-loop/reviewer-policy.yaml`: default and active-model conditional reviewer selection, loop defaults, and opt-in rules.
 - `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
 - `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.
 - `extras/shared-steering/AGENTS.md`: one public, generic steering baseline appended to supported native instruction files without replacing them.
@@ -21,6 +21,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.
 - `scripts/telegram-flatpak.sh` / `optional/omp/org.telegram.desktop.desktop`: launch the Telegram flatpak without the false "Screen Reader mode" (the sandbox always injects `AT_SPI_BUS_ADDRESS`, so Qt reports accessibility active and Telegram enables screen-reader mode on every start — upstream telegramdesktop/tdesktop#30511). Install: symlink `scripts/telegram-flatpak.sh` to `~/.local/bin/telegram` and copy the `.desktop` entry to `~/.local/share/applications/`; it shadows the flatpak export with the same ID.
 - `scripts/skillshare-profile.sh`: runs every Skillshare command against this profile with the local credential files loaded.
+- `scripts/omp-open-design-setup.sh`: secure local setup for the OpenDesign provider (`COROUTER_API_KEY`); updates both credential files and the Herdr systemd drop-in.
 - `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path. Attach-first: when Chrome remote debugging is on, attaches to the running Chrome via the `DevToolsActivePort` websocket (`CHROME_CDP_ATTACH=0` forces its own managed browser; `CHROME_BROWSER_URL` still wins when set).
 - `scripts/cdp-ws-endpoint.sh`: print the browser websocket URL from `DevToolsActivePort` (Chrome ≥136 removed HTTP `/json/version` discovery, so ws is the only attach path).
 - `scripts/playwright-mcp.sh`: launch Playwright MCP attached to the running Chrome via the same ws endpoint (`PLAYWRIGHT_CDP_ATTACH=0` launches its own browser instead).
@@ -38,7 +39,10 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - The receiving list lives in the machine-local `config.yaml` (`mcp.targets`), filled by the bootstrap from the harnesses it detects. A new harness on a new machine is picked up without editing this repository.
 - Clients that cannot hold an environment reference (`claude-desktop`, `goose`, `junie`, `lmstudio`, `warp`, `antigravity`) block the whole MCP sync, so the bootstrap never selects them.
 - A client whose MCP file is a symlink is skipped: Skillshare only manages regular files. On this machine that is OpenCode, whose `opencode.json` points into a dotfiles repository.
-- Credentials live in `~/.config/skillshare/mcp.env` (mode 600, never committed), which `~/.zshrc`, `~/.bashrc` and `~/.config/environment.d/99-skillshare-mcp.conf` load. The portable source only names variables.
+- Credentials live in `~/.config/skillshare/mcp.env` (mode 600, never committed), which `~/.zshrc` and `~/.bashrc` source. Each assignment there must use `export` so child harnesses inherit it. The portable source only names variables.
+- Services started by the systemd user manager do not read shell profiles. Mirror the variables as plain `KEY=value` entries in `~/.config/environment.d/99-skillshare-mcp.conf` (mode 600). After changing a credential, refresh the user manager (`systemctl --user import-environment VAR` from a shell that has it, or log out/in or reboot) and restart affected services.
+- A systemd service such as `herdr.service` can load the file explicitly with a user drop-in at `~/.config/systemd/user/herdr.service.d/10-skillshare-env.conf` containing `[Service]` and `EnvironmentFile=%h/.config/environment.d/99-skillshare-mcp.conf`, followed by `systemctl --user daemon-reload` and a service restart.
+- Local model-provider entries (for example OpenDesign in `~/.omp/agent/models.yml`) reference credentials by environment variable and stay machine-local. `scripts/omp-open-design-setup.sh` prompts for `COROUTER_API_KEY` without echoing it, updates both credential files, installs the Herdr drop-in when `herdr.service` exists, and reloads systemd. Use `--sync-existing` to repair the systemd copy and drop-in from `mcp.env` without retyping the key.
 
 ## Quick start on a prepared machine
 
@@ -62,7 +66,7 @@ No AI harness is installed by these scripts. The profile must be explicit; no pe
 
 Use this prompt:
 
-> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (M3.1 default, M4 explicit opt-in), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
+> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (Kimi K3.2 Flash Eco when the active model is DeepSeek; otherwise DeepSeek reviewer), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
 
 ## Why some current local resources are not copied
 

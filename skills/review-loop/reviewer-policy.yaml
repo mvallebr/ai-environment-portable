@@ -5,9 +5,13 @@ defaults:
   max_loops: 4
   quality_gate: 8
   reviewer: deepseek-reviewer
+conditional_defaults:
+  - when_active_model_contains: deepseek
+    reviewer: kimi-reviewer
 opt_in:
   - minimax-m4-reviewer
   - astra-reviewer
+  - kimi-reviewer
 fallback_on_rate_limit:
   - muse-reviewer
   - minimax-reviewer

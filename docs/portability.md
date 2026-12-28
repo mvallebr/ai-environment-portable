@@ -29,6 +29,20 @@ Official references:
 - Remote skills can record tracked source metadata and a `source_ref`; pin tags or commit SHAs where supported. The bootstrap-installed Skillshare binary itself is not version-pinned because its official installer follows the current release.
 
 
+## Credentials for systemd-launched services
+
+- `~/.config/skillshare/mcp.env` is read by shell profiles and Skillshare wrappers. Every assignment must use `export`; otherwise a shell variable is not inherited by a child harness.
+- Systemd user services such as `herdr.service` do not read shell profiles. Keep `~/.config/environment.d/99-skillshare-mcp.conf` synchronized as plain `KEY=value` entries (mode 600). After changing a credential, refresh the user manager (`systemctl --user import-environment VAR` from a shell that has it, or log out/in or reboot) and restart the service so it picks up the updated environment.
+- To make one service load the file explicitly, add a systemd user drop-in, for example `~/.config/systemd/user/herdr.service.d/10-skillshare-env.conf`:
+
+  ```ini
+  [Service]
+  EnvironmentFile=%h/.config/environment.d/99-skillshare-mcp.conf
+  ```
+
+  Then run `systemctl --user daemon-reload` and restart that service.
+- Local model-provider overlays (such as OpenDesign in `~/.omp/agent/models.yml`) must reference environment variables, never literal keys. `scripts/omp-open-design-setup.sh` updates both credential files and installs the Herdr drop-in; `--sync-existing` reconciles the systemd copy and drop-in from `mcp.env` without printing the key.
+
 ## Profile model
 
 Skillshare does not expose a general named-profile command. It does support `SKILLSHARE_CONFIG` to select a config file and XDG data/state/cache overrides. This repository uses a separate checkout and ignored `config.yaml` per profile. Bootstrap requires `--profile personal` or `--profile corporate`; it never infers the answer from the machine, working directory, or credentials.

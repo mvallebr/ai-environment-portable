@@ -46,6 +46,7 @@ resources:
       - deepseek-reviewer.md
       - muse-reviewer.md
       - astra-reviewer.md
+      - kimi-reviewer.md
       - prompt-refiner.md
   opt_in_resources:
     - id: minimax-m4-reviewer
@@ -60,6 +61,7 @@ resources:
     targets: machine-local mcp.targets, filled from the harnesses detected on each machine
     credential_policy: "environment references only ({fromEnv: VAR}); never a literal secret"
     local_credential_file: ~/.config/skillshare/mcp.env
+    systemd_environment_file: ~/.config/environment.d/99-skillshare-mcp.conf
     servers:
       - minimax-coding-plan
       - minimax-media

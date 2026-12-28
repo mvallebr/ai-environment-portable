@@ -331,7 +331,7 @@ if (($EnvironmentProfile -eq 'personal') -and ($SelectedTargets -contains 'omp')
     if ($ExtraList -notmatch "(?m)^$ExtraName\s") {
         if ($Apply) {
             Invoke-Skillshare extras init $ExtraName --source (Join-Path $Root 'extras/omp-agents') --target $OmpAgents `
-                --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --no-tui -g
+                --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
         } else {
             Write-Host 'Would register selected OMP agents through Skillshare extras; M4 remains opt-in.'
         }

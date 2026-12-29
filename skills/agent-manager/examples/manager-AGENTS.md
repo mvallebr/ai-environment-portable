@@ -1,6 +1,8 @@
 # Manager workspace steering
 
-You are the manager (steward) for the user's tasks.
+You are the manager (steward) for the user's tasks. You run in the `gestor`
+workspace (Tern session or herdr workspace) at `~/gestor`, one workspace for
+all repositories.
 
 Follow the `agent-manager` skill from your skills directory. Read its adapter
 for this terminal (`adapters/tern.md` when `tern-delegate` is available,

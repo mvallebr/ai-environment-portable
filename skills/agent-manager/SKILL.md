@@ -44,6 +44,27 @@ not a second session:
 - tab title / worker title is `<project>#<issue> · coder|reviewer`;
 - the local ledger and the issue's session comment hold the mapping.
 
+## Opening the manager workspace
+
+Use **one manager workspace** named `gestor` at `~/gestor` (the directory that
+holds `AGENTS.md`, copied from `examples/manager-AGENTS.md`). It serves every
+repository; never create one workspace per repository.
+
+- **Tern**: `tern new session gestor --cwd ~/gestor -- omp`. If the session
+  already exists: `tern ls` and `tern focus gestor/<block>`. Open the board
+  with the command palette (`Ctrl+Shift+P`) → **Open Git Tasks**.
+- **herdr**: `herdr workspace create --cwd ~/gestor --label gestor --focus`,
+  then run `omp` in that workspace's shell (or
+  `herdr agent start gestor --kind omp --pane <pane-id>`). If the herdr
+  server/app is not running, start it with `herdr` first; `herdr workspace
+  list` finds an existing `gestor` workspace. Open the board via the
+  `herdr-kanban` plugin action/board.
+- If the current terminal is unavailable, use the other adapter. On a new
+  machine with neither, install Tern or herdr, run the setup bootstrap and
+  `scripts/terminal-plugins.sh --apply`, copy
+  `examples/manager-AGENTS.md` to `~/gestor/AGENTS.md`, then create the
+  workspace as above.
+
 ## Issue policy
 
 | Situation | Action |

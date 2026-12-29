@@ -5,6 +5,27 @@ terminal/space (no Tern `tern-delegate`). Workers are real terminals in
 herdr-core; `herdr-kanban` provides the GitHub Projects/Issues board and
 worktrees per ticket.
 
+## Opening the manager
+
+Start the herdr server/app if it is not running (`herdr`), then create one
+workspace named `gestor` at the manager directory:
+
+```sh
+herdr workspace create --cwd ~/gestor --label gestor --focus
+```
+
+Run `omp` in that workspace's shell, or start it directly in a pane at an
+interactive prompt:
+
+```sh
+herdr agent start gestor --kind omp --pane <pane-id>
+```
+
+Check with `herdr workspace list`; if `gestor` already exists, focus it
+instead (`herdr workspace focus gestor`). Open the kanban board via the
+`herdr-kanban` plugin action/board. One workspace serves all repositories; do
+not create a workspace per repository.
+
 ## Prerequisites
 
 - `hc` on PATH (`herdr-core`); an agent CLI installed and signed in (omp by

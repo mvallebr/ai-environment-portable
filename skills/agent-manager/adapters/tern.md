@@ -3,6 +3,17 @@
 Use when `tern-delegate` is installed and `$TERN_PANE` is set (the manager is
 an omp chat inside a Tern session; the session daemon owns the workers).
 
+## Opening the manager
+
+```sh
+tern new session gestor --cwd ~/gestor -- omp
+```
+
+If the `gestor` session already exists: `tern ls`, then
+`tern focus gestor/<block>` (or open the session from the session switcher).
+Open the board with the palette (`Ctrl+Shift+P`) → **Open Git Tasks**. One
+session serves all repositories; do not create a session per repository.
+
 ## Prerequisites
 
 - `tern` and `tern-delegate` on PATH (the plugin provides palette/Live Panel;

@@ -90,14 +90,14 @@ The manager playbook lives in `skills/agent-manager/`; `BOOTSTRAP.md` and the sk
 ./scripts/terminal-plugins.sh --apply
 
 # 2. create the manager workspace (one workspace for all repositories)
-cp skills/agent-manager/examples/manager-AGENTS.md ~/gestor/AGENTS.md
+cp skills/agent-manager/examples/manager-AGENTS.md ~/git/gestor/AGENTS.md
 
 # Tern
-tern new session gestor --cwd ~/gestor -- omp
+tern new session gestor --cwd ~/git/gestor -- omp
 # then Ctrl+Shift+P -> Open Git Tasks
 
 # herdr
-herdr workspace create --cwd ~/gestor --label gestor --focus
+herdr workspace create --cwd ~/git/gestor --label gestor --focus
 # run `omp` in that workspace's shell; open the herdr-kanban board
 ```
 

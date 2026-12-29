@@ -11,7 +11,7 @@ Start the herdr server/app if it is not running (`herdr`), then create one
 workspace named `gestor` at the manager directory:
 
 ```sh
-herdr workspace create --cwd ~/gestor --label gestor --focus
+herdr workspace create --cwd ~/git/gestor --label gestor --focus
 ```
 
 Run `omp` in that workspace's shell, or start it directly in a pane at an

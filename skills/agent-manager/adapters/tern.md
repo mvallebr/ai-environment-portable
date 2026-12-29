@@ -6,7 +6,7 @@ an omp chat inside a Tern session; the session daemon owns the workers).
 ## Opening the manager
 
 ```sh
-tern new session gestor --cwd ~/gestor -- omp
+tern new session gestor --cwd ~/git/gestor -- omp
 ```
 
 If the `gestor` session already exists: `tern ls`, then
@@ -67,7 +67,7 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
   ~/git/<repo>-worktrees/<issue>-<slug> -b task/<issue>-<slug>`) and pass
   `--cwd` to `tern-delegate send`.
 - Tern sessions: one manager session (e.g. `gestor`) with the omp manager block
-  and the Git Tasks block on the right (`tern new session gestor --cwd ~/gestor
+  and the Git Tasks block on the right (`tern new session gestor --cwd ~/git/gestor
   -- omp`; open Git Tasks via palette). Workers open as child tabs under the
   manager.
 

@@ -1,19 +1,22 @@
 schema_version: 1
-# Change `defaults.reviewer` here to change the selected agent. A configured default takes precedence over opt-in runtime gating.
+# Selection precedence:
+# 1. A reviewer explicitly named for this review only.
+# 2. defaults.reviewer.
+# The configured default applies regardless of the active main-session model.
 defaults:
   min_loops: 2
   max_loops: 4
   quality_gate: 8
-  reviewer: deepseek-reviewer
-conditional_defaults:
-  - when_active_model_contains: deepseek
-    reviewer: kimi-reviewer
+  reviewer: luna-reviewer
 opt_in:
   - minimax-m4-reviewer
   - astra-reviewer
   - kimi-reviewer
 fallback_on_rate_limit:
   - muse-reviewer
+  - deepseek-minimax-reviewer
+  - deepseek-reviewer
+  - deepseek-opendesign-reviewer
+  - kimi-reviewer
   - minimax-reviewer
-  - luna-reviewer
 switch_on_non_quota_errors: false

@@ -227,6 +227,24 @@ run_ss() {
 printf 'Skillshare: %s\n' "$(run_ss version 2>&1 | tail -n 1)"
 printf 'Profile: %s\nRepository: %s\n' "$PROFILE" "$ROOT"
 
+run_terminal_plugins() {
+  local manifest="$ROOT/terminal-plugins.yaml"
+  [[ -f "$manifest" ]] || return 0
+  local script="$ROOT/scripts/terminal-plugins.sh"
+  [[ -x "$script" ]] || { echo 'WARNING: terminal-plugins.yaml is present but scripts/terminal-plugins.sh is missing or not executable; terminal plugins were not installed.' >&2; return 0; }
+  if [[ "$PROFILE" != personal ]]; then
+    echo 'Terminal plugins: corporate profile leaves Tern/Herdr plugin installation to explicit review; nothing installed.'
+    return 0
+  fi
+  if ((APPLY)); then
+    "$script" --apply || echo 'Terminal plugin install reported a problem; inspect the output before retrying.' >&2
+  else
+    "$script"
+  fi
+}
+
+run_terminal_plugins
+
 configure_mcp_source() {
   local rel="mcp.yaml"
   if [[ ! -f "$ROOT/$rel" ]]; then
@@ -366,7 +384,7 @@ if [[ "$PROFILE" == personal ]] && target_selected omp; then
     OMP_AGENTS="$OMP_ROOT/agents"
     if ((APPLY)); then
       run_ss extras init "$EXTRA_NAME" --source "$ROOT/extras/omp-agents" --target "$OMP_AGENTS" \
-        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
+        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include deepseek-minimax-reviewer.md --include deepseek-opendesign-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
     else
       printf 'Would register selected OMP agents through Skillshare extras at the OMP agent directory (M4 remains opt-in).\n'
     fi

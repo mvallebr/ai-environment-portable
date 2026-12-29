@@ -1,0 +1,23 @@
+schema_version: 1
+# Terminal agent plugins for the personal profile.
+#
+# These are NOT Skillshare plugins: Skillshare does not manage Tern or Herdr
+# plugins. Each terminal's own manager installs them, and bootstrap previews this
+# manifest and installs missing entries only with --apply / -Apply.
+#   tern  -> tern plugin install SOURCE
+#   herdr -> herdr plugin install SOURCE [--ref REF] -y
+# Plugins run as you with your credentials and files. Read each plugin's README
+# and source before applying. Optional fields: ref (pin a module/tag/commit when
+# the manager supports it). Plugin-specific setup steps the manager does not
+# automate stay documented by the plugin and are not run automatically.
+tern:
+  - id: git-tasks
+    source: github.com/meviusisback/git-tasks-tern
+    purpose: GitHub issues and pull requests in one pane, with worktree creation and an agent tab per task
+  - id: tern-delegate
+    source: github.com/puppyapple/tern-delegate
+    purpose: delegate tasks from a main session to persistent warm workers with a live panel and completion notices
+herdr:
+  - id: herdr-kanban
+    source: jellespijker/herdr-kanban
+    purpose: GitHub Projects v2 and Issues kanban with per-ticket worktrees in the Herdr desktop app and TUI

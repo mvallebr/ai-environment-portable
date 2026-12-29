@@ -45,6 +45,8 @@ resources:
       - luna-reviewer.md
       - deepseek-reviewer.md
       - muse-reviewer.md
+      - deepseek-minimax-reviewer.md
+      - deepseek-opendesign-reviewer.md
       - astra-reviewer.md
       - kimi-reviewer.md
       - prompt-refiner.md
@@ -89,6 +91,15 @@ resources:
       scope: baseline
       installed_to: ~/.local/bin/skillshare-chrome-devtools-mcp
       purpose: keep the machine-specific Chrome path out of the shared MCP source
+  terminal_plugins:
+    path: terminal-plugins.yaml
+    scope: personal
+    delivery: terminal-native managers (tern plugin install, herdr plugin install) through scripts/terminal-plugins.sh; not Skillshare sync
+    tools:
+      - tern
+      - herdr
+    trust_note: community plugin code runs as the user with the user's credentials; review each README and source before applying
+  entry_document: BOOTSTRAP.md
   plugins: []
   hooks: []
   rules: []

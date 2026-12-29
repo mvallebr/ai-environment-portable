@@ -34,6 +34,82 @@ if ($CorporateTargetsReviewed -and ($EnvironmentProfile -ne 'corporate')) {
     throw '-CorporateTargetsReviewed is valid only with -Profile corporate.'
 }
 
+function Invoke-TerminalPlugins {
+    $ManifestPath = Join-Path $Root 'terminal-plugins.yaml'
+    if (-not (Test-Path $ManifestPath)) { return }
+    if ($EnvironmentProfile -ne 'personal') {
+        Write-Host 'Terminal plugins: corporate profile leaves Tern/Herdr plugin installation to explicit review; nothing installed.'
+        return
+    }
+    $Rows = @()
+    $Tool = ''; $Id = ''; $Source = ''; $Ref = ''
+    $Flush = {
+        if ($script:Tool -and $script:Id -and $script:Source) {
+            $script:Rows += [pscustomobject]@{ Tool = $script:Tool; Id = $script:Id; Source = $script:Source; Ref = $script:Ref }
+        }
+        $script:Id = ''; $script:Source = ''; $script:Ref = ''
+    }
+    foreach ($Line in Get-Content $ManifestPath) {
+        if ($Line -match '^([A-Za-z0-9_-]+):\s*$') {
+            & $Flush
+            $script:Tool = $Matches[1]
+        } elseif ($Line -match '^\s*-\s+id:\s*(.+)$') {
+            & $Flush
+            $script:Id = $Matches[1].Trim()
+        } elseif ($Line -match '^\s+source:\s*(.+)$') {
+            $script:Source = $Matches[1].Trim()
+        } elseif ($Line -match '^\s+ref:\s*(.+)$') {
+            $script:Ref = $Matches[1].Trim()
+        }
+    }
+    & $Flush
+    $script:Failures = 0
+    foreach ($Plugin in $Rows) {
+        if ($Plugin.Tool -eq 'tern') {
+            if (-not (Get-Command tern -ErrorAction SilentlyContinue)) {
+                Write-Host "Skipping Tern plugin $($Plugin.Id): tern is not on PATH."
+                continue
+            }
+            try { $Installed = (& tern plugin list --json | Out-String) } catch { $Installed = '' }
+            if ($Installed -match ('"id"\s*:\s*"' + [regex]::Escape($Plugin.Id) + '"')) {
+                Write-Host "Tern plugin $($Plugin.Id) is already installed; leaving it as is."
+                continue
+            }
+            if ($Apply) {
+                try { & tern plugin install $Plugin.Source; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" } }
+                catch { Write-Warning "Tern plugin $($Plugin.Id) failed to install from $($Plugin.Source): $_"; $script:Failures++ }
+            } else {
+                Write-Host "Would install Tern plugin $($Plugin.Id): tern plugin install $($Plugin.Source)"
+            }
+        } elseif ($Plugin.Tool -eq 'herdr') {
+            if (-not (Get-Command herdr -ErrorAction SilentlyContinue)) {
+                Write-Host "Skipping Herdr plugin $($Plugin.Id): herdr is not on PATH."
+                continue
+            }
+            try { $Installed = (& herdr plugin list --json | Out-String) } catch { $Installed = '' }
+            if ($Installed -match ('"plugin_id"\s*:\s*"' + [regex]::Escape($Plugin.Id) + '"')) {
+                Write-Host "Herdr plugin $($Plugin.Id) is already installed; leaving it as is."
+                continue
+            }
+            $PluginArgs = @('plugin', 'install', $Plugin.Source)
+            if ($Plugin.Ref) { $PluginArgs += @('--ref', $Plugin.Ref) }
+            $PluginArgs += '-y'
+            if ($Apply) {
+                try { & herdr @PluginArgs; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" } }
+                catch { Write-Warning "Herdr plugin $($Plugin.Id) failed to install from $($Plugin.Source): $_"; $script:Failures++ }
+            } else {
+                Write-Host "Would install Herdr plugin $($Plugin.Id): herdr $($PluginArgs -join ' ')"
+            }
+        } else {
+            Write-Warning "Unknown terminal plugin tool in manifest: $($Plugin.Tool)"
+            $script:Failures++
+        }
+    }
+    if ($script:Failures -gt 0) { Write-Warning 'Terminal plugin install reported a problem; inspect the output before retrying.' }
+}
+
+Invoke-TerminalPlugins
+
 $Arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
 Write-Host "Platform: Windows ($Arch)"
 $PackageManagers = @('winget', 'choco', 'scoop', 'uv', 'pipx') | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue }
@@ -331,7 +407,7 @@ if (($EnvironmentProfile -eq 'personal') -and ($SelectedTargets -contains 'omp')
     if ($ExtraList -notmatch "(?m)^$ExtraName\s") {
         if ($Apply) {
             Invoke-Skillshare extras init $ExtraName --source (Join-Path $Root 'extras/omp-agents') --target $OmpAgents `
-                --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
+                --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include deepseek-minimax-reviewer.md --include deepseek-opendesign-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
         } else {
             Write-Host 'Would register selected OMP agents through Skillshare extras; M4 remains opt-in.'
         }

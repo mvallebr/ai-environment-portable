@@ -4,7 +4,7 @@ This is the common baseline for supported harnesses. Follow it **in addition to*
 
 ## Review workflow
 
-For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. When the active model ID or display name contains `deepseek` (case-insensitive), the selected reviewer is `kimi-reviewer` (Kimi K3.2 Flash Eco through OpenDesign Go); otherwise the default is `deepseek-reviewer`. `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance) is the first rate-limit fallback. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in unless deliberately selected by policy or requested explicitly. If the selected reviewer is unavailable in the current harness, report that limitation; do not silently upgrade or switch providers.
+For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. `luna-reviewer` (GPT-6 Luna at max reasoning) is the default regardless of active model. If unavailable or rate-limited, use the first available fallback in order: Muse on OpenCode Go; DeepSeek via MiniMax; DeepSeek via OpenCode Go; DeepSeek via OpenDesign; Kimi via OpenDesign; MiniMax 3.1. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 or Astra because a task is complex.
 
 ## Environment administration
 
@@ -12,4 +12,4 @@ Use the portable `skillshare-admin` skill for every Skillshare lifecycle change:
 
 ## Data boundaries
 
-The personal repository is public. Never add credentials, authentication state, native session histories, private memory, or corporate content to it or to its Gist. Keep corporate repositories, targets, authentication, and memory isolated from personal resources.
+The personal repository is public. Never add credentials, authentication state, native session histories, private memory, or corporate content to it. Keep corporate repositories, targets, authentication, and memory isolated from personal resources.

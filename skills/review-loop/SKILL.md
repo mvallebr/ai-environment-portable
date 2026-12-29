@@ -59,13 +59,20 @@ Iterative worker-reviewer cycle within a single session. You do the work, spawn 
 | MiniMax M4 | Opt-in unless selected as the configured default |
 | GPT-6.3 Astra | Opt-in unless selected as the configured default |
 
-`reviewer-policy.yaml` is the single source of reviewer selection. Selection order: an explicit per-run reviewer request, then the first matching `conditional_defaults` rule, then `defaults.reviewer`. `when_active_model_contains` matches case-insensitively against the active session's provider/model ID and display name. When that contains `deepseek`, select `kimi-reviewer` (Kimi K3.2 Flash Eco through OpenDesign Go); otherwise use `defaults.reviewer`, currently `deepseek-reviewer` (DeepSeek V4.1 Flash through OpenCode Go). The rate-limit fallback order is `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier), then `minimax-reviewer` (MiniMax M3.1), then `luna-reviewer`. The free tier is not covered by the provider's usage allowance, so `muse-reviewer` keeps answering while the paid models return 429. A reviewer selected by the default or a matching conditional rule is authorized by policy, including an opt-in alias; otherwise `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning, on the ChatGPT Plus Codex subscription) require an explicit user request. Never upgrade to M4 or Astra because of task complexity.
+`reviewer-policy.yaml` is the single source of reviewer selection. Apply its precedence exactly:
+
+1. **Per-review override:** use a reviewer only when the user's current request explicitly names the reviewer for this review (for example, “for this review, use kimi-reviewer”). This override applies only to that review.
+2. **Configured default:** otherwise, use `defaults.reviewer`, regardless of the active main-session model.
+
+The configured default is `luna-reviewer` (GPT-6 Luna at max reasoning). Do not choose another reviewer based on the active model or a standing preference. If Luna is unavailable in the current harness or cannot run because of a rate limit, try `fallback_on_rate_limit` in order and use the first available reviewer. If no fallback is available, report the limitation; do not silently substitute an unlisted reviewer. A standing preference changes the default only when `reviewer-policy.yaml` is explicitly updated.
+
+The fallback order is `muse-reviewer` (Muse Ember 1.1 on OpenCode Go), `deepseek-minimax-reviewer` (DeepSeek V4.1 Flash via MiniMax), `deepseek-reviewer` (DeepSeek V4.1 Flash via OpenCode Go), `deepseek-opendesign-reviewer` (DeepSeek V4.1 Flash Eco via OpenDesign), `kimi-reviewer` (Kimi K3.2 Flash Eco via OpenDesign), then `minimax-reviewer` (MiniMax M3.1). `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning, on the ChatGPT Plus Codex subscription) remain opt-in and are never automatic fallbacks.
 
 ---
 
 ## Model Selection
 
-Use the reviewer alias selected by `reviewer-policy.yaml`, applying its conditional rule to the model active in the main session before the reviewer is launched. Task complexity may require more loops or more specific criteria, but **does not automatically authorize a more expensive model**. If the selected reviewer is unavailable in a harness, report that limitation and use a fresh-context review only where supported; do not claim the alias or provider is configured.
+Use the reviewer alias selected by `reviewer-policy.yaml`: an explicit per-review override, or otherwise the configured default. Do not condition selection on the active main-session model. If Luna is unavailable or rate-limited, try the configured fallback aliases in order and report which one was used. If no fallback is available, report the limitation; do not claim an alias or provider is configured when it is not. Task complexity does not authorize skipping the configured default or selecting an unlisted model.
 
 If the score does not improve after two consecutive loops with the same feedback:
 - Ask the user before switching to a different or more capable model.
@@ -86,6 +93,9 @@ Users can override any default inline with their request. Parse these naturally:
 ```
 
 **Parsing rules:**
+- An explicit reviewer override must name the reviewer for the current review (for example, "for this review, use kimi-reviewer").
+- A standing preference ("use luna-reviewer by default from now on") updates the persistent default policy; it is not limited to one review.
+- Without a current per-review override, use the configured default and then its availability fallback list; active-model conditions do not select another reviewer.
 - "quality gate N" or "gate N" → quality_gate = N
 - "[model] reviewer" or "review with [model]" → reviewer model override
 - "max N loops" → max_loops = N

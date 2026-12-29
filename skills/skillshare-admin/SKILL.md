@@ -45,7 +45,7 @@ Use a user-local directory. The repository is public; the corporate profile has 
 ## Safety and profile selection
 
 1. Choose `personal` or `corporate` only from the user's explicit request. If unclear, ask. Never infer from host, folder, login, or API availability.
-2. Personal resources belong only in the personal repository. Corporate data, MCP definitions, notes, credentials, and session histories must never enter it or its Git/Gist remotes.
+2. Personal resources belong only in the personal repository. Corporate data, MCP definitions, notes, credentials, and session histories must never enter it or its Git remote.
 3. Corporate setup requires a separate organization-approved repository, local checkout, or managed-drive location. If none is identified, stop before applying changes. Never use the personal repo as a fallback.
 4. Preview before target writes. Never use `--force` blindly. If the user explicitly asks to take over a same-name local resource, back it up, inspect the `--dry-run --force` plan, confirm its scope, then apply. Preserve unrelated files.
 5. Never inspect, copy, print, commit, or push credential files, tokens, OAuth state, native memory databases, or private session history.
@@ -128,7 +128,7 @@ New file-based instruction target: use the extra's documented `--add-target PATH
 
 ### Review-loop policy
 
-`skills/review-loop/reviewer-policy.yaml` is the single policy source: if the active model ID or display name contains `deepseek` (case-insensitive), select `kimi-reviewer`; otherwise `defaults.reviewer` selects `deepseek-reviewer`. The rate-limit fallback order starts with `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, unaffected by the provider's usage allowance), then `minimax-reviewer` and `luna-reviewer`; `minimax-m4-reviewer` remains opt-in. Explicit requests override policy selection. Otherwise, use M4 only after an explicit request. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 because a task is complex.
+`skills/review-loop/reviewer-policy.yaml` is the single policy source. `luna-reviewer` (GPT-6 Luna max) is the default regardless of active model. If unavailable or rate-limited, try, in order: `muse-reviewer`, `deepseek-minimax-reviewer`, `deepseek-reviewer`, `deepseek-opendesign-reviewer`, `kimi-reviewer`, then `minimax-reviewer`. Explicit per-review requests override policy selection. `minimax-m4-reviewer` and `astra-reviewer` remain opt-in; never select them automatically due to task complexity. The selected harness must have the reviewer adapter and provider authentication.
 
 ### Make the MiniMax M4 reviewer available
 

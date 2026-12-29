@@ -6,14 +6,16 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 - Git remote: `https://github.com/mvallebr/ai-environment-portable` (public, default branch `master`). It carries only reviewed, non-sensitive resources.
 - Skillshare CLI is managed outside the repository; bootstrap installs the official current release when absent and never silently upgrades an installed CLI.
-- Gist entry point (public): https://gist.github.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364 — "AI Environment Bootstrap — Skillshare", source of truth `gist/AI-Environment-Bootstrap-Skillshare.md`. Raw snapshot of the published revision: `https://gist.githubusercontent.com/mvallebr/17d02c0bc02b241f8f38c4d59c4a0364/raw/e4895186e10a81e14de0c564f005556b7b7ceeab/AI-Environment-Bootstrap-Skillshare.md`. The Gist page always shows the current revision; the unpinned raw path can lag by a CDN cache.
+- Bootstrap entry point (public): `BOOTSTRAP.md` in this repository (`https://github.com/mvallebr/ai-environment-portable/blob/master/BOOTSTRAP.md`; raw: `https://raw.githubusercontent.com/mvallebr/ai-environment-portable/master/BOOTSTRAP.md`). The legacy Gist URL only redirects here and is no longer a source of truth.
 - The repository's machine-local `config.yaml` is ignored by Git. Skillshare target paths, OAuth state, local server credentials, caches and backups remain local.
 
 ## Contents
 
+- `BOOTSTRAP.md`: the bootstrap entry document for a fresh machine or agent session; the repository is its only source of truth.
+- `terminal-plugins.yaml`: portable Tern and Herdr terminal plugins, installed by each terminal's own manager through `scripts/terminal-plugins.sh` (not Skillshare plugins).
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
-- `skills/review-loop/`: shared review workflow. Its policy selects Kimi K3.2 Flash Eco when the active model is DeepSeek; otherwise it selects DeepSeek V4.1 Flash. Muse Ember 1.1 (OpenCode Go free tier, not covered by the provider's usage allowance) remains the first rate-limit fallback; M4 and GPT-6.3 Astra remain opt-in.
-- `skills/review-loop/reviewer-policy.yaml`: default and active-model conditional reviewer selection, loop defaults, and opt-in rules.
+- `skills/review-loop/`: shared review workflow. Luna is the default reviewer regardless of active model. Its availability fallback order is Muse, DeepSeek via MiniMax, DeepSeek via OpenCode Go, DeepSeek via OpenDesign, Kimi via OpenDesign, then MiniMax 3.1. M4 and GPT-6.3 Astra remain opt-in.
+- `skills/review-loop/reviewer-policy.yaml`: default and availability-fallback reviewer selection, loop defaults, and opt-in rules.
 - `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
 - `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.
 - `extras/shared-steering/AGENTS.md`: one public, generic steering baseline appended to supported native instruction files without replacing them.
@@ -21,6 +23,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.
 - `scripts/telegram-flatpak.sh` / `optional/omp/org.telegram.desktop.desktop`: launch the Telegram flatpak without the false "Screen Reader mode" (the sandbox always injects `AT_SPI_BUS_ADDRESS`, so Qt reports accessibility active and Telegram enables screen-reader mode on every start — upstream telegramdesktop/tdesktop#30511). Install: symlink `scripts/telegram-flatpak.sh` to `~/.local/bin/telegram` and copy the `.desktop` entry to `~/.local/share/applications/`; it shadows the flatpak export with the same ID.
 - `scripts/skillshare-profile.sh`: runs every Skillshare command against this profile with the local credential files loaded.
+- `scripts/terminal-plugins.sh`: previews or installs the plugins in `terminal-plugins.yaml` through `tern plugin install` / `herdr plugin install`; skips already-installed ids and never forces updates. Bootstrap calls it during the normal preview/apply flow.
 - `scripts/omp-open-design-setup.sh`: secure local setup for the OpenDesign provider (`COROUTER_API_KEY`); updates both credential files and the Herdr systemd drop-in.
 - `scripts/chrome-devtools-mcp.sh` / `scripts/chrome-devtools-mcp.ps1`: resolve a Chrome binary on the machine so the shared MCP source never carries a machine-specific path. Attach-first: when Chrome remote debugging is on, attaches to the running Chrome via the `DevToolsActivePort` websocket (`CHROME_CDP_ATTACH=0` forces its own managed browser; `CHROME_BROWSER_URL` still wins when set).
 - `scripts/cdp-ws-endpoint.sh`: print the browser websocket URL from `DevToolsActivePort` (Chrome ≥136 removed HTTP `/json/version` discovery, so ws is the only attach path).
@@ -60,13 +63,13 @@ Windows PowerShell:
 .\bootstrap.ps1 -Profile personal -Apply
 ```
 
-No AI harness is installed by these scripts. The profile must be explicit; no personal/corporate inference is attempted. See `docs/portability.md` before using a corporate profile.
+No AI harness is installed by these scripts. The profile must be explicit; no personal/corporate inference is attempted. Tern and Herdr plugins listed in `terminal-plugins.yaml` are previewed by the bootstrap and installed through each terminal's own manager only on `--apply` / `-Apply`. See `docs/portability.md` before using a corporate profile.
 
 ## Editing shared policy in a new session
 
 Use this prompt:
 
-> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (Kimi K3.2 Flash Eco when the active model is DeepSeek; otherwise DeepSeek reviewer), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
+> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (Luna max by default; fall back only when unavailable, in the configured order), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
 
 ## Why some current local resources are not copied
 
@@ -76,4 +79,4 @@ The current OMP `image-worker` definition contains a machine-specific output dir
 
 ## External publishing
 
-The owner approved publication on 2026-12-06: the public repository above and public Gist at the link above. Both are readable by anyone; neither may carry secrets, corporate content, native memory, sessions, or transcripts. Keep the Gist a stable entry point: after reviewing and committing repository changes, update the existing file with `gh api --method PATCH gists/17d02c0bc02b241f8f38c4d59c4a0364 -F 'files[AI-Environment-Bootstrap-Skillshare.md][content]=@gist/AI-Environment-Bootstrap-Skillshare.md'`, then refresh the revision-pinned raw link recorded above. Verify both visibility and content after publication.
+The owner approved publication of the public repository; publication of each change requires explicit approval. The repository is readable by anyone and may not carry secrets, corporate content, native memory, sessions, or transcripts. The legacy public Gist is only a redirect to `BOOTSTRAP.md`; do not maintain bootstrap content there. After reviewing and committing repository changes (with publication approval), push them and verify the repository content.

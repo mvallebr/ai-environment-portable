@@ -14,9 +14,10 @@ cd ai-environment-portable
 ## Safety contract
 
 - Ask whether the desired profile is **personal** or **corporate** if the user has not explicitly said. Never infer from hostname, directory, login, or account.
-- The personal repository is personal-only. For corporate setup, use only a separate repository or local directory approved by the organization. Never clone, sync, upload, or copy corporate data into the personal repository, Gist, or external services. If no approved corporate source is provided, stop before applying changes and explain what's missing.
+- The personal repository is personal-only. For corporate setup, use only a separate repository or local directory approved by the organization. Never clone, sync, upload, or copy corporate data into the personal repository or external services. If no approved corporate source is provided, stop before applying changes and explain what's missing.
 - Corporate `SKILLSHARE_CONFIG` alone does not isolate native harness skill/config directories. Do not auto-discover or sync corporate targets. Use separate, organization-approved harness account/config roots and explicit Skillshare target paths; if any supported harness would share the personal target/auth/session root, leave it unsynced.
-- This Gist and the portable repository are public: anyone can read and clone them. Never put secrets, corporate content, credentials, native memory, sessions, or transcripts in either.
+- This repository is public: anyone can read and clone it. Never put secrets, corporate content, credentials, native memory, sessions, or transcripts in it.
+- Terminal plugins declared in `terminal-plugins.yaml` run as you with your user's credentials and files. Read each plugin's README and source before installing; review the bootstrap preview before applying.
 - Do not install missing AI harnesses. Do not change sign-ins, subscriptions, OAuth, credentials, native histories, or local resources.
 - Preview before every sync or replacement. Never use `--force` to resolve a conflict. Preserve unowned files and report conflicts.
 - Do not commit or push without the user's explicit approval for that publication.
@@ -40,7 +41,7 @@ The operator talks to you; they do not want to run Skillshare by hand.
    - Corporate: use only the separate approved corporate checkout. Preview with `--profile corporate` / `-Profile corporate`; automatic target discovery is disabled.
 5. Corporate resources must use dedicated native harness account/config roots. If the Skillshare profile config is not initialized, obtain approval for those roots, add `corporate_target_isolation: verified` to the separate corporate manifest, then run its bootstrap with `--apply --corporate-targets-reviewed`; corporate bootstrap creates the Skillshare profile without discovering or syncing default targets. Add only explicit, profile-specific destinations with Skillshare's documented target/account mechanisms, inspect `skillshare target list --json`, and verify every path again before syncing. If a harness cannot isolate its account/config root, leave it unsynced.
 6. Explain the plan, missing dependencies, package managers, detected harnesses, and conflicts. Ask before applying any changes if the user has not already explicitly authorized the bootstrap. Apply with `--apply` / `-Apply` only after approval.
-7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal discovery selects only detected, supported targets (not every directory that contains a skills folder). Shared instructions are registered as single-file Skillshare Extras in `append` mode, preserving native steering. Both profiles use merge mode, avoid importing existing target files, preview sync, and sync plugins separately.
+7. The bootstrap uses Skillshare's official installer only when the CLI is absent. It detects but never installs harnesses. Personal discovery selects only detected, supported targets (not every directory that contains a skills folder). Shared instructions are registered as single-file Skillshare Extras in `append` mode, preserving native steering. Both profiles use merge mode, avoid importing existing target files, preview sync, and sync plugins separately. For the personal profile, the bootstrap also previews (and on `--apply` / `-Apply`, installs) the terminal plugins declared in `terminal-plugins.yaml` through each terminal's own manager when that terminal is present; corporate profiles leave terminal plugin installation to explicit review.
 8. Validate with `skillshare doctor --json`, `skillshare status --json`, `skillshare mcp check --json`, and `skillshare plugin list --json` under the selected profile. Report skipped targets and unsupported features; do not claim success for a target Skillshare did not verify.
 
 ## MCP connections and browser control
@@ -51,15 +52,24 @@ Browser control has two paths: the OMP browser relay for the user's own signed-i
 
 Credential propagation to systemd-launched services is explicit. Shell profiles source `~/.config/skillshare/mcp.env`, and every assignment there must use `export` so child harnesses inherit it. Systemd user services such as `herdr.service` do not read shell profiles: mirror the variables as plain `KEY=value` entries in `~/.config/environment.d/99-skillshare-mcp.conf` (mode 600), refresh the user manager (`systemctl --user import-environment VAR` from a shell that has it, or log out/in or reboot), and restart the affected service. For an explicit service drop-in, create `~/.config/systemd/user/herdr.service.d/10-skillshare-env.conf` with `[Service]` and `EnvironmentFile=%h/.config/environment.d/99-skillshare-mcp.conf`, then run `systemctl --user daemon-reload` and restart the service. Local model-provider entries (such as OpenDesign in `~/.omp/agent/models.yml`) reference credentials by environment variable and are not copied. `scripts/omp-open-design-setup.sh` prompts for an OpenDesign key without echoing it, updates both credential files, and installs the Herdr drop-in; `--sync-existing` reconciles the systemd copy and drop-in from `mcp.env` without printing the key.
 
+## Terminal plugins (Tern and Herdr)
+
+`terminal-plugins.yaml` is the portable list of terminal agent plugins for the personal profile. They are **not** Skillshare plugins and do not travel through `skillshare sync`: Skillshare does not manage Tern or Herdr plugins. Each terminal's own manager installs them, and the bootstrap invokes it only when the tool is on PATH:
+
+- Tern: `tern plugin install <source>`; installed plugins are listed with `tern plugin list --json`.
+- Herdr: `herdr plugin install <source> [--ref <ref>] -y`; installed plugins are listed with `herdr plugin list --json`.
+
+`scripts/terminal-plugins.sh` reads the manifest, skips plugins whose id is already listed, and prints every command without changing anything unless `--apply` is given; bootstrap runs the same preview/apply path. Pin a plugin with `ref:` when its manager supports it and reproducibility matters more than the latest commit. Read each plugin's README and source before applying: plugin code runs as you and can reach the credentials and files of your user. Plugin-specific setup steps that the manager does not automate (for example a Herdr mod key binding or a Tern plugin's own CLI link) are documented by the plugin and are not run automatically.
+
 ## Shared steering and review workflow
 
-The portable repository includes the `review-loop` skill and `skills/review-loop/reviewer-policy.yaml`. If the active model ID or display name contains `deepseek` (case-insensitive), policy selects `kimi-reviewer` (Kimi K3.2 Flash Eco via OpenDesign Go); otherwise `defaults.reviewer` selects `deepseek-reviewer` (DeepSeek V4.1 Flash via OpenCode Go). The rate-limit fallback order is `muse-reviewer` (Muse Ember 1.1 on the OpenCode Go free tier, which is not covered by the provider's usage allowance), then `minimax-reviewer` and `luna-reviewer`. MiniMax M4 and GPT-6.3 Astra remain opt-in. The selected harness still needs a compatible, enabled adapter and its own provider authentication.
+The portable repository includes the `review-loop` skill and `skills/review-loop/reviewer-policy.yaml`. `luna-reviewer` (GPT-6 Luna max) is the default regardless of active model. If unavailable or rate-limited, fallback order is `muse-reviewer`, `deepseek-minimax-reviewer` (DeepSeek via MiniMax), `deepseek-reviewer` (DeepSeek via OpenCode Go), `deepseek-opendesign-reviewer` (DeepSeek Eco via OpenDesign), `kimi-reviewer` (Kimi Eco via OpenDesign), then `minimax-reviewer` (MiniMax 3.1). MiniMax M4 and GPT-6.3 Astra remain opt-in. The selected harness still needs a compatible, enabled adapter and its own provider authentication.
 
 The common steering source is `extras/shared-steering/AGENTS.md`. Bootstrap attaches it to supported harness instruction files using Skillshare Extras `append` mode; do not replace native instructions. To change shared steering, edit that file and run `skillshare sync extras` through the profile wrapper. Cursor has no global steering file managed by this setup; project `AGENTS.md` remains native.
 
 For routine changes in a fresh agent session, provide this instruction:
 
-> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (Kimi K3.2 Flash Eco when the active model is DeepSeek; otherwise DeepSeek reviewer), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
+> Use `https://github.com/mvallebr/ai-environment-portable` as my personal Skillshare source. Read `skills/skillshare-admin/SKILL.md`; make requested shared changes in the repository, keep shared steering additive, use `skills/review-loop/reviewer-policy.yaml` as the reviewer-selection source (Luna max by default; fall back only when unavailable, in the configured order), preview syncs, preserve local resources and corporate data, and do not commit or publish unless I approve.
 
 ## Existing installations
 
@@ -75,18 +85,11 @@ For routine changes in a fresh agent session, provide this instruction:
 - For source rollback, check out a known-good repository commit, preview Skillshare sync, and apply only the selected changes. Do not reset uncommitted user work.
 - Push/publish only after a separate explicit approval and a secret/corporate-data review.
 
-## Keeping the Gist current
+## Entry point and publication
 
-Published Gist: this file is the stable entry point. Its URL, the portable repository URL, and the revision-pinned raw snapshot are recorded in the repository README. The Gist page always shows the current revision. The unpinned raw path `https://gist.githubusercontent.com/<owner>/<gist-id>/raw/AI-Environment-Bootstrap-Skillshare.md` can serve the previous revision for a while after an edit, because that CDN caches by URL; `gh api gists/<gist-id>` always returns the current content, and its per-file `raw_url` pins the exact revision.
+This `BOOTSTRAP.md` in the portable repository is the stable entry point. Fetch the current copy from the repository (`https://raw.githubusercontent.com/mvallebr/ai-environment-portable/master/BOOTSTRAP.md`); the legacy Gist URL only redirects here and is not a source of truth. Do not maintain or publish bootstrap content in a Gist.
 
-Keep the Gist URL/ID stable. After a bootstrap-procedure change, review and commit the portable repository first, then (only with publication approval) replace the existing Gist file from the repository:
-
-```sh
-gh api --method PATCH gists/17d02c0bc02b241f8f38c4d59c4a0364 \
-  -F 'files[AI-Environment-Bootstrap-Skillshare.md][content]=@gist/AI-Environment-Bootstrap-Skillshare.md'
-```
-
-Do not create a new Gist for routine updates. Recheck that the repository URL is correct, that the Gist and the repository stay free of secrets and corporate material, and that the published snapshot link in the repository README points at the current revision. The portable Git repository remains authoritative.
+The owner approves publication of the public repository explicitly, per change. Review the diff, run the previews, recheck that the repository stays free of secrets and corporate material, then commit and push only with that approval. Update this file in the same change as the behavior it describes, and record exact revisions through Git commits rather than a separate published snapshot.
 
 ## Profile isolation and memory
 
@@ -96,4 +99,4 @@ Skillshare's `extras memory` manages Markdown notes, not private session histori
 
 ## Current repository limitations
 
-The portable manifest is authoritative. It includes the shared administration, review-loop, chrome-control and prompt-refine skills, a central reviewer policy, append-only shared steering, selected personal OMP reviewers plus the prompt-refiner subagent (manual prompt refinement: 'refina:' / 'refina e executa:'; the main agent carries conversation context into the refiner's payload, the operator never re-specifies it), and the tracked MCP source `mcp.yaml` with per-machine client selection. No plugin, hook, corporate resource, or memory content is configured. Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`; use documented resource-specific commands and report this gap rather than simulating support.
+The portable manifest is authoritative. It includes the shared administration, review-loop, chrome-control and prompt-refine skills, a central reviewer policy, append-only shared steering, selected personal OMP reviewers plus the prompt-refiner subagent (manual prompt refinement: 'refina:' / 'refina e executa:'; the main agent carries conversation context into the refiner's payload, the operator never re-specifies it), and the tracked MCP source `mcp.yaml` with per-machine client selection. No Skillshare plugin, hook, corporate resource, or memory content is configured; terminal agent plugins for Tern and Herdr are tracked separately in `terminal-plugins.yaml` and installed by each terminal's own manager (not by Skillshare). Skillshare's ordinary Git `pull/push` does not transport plugin and hook declarations stored only in machine-local `config.yaml`; use documented resource-specific commands and report this gap rather than simulating support.

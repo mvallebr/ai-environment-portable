@@ -1,6 +1,17 @@
 # Portable AI environment — Skillshare
 
-This is the **personal** Git source for non-sensitive shared AI resources. It is not a backup of harness state, credentials, sessions, or corporate data.
+A public, reproducible baseline for a coding-agent environment: shared **Skillshare** skills, append-only shared steering, an iterative **review-loop** with a model-fallback reviewer policy, a terminal-agnostic **agent-manager** playbook for delegating GitHub-issue tasks to persistent coder/reviewer workers, MCP connection definitions (environment references only), and plugin lists for **Tern** and **herdr**.
+
+It is the **personal** Git source for non-sensitive shared AI resources. It is not a backup of harness state, credentials, or corporate data.
+
+## Highlights
+
+- **`review-loop`** — iterative coder↔reviewer loop; reviewer selection lives in `skills/review-loop/reviewer-policy.yaml` (Luna max default, ordered availability fallbacks, opt-in reviewers).
+- **`agent-manager`** — one manager workspace (`gestor`) for all repositories; one issue → one worktree → persistent coder + reviewer workers; review-loop policy with handoff when the reviewer/coder harness changes or a provider is rate-limited; spikes; issue session references (`<!-- agent-manager:sessions -->`) and a local ledger. Adapters for **Tern** (`tern-delegate` + Git Tasks) and **herdr** (`hc` + `herdr-kanban`).
+- **Shared steering** — additive `AGENTS.md` baseline appended by Skillshare Extras (review workflow, task-management trigger, Skillshare administration, data boundaries).
+- **Bootstrap with previews** — `bootstrap.sh` / `bootstrap.ps1` detect installed harnesses, preview every sync, and apply only what was reviewed; `BOOTSTRAP.md` is the entry document for fresh machines and agents.
+- **`chrome-control`**, **`prompt-refine`**, **`skillshare-admin`** — browser relay/headless Chrome guide, manual prompt-refinement flow, and Skillshare administration skill.
+- **`terminal-plugins.yaml`** — versioned Tern/herdr plugin list (Tern: `git-tasks`, `tern-delegate`; herdr: `herdr-kanban`) installed through each terminal's own manager.
 
 ## State
 
@@ -13,11 +24,13 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 - `BOOTSTRAP.md`: the bootstrap entry document for a fresh machine or agent session; the repository is its only source of truth.
 - `terminal-plugins.yaml`: portable Tern and Herdr terminal plugins, installed by each terminal's own manager through `scripts/terminal-plugins.sh` (not Skillshare plugins).
-- `skills/agent-manager/`: manager playbook for delegating GitHub-issue tasks to persistent coder and reviewer workers, with Tern (`tern-delegate`) and herdr (`hc`) adapters, review-policy/handoff rules, spikes, and issue session references. Use with `terminal-plugins.yaml`.
+- `skills/agent-manager/`: manager playbook for delegating GitHub-issue tasks to persistent coder and reviewer workers, with Tern (`tern-delegate`) and herdr (`hc`) adapters, review-policy/handoff rules, spikes, and issue session references.
+- `skills/agent-manager/adapters/`: Tern and herdr command adapters, plus `references/reviewers.md` (policy-driven harness selection and handoff), `templates/` (task, reviewer standby, review packet, handoff, spike, decision report, close report) and `examples/manager-AGENTS.md`.
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
 - `skills/review-loop/`: shared review workflow. Luna is the default reviewer regardless of active model. Its availability fallback order is Muse, DeepSeek via MiniMax, DeepSeek via OpenCode Go, DeepSeek via OpenDesign, Kimi via OpenDesign, then MiniMax 3.1. M4 and GPT-6.3 Astra remain opt-in.
 - `skills/review-loop/reviewer-policy.yaml`: default and availability-fallback reviewer selection, loop defaults, and opt-in rules.
 - `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
+- `skills/prompt-refine/`: manual prompt refinement through a separate `prompt-refiner` subagent (`refina:` / `refina e executa:`).
 - `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.
 - `extras/shared-steering/AGENTS.md`: one public, generic steering baseline appended to supported native instruction files without replacing them.
 - `extras/omp-agents/`: selected personal OMP reviewer definitions. Bootstrap installs them through Skillshare's documented `extras` mechanism only when OMP is present.
@@ -66,6 +79,30 @@ Windows PowerShell:
 
 No AI harness is installed by these scripts. The profile must be explicit; no personal/corporate inference is attempted. Tern and Herdr plugins listed in `terminal-plugins.yaml` are previewed by the bootstrap and installed through each terminal's own manager only on `--apply` / `-Apply`. See `docs/portability.md` before using a corporate profile.
 
+## Manager quickstart (Tern or herdr)
+
+The manager playbook lives in `skills/agent-manager/`; `BOOTSTRAP.md` and the skill's adapters carry the full instructions for a fresh agent.
+
+```sh
+# 1. install the environment and terminal plugins (preview first)
+./bootstrap.sh --profile personal
+./bootstrap.sh --profile personal --apply
+./scripts/terminal-plugins.sh --apply
+
+# 2. create the manager workspace (one workspace for all repositories)
+cp skills/agent-manager/examples/manager-AGENTS.md ~/gestor/AGENTS.md
+
+# Tern
+tern new session gestor --cwd ~/gestor -- omp
+# then Ctrl+Shift+P -> Open Git Tasks
+
+# herdr
+herdr workspace create --cwd ~/gestor --label gestor --focus
+# run `omp` in that workspace's shell; open the herdr-kanban board
+```
+
+Optional personal baseline for the reviewer policy: install the `review-loop` skill and OMP reviewer definitions synced by this repository; `skills/review-loop/reviewer-policy.yaml` is the single source for reviewer selection. If you use only the manager skill, also take `terminal-plugins.yaml` / `scripts/terminal-plugins.sh` and the adapter you need.
+
 ## Editing shared policy in a new session
 
 Use this prompt:
@@ -77,6 +114,10 @@ Use this prompt:
 The existing `collie-walky-talky` skill embeds machine labels, session addresses, and absolute paths into its instructions. Local plugins were not classified as personal versus corporate and may contain local commands or credential references. They remain untouched in their native locations; they are not copied here. Skillshare's merge mode and previews preserve unrelated target resources.
 
 The current OMP `image-worker` definition contains a machine-specific output directory and a MiniMax MCP tool dependency; it is excluded. The optional M4 reviewer is retained as an opt-in source, not made active by bootstrap.
+
+## Reusing this repository
+
+The repository is public and safe to read and clone: no credentials, tokens, native sessions, transcripts, or corporate content are committed. Secrets are environment references (`{fromEnv: VAR}`) only. If you only want the manager workflow, copy `skills/agent-manager/`, `terminal-plugins.yaml`, `scripts/terminal-plugins.sh` and the relevant adapter; review any MCP provider list in `mcp.yaml` and adapt it to your own accounts instead of adopting the personal one.
 
 ## External publishing
 

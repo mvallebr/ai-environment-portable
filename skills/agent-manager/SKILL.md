@@ -16,6 +16,22 @@ escalation; you do **not** implement coding tasks yourself. A task gets a
 **coder** worker and a **reviewer** worker; they keep their own sessions and
 history across review rounds.
 
+## Hard rules in the manager workspace
+
+- Read this skill **before acting** on any task, issue, plan review, divergence
+  fix, review request, or review-loop request in the manager workspace.
+- Never edit repository files, implement fixes, or run `review-loop` as native
+  subagents in the manager session. Any review-loop request from the user means
+  the **coder ↔ reviewer worker loop** described here, not a review in this
+  chat. The manager only coordinates, reads results, updates the issue/ledger
+  and asks the user for decisions.
+- Read-only triage and summaries are fine, but as soon as the request asks to
+  change code, fix divergences in a plan, or review a plan/diff, create or
+  continue the coder and reviewer workers for that issue first.
+- If there is no issue for the request, follow the Issue policy below: small
+  operational requests may be answered directly; otherwise ask whether to open
+  an issue before creating workers.
+
 ## Before acting
 
 1. Read `adapters/tern.md` or `adapters/herdr.md` for the terminal you run in.

@@ -64,6 +64,7 @@ Skillshare memory is an optional Markdown-notes extra, not an export of native m
 | Shared skill | Included | `skillshare` Git root + `sync --all`; all detected supported skill targets |
 | Skillshare admin workflow | Included as a shared skill | Available to OMP, OpenCode, Codex and other detected supported skill targets |
 | Review workflow | Included as a shared skill | `review-loop` syncs to supported skill targets; agent spawning and model availability remain harness/provider-specific |
+| Task manager workflow | Included as a shared skill (`agent-manager`) | Syncs to supported skill targets; uses the terminal adapter for Tern (`tern-delegate`/Git Tasks) or herdr (`hc`/herdr-kanban); issue session comments and the machine-local ledger hold task↔session references; no secrets or transcripts in the repository |
 | OMP reviewers | Selected non-sensitive definitions included | Installed with Skillshare `extras`; existing target files are previewed and never force-overwritten |
 | Optional MiniMax M4 reviewer | Included, opt-in only | Not synced by bootstrap; requires explicit user request and OMP `/agents` enablement |
 | MCP servers | Included as a tracked source (`mcp.yaml`) | `sources.mcp` points at the tracked file; `sync mcp` writes each connection into the clients detected on that machine. Credentials are `fromEnv` references; the values stay in the local `~/.config/skillshare/mcp.env`. Per-client selection stays in the machine-local `config.yaml` (`mcp.targets`) |

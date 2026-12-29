@@ -1,0 +1,77 @@
+# Adapter: Tern
+
+Use when `tern-delegate` is installed and `$TERN_PANE` is set (the manager is
+an omp chat inside a Tern session; the session daemon owns the workers).
+
+## Prerequisites
+
+- `tern` and `tern-delegate` on PATH (the plugin provides palette/Live Panel;
+  the CLI is linked by the plugin installer, usually `~/.local/bin/tern-delegate`).
+- `tern-delegate roles --json` shows the roles available (defaults `omp`,
+  `codex`; add `coder`/`reviewer`/ACP roles in `~/.config/tern-delegate/config.toml`
+  — see `examples/tern-delegate.toml`).
+- Git Tasks pane (optional) lists issues/PRs of selected repositories and
+  creates worktrees/agent tabs; the manager drives workers through
+  `tern-delegate` so worker names and history stay predictable.
+
+## Worker commands
+
+Create/continue a worker (same `--name` on later turns keeps its session and
+history):
+
+```sh
+# coder, default harness omp
+tern-delegate send omp "<task brief>" --name <proj>-<issue>-coder \
+  --title "<proj>#<issue> · coder" --cwd "<worktree>" --wait
+
+# reviewer, read-only, first turn is the standby checklist
+tern-delegate send omp "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
+  --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly --wait
+
+# follow-up in the same worker session
+tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
+tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
+```
+
+- Synchronous for a review loop: `--wait`; asynchronous: `--notify-parent`
+  (result returns to the manager pane when the turned turn finishes).
+- `--return-on-waiting` returns early when the worker asks a question or needs
+  approval; answer with `tern-delegate answer ... <name>` or focus its tab.
+- Busy worker: `--on-busy queue` or `--on-busy interrupt`.
+- Retry/failure: `tern-delegate read <name>` then `tern-delegate retry <name>`.
+- Inspect/control: `ls`, `read <name>`, `show <name>` (right split),
+  `show <name> --tab`, `hide <name>`, `panel toggle`.
+- Replace a worker (harness/model change or `--fresh`): stop it and start a
+  new name (`...-reviewer-2`) with the handoff brief, or
+  `tern-delegate send <role> "<handoff>" --name <same> --fresh` when the worker
+  is idle. A live worker's command/harness cannot be changed in place.
+- Close: `tern-delegate stop <name>` ends the worker and its tab.
+
+## Worktrees and board
+
+- Git Tasks pane (`Open Git Tasks` in the palette, or `,` settings): multi-repo
+  issues/PRs; `w` on an issue creates a worktree and starts an agent tab; `p`
+  runs PR review. Settings store repositories and clone folders (e.g. `~/git`).
+- The manager may create worktrees itself (`git worktree add
+  ~/git/<repo>-worktrees/<issue>-<slug> -b task/<issue>-<slug>`) and pass
+  `--cwd` to `tern-delegate send`.
+- Tern sessions: one manager session (e.g. `gestor`) with the omp manager block
+  and the Git Tasks block on the right (`tern new session gestor --cwd ~/gestor
+  -- omp`; open Git Tasks via palette). Workers open as child tabs under the
+  manager.
+
+## History
+
+- Manager/worker transcripts are harness-owned: omp writes
+  `~/.omp/agent/sessions/<cwd-key>/<timestamp>_<uuid>.jsonl`; resume with
+  `omp --resume <id|path>` (or `omp -c`) in the worker's worktree cwd.
+- While a worker lives: `tern-delegate read <name>` (last assistant message or
+  pane lines) and the Tern scrollback/screen via the daemon.
+- `stop` or closing the tab ends the program; `tern-delegate` no longer knows
+  the worker, but the harness session file remains resumable. Closing the Tern
+  window/quitting the app does not close daemon panes; closing a block/tab/
+  session does; daemon restart/upgrade keeps programs running; reboot restores
+  panes through Tern's reopen (`--restore`/`--resume` for omp).
+- Write session refs and resume commands into the issue's
+  `<!-- agent-manager:sessions -->` comment on start, each handoff and close;
+  keep the local ledger at `~/.local/state/agent-manager/ledger.jsonl`.

@@ -1,0 +1,73 @@
+# Adapter: herdr
+
+Use when `hc` (herdr-core) is available and the manager runs in a herdr
+terminal/space (no Tern `tern-delegate`). Workers are real terminals in
+herdr-core; `herdr-kanban` provides the GitHub Projects/Issues board and
+worktrees per ticket.
+
+## Prerequisites
+
+- `hc` on PATH (`herdr-core`); an agent CLI installed and signed in (omp by
+  default, or Codex/Claude/etc.).
+- `herdr-kanban` plugin (`herdr plugin install jellespijker/herdr-kanban`),
+  configured against a GitHub Project v2 if you want its board/claim flow;
+  `gh auth refresh -s project` as needed. Otherwise use `gh` directly.
+- The manager runs in a tab/space; `hc run` called from a terminal makes the
+  worker a **child** of that terminal by default (notes about completion are
+  typed into the parent unless `--no-notify` / config `notes = false`).
+
+## Worker commands
+
+```sh
+# start a warm worker (non-blocking), named and labelled for the task
+hc run --bg --name <proj>-<issue>-coder --cwd "<worktree>" \
+  --label "task=<proj>#<issue>" --label "role=coder" omp
+
+# first turn / follow-ups: type into that terminal and wait for the turn
+hc send <proj>-<issue>-coder "<task brief>" --wait
+hc send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
+
+# inspect / control
+hc ls                      # live terminals
+hc ls --all                # finished too
+hc get <terminal>          # details
+hc read <terminal>         # screen and history
+hc wait <terminal>         # wait until it stops working
+hc wait --children         # wait for helpers
+hc interrupt <terminal>    # stop key
+hc kill <terminal>         # end program
+hc label <terminal> task=<proj>#<issue> role=reviewer
+```
+
+- `hc send --wait` waits for the turn that send started; `--if idle|working`
+  guards delivery; `--timeout` bounds the wait.
+- Replace a harness/model: cannot change a live terminal's program; kill or
+  leave the old worker and `hc run --bg --name <proj>-<issue>-reviewer-2 ...`
+  with a different command, seeding the handoff summary as its first `hc send`.
+- `--on <machine>` runs the worker on another machine; `--outlive-parent` keeps
+  it alive if the parent ends; `--cwd` sets the worktree.
+
+## Board and worktrees
+
+- `herdr-kanban` board (plugin action/board in herdr-app or TUI, configured in
+  `.herdr-kanban.toml`): GitHub Projects v2 + Issues columns Triage / Ready /
+  In Progress / Review / Done; claiming a ticket creates an ephemeral worktree
+  and opens a herdr tab for the agent; `herdr-kanban done <issue>` rebases,
+  runs checks, pushes/opens review, moves the card and closes the issue.
+- Without herdr-kanban, the manager creates worktrees with
+  `git worktree add ... -b task/<issue>-<slug>` and uses `gh` for issue
+  comments/labels/PRs.
+- One manager space for all repos; use `hc label` and worker names to group by
+  project/task.
+
+## History
+
+- `hc read <terminal>` prints the terminal screen and history while the
+  terminal/core keeps it; `hc ls --all` lists finished terminals.
+- Closing the herdr window/app does not close herdr-core terminals; `hc kill`
+  or `hc rm` (or closing via the app) ends/removes them.
+- Harness transcripts remain in each harness's store (omp:
+  `~/.omp/agent/sessions/…`; `omp --resume <id|path>`; Codex: its own session
+  store / `codex resume`). Record session refs and resume commands in the
+  issue's `<!-- agent-manager:sessions -->` comment and the local ledger
+  `~/.local/state/agent-manager/ledger.jsonl`; do not rely on a closed app tab.

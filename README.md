@@ -13,6 +13,7 @@ This is the **personal** Git source for non-sensitive shared AI resources. It is
 
 - `BOOTSTRAP.md`: the bootstrap entry document for a fresh machine or agent session; the repository is its only source of truth.
 - `terminal-plugins.yaml`: portable Tern and Herdr terminal plugins, installed by each terminal's own manager through `scripts/terminal-plugins.sh` (not Skillshare plugins).
+- `skills/agent-manager/`: manager playbook for delegating GitHub-issue tasks to persistent coder and reviewer workers, with Tern (`tern-delegate`) and herdr (`hc`) adapters, review-policy/handoff rules, spikes, and issue session references. Use with `terminal-plugins.yaml`.
 - `skills/skillshare-admin/`: portable administration workflow, synced as a normal Skillshare skill.
 - `skills/review-loop/`: shared review workflow. Luna is the default reviewer regardless of active model. Its availability fallback order is Muse, DeepSeek via MiniMax, DeepSeek via OpenCode Go, DeepSeek via OpenDesign, Kimi via OpenDesign, then MiniMax 3.1. M4 and GPT-6.3 Astra remain opt-in.
 - `skills/review-loop/reviewer-policy.yaml`: default and availability-fallback reviewer selection, loop defaults, and opt-in rules.

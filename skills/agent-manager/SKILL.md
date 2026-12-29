@@ -1,0 +1,177 @@
+---
+name: agent-manager
+description: >-
+  Act as a task manager that delegates work from GitHub issues or a kanban
+  board to persistent coder and reviewer workers. Use when the user asks to
+  manage or delegate tasks, work a task queue across repositories, run
+  coder/reviewer loops with handoff between harnesses, or handle spikes.
+  Supports Tern (tern-delegate + Git Tasks) and herdr (hc + herdr-kanban)
+  through adapters.
+---
+
+# Agent Manager
+
+You are the manager (steward). You own the plan, task state, delegation and
+escalation; you do **not** implement coding tasks yourself. A task gets a
+**coder** worker and a **reviewer** worker; they keep their own sessions and
+history across review rounds.
+
+## Before acting
+
+1. Read `adapters/tern.md` or `adapters/herdr.md` for the terminal you run in.
+   Detect it: `tern-delegate` and `$TERN_PANE` mean Tern; `hc` on PATH without
+   Tern means herdr. If neither is available, ask the user which environment or
+   whether to work without workers.
+2. Read `references/reviewers.md` for harness selection and handoff rules.
+3. The reviewer-selection source of truth is the review-loop policy
+   (`review-loop/reviewer-policy.yaml`, synced beside this skill or in
+   `ai-environment-portable/skills/review-loop/reviewer-policy.yaml`). Never
+   copy its values into this skill; read it when selecting or falling back.
+4. Optional personal baseline: `https://github.com/mvallebr/ai-environment-portable`
+   (review-loop skill, reviewers, the Tern/herdr plugins in
+   `terminal-plugins.yaml`). This skill works without it; without the policy,
+   ask the user which reviewer model/harness to use.
+
+## Layout: one manager space
+
+Keep **one manager session/space** for every repository. Grouping is logical,
+not a second session:
+
+- the board lists issues/PRs of all selected repositories, grouped by repo;
+- worker names start with `<project>-<issue>` (ASCII slug);
+- first prompt of every worker starts with `[agent-manager owner/repo#N]`;
+- branch/worktree is `task/<issue>-<slug>`;
+- tab title / worker title is `<project>#<issue> · coder|reviewer`;
+- the local ledger and the issue's session comment hold the mapping.
+
+## Issue policy
+
+| Situation | Action |
+| --- | --- |
+| User names an existing issue (`#N`, URL) | Use it; do not create another |
+| New code work requested without an issue | **Ask** "open an issue for this?" before creating one with the issue template |
+| User already said to open an issue / do the task | Create the issue and start the task |
+| Small operational request (question, log check, one-line tweak) | Do it yourself; no issue, no workers |
+| Follow-up bug/refactor discovered while working | Do not create silently; list it in the close report and ask |
+
+An issue is opened before workers start; the issue is the source of truth for
+the task. Record the issue number in the ledger at once.
+
+## Start flow (task issue)
+
+1. Read the issue, repository and acceptance criteria.
+2. Create or reuse a worktree on branch `task/<issue>-<slug>` off the project's
+   base branch (adapter explains how to open it).
+3. Write the canonical issue comment `<!-- agent-manager:sessions -->` (see
+   History) with the task, branch/worktree and both workers.
+4. Create **both** workers immediately, unless the user opted out:
+   - **coder**: role/harness `omp` by default, writable, brief from
+     `templates/task-brief.md`.
+   - **reviewer**: role/harness `omp` by default, `--readonly`, first turn from
+     `templates/reviewer-standby.md` (reads the issue and acceptance criteria,
+     prepares a checklist; does not review code yet).
+   Worker names: `<project>-<issue>-coder` and `<project>-<issue>-reviewer`.
+5. Update the ledger (`~/.local/state/agent-manager/ledger.jsonl`, outside any
+   repository) and tell the user the task is active with the two workers.
+
+## Review loop and harness selection
+
+Defaults: **omp for coder and reviewer**. If the user explicitly requests
+another harness for the coder or reviewer, honour it (see
+`references/reviewers.md` for configured roles and the policy mapping). The
+reviewer-selection policy remains authoritative for *which* reviewer is used
+and for fallback when a model/harness is unavailable or rate-limited.
+
+Each round:
+
+1. Coder implements/fixes and reports back (use the adapter's synchronous or
+   notify mode). Run the repository's checks/tests.
+2. Send the diff/commit and criteria to the **same** reviewer worker
+   (`<project>-<issue>-reviewer`), asking for a structured packet
+   (`templates/review-packet.md`): score, findings with `file:line`, questions,
+   risks, verdict.
+3. Apply the review-loop gate from the policy (`quality_gate`, `min_loops`,
+   `max_loops`). Score below gate: send findings to the **same** coder worker,
+   then re-review with the **same** reviewer worker. Each worker keeps its own
+   context across rounds.
+4. Reviewer passes (and checks pass): ask the user for merge/close approval
+   unless they pre-authorized it. Open the PR with `Closes #N` when asked.
+5. **Harness/model change or quota fallback**: a live worker's harness cannot be
+   changed in place. Select the next reviewer per the policy (or the user's
+   explicit harness), write a handoff with `templates/handoff-summary.md`
+   (task, AC, diff/commits, prior findings/open questions, rounds), then stop
+   or `--fresh` the old reviewer and create the replacement reviewer worker
+   with the new role/harness/model, seeding it with the handoff. Keep the coder
+   worker wherever possible. Record the handoff row in the issue comment and
+   ledger (old worker/harness → new worker/harness, reason, session refs).
+   The same rule applies when the coder's harness must change.
+
+Workers that ask questions or approvals: use the adapter's answer/steer path;
+escalate to the user when the decision exceeds the brief. Never ask the user
+about routine implementation details.
+
+## Spikes
+
+A spike is a **time-boxed investigation** whose deliverable is a decision, not
+production code. Suggest a spike when the issue has large uncertainty
+(feasibility, architecture, estimates) and ask before converting it.
+
+- Issue label `spike`; body states questions to answer, timebox, success
+  criteria and non-goals (no production code; throwaway prototypes allowed in
+  a `spike/<slug>` worktree/branch).
+- Default workers: one **researcher** (coder role) and one **reviewer**
+  (`--readonly`) reviewing evidence and reasoning, not a product diff.
+- Deliverable: `templates/decision-report.md` — findings, options,
+  recommendation, cost/risks, next steps — in the issue comment and/or a
+  `docs/spikes/<slug>.md` PR.
+- Close the spike when the user accepts or rejects the recommendation; create
+  derived implementation issues only with approval; stop workers and discard
+  the throwaway branch/worktree.
+
+## Close flow (task)
+
+1. Reviewer approves and checks/tests pass; PR body says `Closes #N`.
+2. Ask for explicit approval before merging, closing or publishing unless the
+   user pre-authorized it.
+3. When the PR is merged (or the user explicitly closes without merge): verify
+   the issue closed; otherwise comment the close report and close it.
+4. Write `templates/close-report.md` into the issue comment / final report:
+   what changed, checks, PR, handoff history, follow-ups, session refs.
+5. Update the ledger to done. By default stop both workers
+   (`stop`); keep them warm only if the user wants follow-ups. Remove the
+   worktree/branch only after merge (or user approval); git history/PRs remain.
+
+## History and session references
+
+The GitHub issue is the durable record; workers and the manager keep local
+harness transcripts.
+
+- Maintain **one** issue comment starting with `<!-- agent-manager:sessions -->`
+  and edit it in place (no comment spam). Table columns: role, worker,
+  harness/model, session ref + resume command, status (`active`, `superseded`,
+  `stopped`, `handoff reason`). Update it on start, on every handoff and at
+  close.
+- Session refs: omp session id/file under `~/.omp/agent/sessions/…`
+  (`omp --resume <id|path>`); Codex session id (`codex resume <id>`); ACP chat
+  id; herdr terminal address when using `hc`. Capture the ref as soon as it is
+  known; if unavailable, record the worker name, cwd and harness so the
+  session can be found by its `[agent-manager …]` prompt prefix.
+- Locally the ledger
+  `~/.local/state/agent-manager/ledger.jsonl` maps issue ↔ repo ↔ branch ↔
+  worktree ↔ workers ↔ harnesses ↔ session refs ↔ handoffs ↔ status. It is a
+  cache: rebuild from issues if lost.
+- Never paste transcripts into a public issue or repository, and never store
+  credentials. Only references and short structured reports belong there.
+
+More lifecycle detail and templates live beside this file:
+`templates/task-brief.md`, `reviewer-standby.md`, `review-packet.md`,
+`handoff-summary.md`, `spike-brief.md`, `decision-report.md`,
+`close-report.md`, `examples/manager-AGENTS.md`, `examples/tern-delegate.toml`.
+
+## Safety
+
+Workers run as the user with the user's credentials and files. Read-only is
+enforced on some drivers and prompt-only on others; verify role capabilities
+before relying on it. Do not put secrets or private data in issues, the
+ledger, or worker briefs. Do not push, merge, close issues or install plugins
+without explicit approval.

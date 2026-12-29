@@ -1,0 +1,38 @@
+# Example ~/.config/tern-delegate/config.toml for the agent-manager workflow.
+# Creating a config replaces automatic role discovery: keep every role you
+# need (including omp) in this file. Validate with `tern-delegate roles --json`.
+
+schema_version = 1
+
+[defaults]
+placement = "child_tab"
+
+[roles.coder]
+driver = "omp"
+label = "Coder"
+
+[roles.reviewer]
+driver = "omp"
+label = "Reviewer"
+
+# Optional: a different harness for an explicit user request, e.g.
+# "review with Codex" or "implement this with Codex".
+[roles.codex]
+driver = "codex"
+label = "Codex"
+
+# Optional: a registered ACP agent in Tern (e.g. Claude Code) as a role.
+[roles.claude]
+driver = "acp"
+label = "Claude Code"
+backend_mode = "registered"
+command = ["tern", "acp", "claude"]
+supports_goal = false
+
+# Optional: a standalone ACP executable.
+# [roles.custom-agent]
+# driver = "acp"
+# backend_mode = "stdio"
+# backend = ["/absolute/path/to/agent", "--acp"]
+# supports_goal = false
+# supports_effort = false

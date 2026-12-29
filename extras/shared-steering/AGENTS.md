@@ -6,6 +6,10 @@ This is the common baseline for supported harnesses. Follow it **in addition to*
 
 For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. `luna-reviewer` (GPT-6 Luna at max reasoning) is the default regardless of active model. If unavailable or rate-limited, use the first available fallback in order: Muse on OpenCode Go; DeepSeek via MiniMax; DeepSeek via OpenCode Go; DeepSeek via OpenDesign; Kimi via OpenDesign; MiniMax 3.1. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 or Astra because a task is complex.
 
+## Task management
+
+When the user asks you to act as a manager/steward of tasks (delegating work from GitHub issues or a board to workers, running coder/reviewer loops, handling spikes), use the portable `agent-manager` skill and its adapter for the current terminal (`adapters/tern.md` for Tern/`tern-delegate`, `adapters/herdr.md` for herdr/`hc`). Keep `skills/review-loop/reviewer-policy.yaml` as the sole source for reviewer selection.
+
 ## Environment administration
 
 Use the portable `skillshare-admin` skill for every Skillshare lifecycle change: bootstrapping, restoring, syncing, comparing, backing up, and rolling back. Run the commands yourself through the repository's profile wrapper (`./scripts/skillshare-profile.sh --profile personal -- <command>`) and report the result in plain language; do not ask the operator to run Skillshare by hand. Prefer documented Skillshare commands over direct edits to native harness configuration. Preview before sync and preserve unrelated local resources.

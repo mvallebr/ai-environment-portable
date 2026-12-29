@@ -36,6 +36,12 @@ resources:
       scope: baseline
       targets: all-detected-supported-harnesses
       purpose: refine a terse intent into a detailed prompt via a separate prompt-refiner subagent (gpt-6-luna max), calibrated per executor model; invoked manually with 'refina:' / 'refina e executa:' — the main agent carries conversation context into the refiner payload, the operator never re-specifies it
+
+    - id: agent-manager
+      path: skills/agent-manager
+      scope: baseline
+      targets: all-detected-supported-harnesses
+      purpose: manager playbook that delegates GitHub-issue tasks to persistent coder and reviewer workers, with review-loop policy/handoff, spikes, issue session references and Tern/herdr adapters
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal

@@ -117,10 +117,14 @@ manager, after the turn.
 
 herdr has no OMP `ask`-form path. Use the compact text package in
 `templates/owner-decision.md` (tables and short evidence; no assumption that
-images, SVG, Mermaid or collapsible details render). Keep the chat short and
-the full package in the issue comment; if a visual artifact is useful, give its
-path or link in the issue instead of claiming it renders. The one-issue,
-complete-evidence and manager-executes rules are unchanged.
+images, SVG, Mermaid or collapsible details render). Before the compact package
+or any owner-facing question, state concise context in chat first; the required
+fields and context-first rule are in the shared steering. A bare package/
+question or only a one-line preamble is not acceptable. Keep the pre-form
+context concise; keep the full package in the issue comment. If a visual
+artifact is useful, give its path or link in the issue instead of claiming it
+renders. The one-issue, complete-evidence and manager-executes rules are
+unchanged.
 
 ### Dedicated OS/setup worker: `os-cfg`
 

@@ -183,14 +183,17 @@ replacement procedure.
 ## Ask forms in the manager pane
 
 The manager's **main OMP session** presents manager-owned owner-decision forms
-(push/PR/merge/close, plan/scope/acceptance, setup-issue permission). It uses
-one chat line and the compact form; worker clarifications belong in the worker
-pane below, not here.
+(push/PR/merge/close, plan/scope/acceptance, setup-issue permission). Before
+the compact form, state concise context in chat first in the owner's language;
+the required fields and the context-first rule are in the shared steering. A
+bare form/question or only a one-line preamble is not acceptable. Worker
+clarifications belong in the worker pane below, not here.
 
 - Build the compact form with `templates/owner-decision-ask.html` or
   `scripts/owner-decision-preview.py`; use `owner-decision-deck.html` or the
-  helper's `"mode":"deck"` only for independent yes/no triage. Keep the chat
-  preamble to one line; never paste the text package before the form.
+  helper's `"mode":"deck"` only for independent yes/no triage. Keep the pre-form
+  context concise; never paste the full text package before the form. See the
+  shared context-first rule.
 - Verified in Tern 1.0.7 / omp 19.9.0: radio + `+ Add note` + `Other…`,
   tables, block-level `<img>` (PNG/SVG/file/data), inline SVG, Mermaid, and
   booldeck cards with images/Mermaid. Images inside labels or table cells

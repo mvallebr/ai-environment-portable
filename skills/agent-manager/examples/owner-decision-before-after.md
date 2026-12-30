@@ -39,11 +39,16 @@ The form below it shows only three bare radio rows. The owner has to read the
 wall to understand what is being decided, what each choice costs, and what the
 findings/risks are.
 
-## After — one-line chat preamble + a compact visual form
+## After — concise context, then a compact visual form
 
 Chat:
 
 ```text
+#123 adiciona a política de fonte e o guia de operação; head 4f2a1c, checks
+passam, review 9/8, resta apenas um finding menor em src/x.ts:42, e o rollout
+depende do plano pago. Preciso decidir agora se autorizo o landing.
+Opções: A land now (recomendada) · B push + PR only · C hold · D request changes.
+
 Decisão #123 — autorizar o landing? Formulário abaixo.
 ```
 

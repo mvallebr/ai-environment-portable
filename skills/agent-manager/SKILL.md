@@ -286,14 +286,17 @@ actions into it.
   checks and results, review rounds and scores, remaining findings by severity
   with `file:line`, known risks/limitations, decisions already taken, the exact
   action requested, and what approval, hold or a change request causes.
-- **Form first, short chat.** When the harness has a structured HTML form
-  (omp's `ask` in the manager's main session), make the form the decision:
-  short question, one-line context, visual option preview, compact comparison
-  table, radio choices with `+ Add note` (or a booldeck for independent
-  yes/no triage), consequences and essential evidence. Keep the chat to one
-  line; the full package stays in the issue comment and ledger. Never paste
-  the text package before the form. Use `templates/owner-decision-ask.html`
-  or `templates/owner-decision-deck.html`; prefer
+- **Context, then form.** Before any form or owner-facing question, state
+  concise context in chat first in the owner's language; the required fields
+  and the context-first rule are in the manager shared steering. A bare form/
+  question or only a one-line preamble is forbidden. When the harness has a
+  structured HTML form (omp's `ask` in the manager's main session), make the
+  form the decision: compact question/context, visual option preview, compact
+  comparison table, radio choices with `+ Add note` (or a booldeck for
+  independent yes/no triage), consequences and essential evidence. Keep the
+  full package in the issue comment and ledger; do not paste it before the
+  form. Use `templates/owner-decision-ask.html` or
+  `templates/owner-decision-deck.html`; prefer
   `scripts/owner-decision-preview.py` for the form and SVG preview. Use a
   booldeck only for independent yes/no items, never for a one-of decision.
   Verify the adapter's renderer limits; never assume images, SVG, Mermaid or

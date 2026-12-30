@@ -5,8 +5,9 @@ authority: landing finished work (push, PR with `Closes #N`, merge, close,
 worktree cleanup, publish), choosing between landing options, accepting
 remaining findings/risks, closing without merge, or a scope change beyond the
 worker brief. Routine review findings, implementation details, choices inside
-the task brief, and a one-line permission to open an issue never use this
-package; a permission question follows the manager skill's **Issue policy**.
+the task brief, and a brief permission to open an issue never use this
+package; a permission question follows the manager skill's **Issue policy** and
+the same context-first rule.
 
 A worker clarification or routine decision is **not** an owner-decision
 request. The worker asks in its own pane (`templates/worker-question.md`); the
@@ -14,21 +15,19 @@ owner answers there, and the manager records worker/pane without copying,
 asking or answering it. This package is only for manager-owned push/PR/merge/
 close, plan/scope/acceptance changes, setup-issue permission, and similar.
 
-## Presentation: form first
+## Presentation: context, then form
+
+Before showing the form, state concise context in chat in the owner's
+language; the required fields and the context-first rule are in the shared
+steering. A bare form/question or only a one-line preamble is not acceptable.
 
 When the harness has a structured HTML form (omp's `ask` in the manager's main
-session), the form is the decision request. Keep the chat to one line:
-
-```text
-Decision #<issue> — <short question>. Form below.
-```
-
-Put the question, exact action, one-line context, visual preview, compact
-comparison table, choices, notes instruction and consequences **in the form**.
-Put the full package (commits, diff/files, all findings, follow-ups, decisions)
-in the issue comment and ledger; the form carries the essential evidence and
-points to that record. Do not paste the text package below into chat before the
-form.
+session), the form is the decision request. Put the exact action, compact
+context, visual preview, compact comparison table, choices, notes instruction
+and consequences **in the form**. Put the full package (commits, diff/files,
+all findings, follow-ups, decisions) in the issue comment and ledger; the form
+carries the essential evidence and points to that record. Do not paste the
+full text package below into chat before the form.
 
 - **Radio form for mutually exclusive options**: land / hold / request changes,
   or A / B / C. Use a composite SVG preview above the choices, a compact
@@ -149,5 +148,5 @@ do not run git push, open or merge the PR, close the issue or clean up.
 ```
 
 Scale the evidence to the issue, but never omit a field that could change the
-decision. Put the one-line preamble and the form in the manager chat; keep the
-durable copy in the issue state. A hold is a decision and is recorded like one.
+decision. Put the concise context and then the form in the manager chat; keep
+the durable copy in the issue state. A hold is a decision and is recorded like one.

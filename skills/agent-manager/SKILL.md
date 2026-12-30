@@ -36,12 +36,17 @@ history across review rounds.
   not pushed or merged triggers an owner decision request for that issue alone,
   in the same turn it reaches its landing decision (review gate and checks met
   where they apply); never let it sit unreported.
-- **Worker questions stay in the worker pane.** Routine clarifications and
-  decisions within the worker's task are asked by the worker in its own pane
-  (`ask` form, or a clear typed question and wait as the fallback). The manager
-  records the waiting worker, may point the owner to the tab in one line, and
-  continues other loops; it must not copy, answer or relay the question.
-  Plan/scope/acceptance changes and push/PR/merge/close remain manager-owned.
+- **Worker questions stay in the worker pane.** Routine clarifications,
+  review findings whose accept/fix is within the worker's brief (including a
+  Minor or Important), implementation/UX or wording tradeoffs, and Design Grill
+  choices are asked by the responsible worker in its own pane (`ask` form, or a
+  clear typed question and wait as the fallback). The manager records the
+  waiting worker/pane/topic, may point the owner to the tab in one line, and
+  continues other loops; it must not copy, answer, relay or fold these into a
+  manager owner-decision form or queue. Plan/scope/acceptance changes and
+  push/PR/merge/close remain manager-owned; a finding choice that would change
+  the accepted plan/scope/acceptance stops and follows **Owner decisions**
+  instead.
 - **Owner decisions: one issue per question, complete evidence, manager
   executes.** Ask as soon as each issue reaches its decision point, using
   `templates/owner-decision.md`; when one request is unanswered, queue the new
@@ -254,7 +259,9 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
 - **Done**: the Design Grill phase is done only when the owner has explicitly
   accepted the design, the spec/plan is implementation-ready, the design
   gate is met, the approved spec is posted to the issue, the sessions/ledger
-  are updated, and the owner implementation decision is recorded.
+  are updated, and the owner implementation decision is recorded. Design Grill
+  choices are worker-level and asked in the coder's tab; only plan/scope/
+  acceptance changes and the implementation authorization are manager-owned.
 
 ## Review loop and harness selection
 
@@ -278,9 +285,13 @@ Each round:
    `max_loops`). Score below gate: send findings to the **same** coder worker,
    then re-review with the **same** reviewer worker. Each worker keeps its own
    context across rounds.
-4. Reviewer passes (and checks pass): this issue has reached its landing
-   decision. Ask the owner to authorize the exact action (push, PR with
-   `Closes #N`, merge/close, cleanup) for this issue alone with
+4. Reviewer passes (and checks pass) **with no open worker-level finding or
+   tradeoff**: this issue has reached its landing decision. If the packet has a
+   finding that needs accept/fix or an implementation/UX choice, send it to the
+   responsible worker to ask the owner in its pane and record the worker
+   question; do not ask landing until the worker reports the answer/resolution.
+   Then ask the owner to authorize the exact action (push, PR with `Closes #N`,
+   merge/close, cleanup) for this issue alone with
    `templates/owner-decision.md`; execute only after approval. If the owner
    already pre-authorized that exact commit and action, execute and report it.
 5. **Harness/model change or quota fallback**: a live worker's **launch**
@@ -331,56 +342,73 @@ stopping, `--fresh`ing, writing a handoff or sending a new prompt:
   changes their mind, ask again with the same two options; use A if chosen.
   Never spawn a second worker for the same issue.
 
-Workers that need a clarification or routine decision ask the owner directly
-in their own worker pane. The manager does not relay the question, the options
-or the answer. Use the adapter's answer/steer path only when the worker cannot
-reach the owner (last-resort fallback), or for technical steering inside the
-brief; never for a routine owner question. A question that changes plan/scope/
-acceptance or needs push/PR/merge/close follows **Owner decisions**. Never ask
-the user about routine implementation details.
+Workers ask the owner directly in their own worker pane for worker-level
+decisions: a clarification; accepting or fixing a review finding within the
+accepted brief (including a Minor or Important); an implementation, UX or
+wording tradeoff; a Design Grill choice; anything the worker can implement or
+that only changes its own output. The manager does not relay the question,
+options or answer. The responsible worker owns the question: the coder for a
+finding's accept/fix, implementation/UX/wording or design choice; the reviewer
+for a question that affects only its verdict. A question that changes plan/
+scope/acceptance or needs push/PR/merge/close follows **Owner decisions**
+instead, asked by the manager. Use the adapter's answer/steer path only when
+the worker cannot reach the owner (last-resort fallback), or for technical
+steering inside the brief; never for a routine owner question. Never ask the
+user about routine implementation details.
 
 ## Owner decisions
 
-Worker clarifications and routine decisions are **not** owner-decision
-requests. They are answered in the worker's own pane
-(`templates/worker-question.md`) and recorded as `worker_questions`; do not put
-them in the owner-decision queue, copy them into chat or relay the answer.
-This package is only for manager-owned push/PR/merge/close, plan/scope/
-acceptance changes, setup-issue permission, and similar.
+Only manager-owned actions belong in this package: push/PR/merge/close/
+publish, landing options, closing without merge, plan/scope/acceptance changes
+beyond the brief, setup-issue permission, quota/429 recovery, and similar
+authority the manager executes. Review findings whose accept/fix is within
+the accepted brief (including a Minor or Important), implementation/UX or
+wording tradeoffs, Design Grill choices and routine clarifications are
+**worker questions**: the responsible worker asks the owner in its own pane
+(`templates/worker-question.md`), the owner answers there, and the manager
+records `worker_questions` without copying, relaying, answering or folding
+them into this form/queue. A fix-or-accept finding option must never appear in
+a manager landing form; if the finding choice is still open, the issue is not
+at the manager decision point - route it to the responsible worker first. If a
+finding decision would change plan/scope/acceptance, that exception is a
+manager-owned decision and must be asked explicitly, not as finding triage.
 
 A decision point is any moment an issue cannot progress without the owner's
-authority: landing finished work (push, PR with `Closes #N`, merge, close,
-worktree cleanup, publish), choosing between landing options, accepting
-remaining findings or risks, closing without merge, or a scope change beyond
-the worker brief. Coder completion before the review gate is not a decision
-point: dispatch the reviewer and keep the issue moving. Work without a reviewer
-gate (for example an `os-cfg` setup change) reaches its decision point when its
-checks pass and it is ready to land. If remote CI or a PR review is the only way
-forward, ask for that early authorization alone; never fold the later landing
-actions into it.
+authority and the manager must execute: landing finished work (push, PR with
+`Closes #N`, merge, close, worktree cleanup, publish), choosing between landing
+options, closing without merge, a plan/scope/acceptance change beyond the
+worker brief, setup-issue permission, or quota/429 recovery. Coder completion
+before the review gate is not a decision point: dispatch the reviewer and keep
+the issue moving. Work without a reviewer gate (for example an `os-cfg` setup
+change) reaches its decision point when its checks pass and it is ready to land.
+If remote CI or a PR review is the only way forward, ask for that early
+authorization alone; never fold the later landing actions into it.
 
 - **Ask with the complete request.** When no other request is pending, use
   `templates/owner-decision.md` in the same turn the issue reaches its decision
   point. Include the summary by area, branch, HEAD, commits, diff stat/files,
   checks and results, review rounds and scores, remaining findings by severity
   with `file:line`, known risks/limitations, decisions already taken, the exact
-  action requested, and what approval, hold or a change request causes.
+  action requested, and what approval, hold or a change request causes. The
+  findings line is evidence; never add a fix-or-accept option. If a worker-level
+  finding or tradeoff is still open, the issue is not at the manager decision
+  point; route it to the responsible worker and wait before asking.
 - **Context, then form.** Before any form or owner-facing question, state
   concise context in chat first in the owner's language; the required fields
   and the context-first rule are in the manager shared steering. A bare form/
   question or only a one-line preamble is forbidden. When the harness has a
   structured HTML form (omp's `ask` in the manager's main session), make the
   form the decision: compact question/context, visual option preview, compact
-  comparison table, radio choices with `+ Add note` (or a booldeck for
-  independent yes/no triage), consequences and essential evidence. Keep the
-  full package in the issue comment and ledger; do not paste it before the
-  form. Use `templates/owner-decision-ask.html` or
-  `templates/owner-decision-deck.html`; prefer
-  `scripts/owner-decision-preview.py` for the form and SVG preview. Use a
-  booldeck only for independent yes/no items, never for a one-of decision.
-  Verify the adapter's renderer limits; never assume images, SVG, Mermaid or
-  collapsible details render. Fall back to a composite SVG/mermaid, a compact
-  table or the text package.
+  comparison table, radio choices with `+ Add note`, consequences and essential
+  evidence. Keep the full package in the issue comment and ledger; do not paste
+  it before the form. Use `templates/owner-decision-ask.html`; prefer
+  `scripts/owner-decision-preview.py` for the form and SVG preview. Do not use
+  `templates/worker-question-deck.html` or a booldeck here: findings,
+  implementation/UX choices and Design Grill choices are worker questions in
+  the worker's pane, never manager owner-decision options. Verify the adapter's
+  renderer limits; never assume images, SVG, Mermaid or collapsible details
+  render. Fall back to a composite SVG/mermaid, a compact table or the text
+  package.
 - **One issue, one question, one at a time.** Never group approvals for several
   issues into a numbered list, a combined question or a single "ok". If a
   request is still unanswered when another issue reaches a decision point,
@@ -465,14 +493,20 @@ order. In the same turn that a completion arrives:
   decision before the review gate — the review proceeds on the local commit.
   If remote CI or a PR review is the only way forward, ask that one issue's
   early authorization alone;
-- coder blocked or asking: a routine question stays in the worker pane; record
-  worker/pane, point the owner to the tab in one line, and continue other
-  loops. Do not copy, answer or relay it. If it changes plan/scope/acceptance or
-  needs push/PR/merge/close, stop that issue and use **Owner decisions**;
+- coder blocked or asking: a worker-level question (finding accept/fix,
+  implementation/UX/wording tradeoff, Design Grill choice or clarification)
+  stays in the worker pane; record worker/pane/topic, point the owner to the
+  tab in one line, and continue other loops. Do not copy, answer or relay it.
+  If it changes plan/scope/acceptance or needs push/PR/merge/close, stop that
+  issue and use **Owner decisions**;
 - reviewer below gate: send the findings to the same coder worker now;
-- reviewer at/above gate and checks pass: ask that issue's landing decision now
-  (alone, with `templates/owner-decision.md`) and prepare the close report and
-  checks; execute push/PR/merge/close only after approval;
+- reviewer at/above gate and checks pass: if the packet has an open worker-level
+  finding or tradeoff, route it to the responsible worker to ask the owner in
+  its pane and record the worker question; do not ask landing yet. Once the
+  worker reports the resolution, ask that issue's landing decision now (alone,
+  with `templates/owner-decision.md`) and prepare the close report and checks;
+  execute push/PR/merge/close only after approval; the landing form carries
+  only the manager-owned action;
 - worker error or rate limit: read the result; for quota/429 use **Quota/429
   worker recovery** before any handoff/stop; for other policy fallback apply
   the fallback/handoff.
@@ -616,11 +650,11 @@ harness transcripts.
 More lifecycle detail and templates live beside this file:
 `templates/task-brief.md`, `design-grill-brief.md`, `design-review.md`,
 `reviewer-standby.md`, `review-packet.md`,
-`owner-decision.md`, `owner-decision-ask.html`, `owner-decision-deck.html`,
-`worker-question.md`, `worker-question-ask.html`, `issue-state.md`,
+`owner-decision.md`, `owner-decision-ask.html`, `worker-question.md`,
+`worker-question-ask.html`, `worker-question-deck.html`, `issue-state.md`,
 `handoff-summary.md`, `spike-brief.md`, `decision-report.md`, `close-report.md`,
 `examples/manager-AGENTS.md`, `examples/owner-decision.spec.json`,
-`examples/owner-decision-deck.spec.json`,
+`examples/worker-question-deck.spec.json`,
 `examples/owner-decision-before-after.md`,
 `examples/worker-question-before-after.md`, `examples/tern-delegate.toml`. The optional form/preview helper is
 `scripts/owner-decision-preview.py`; the Tern adapter links its verified

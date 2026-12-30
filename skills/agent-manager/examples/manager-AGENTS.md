@@ -44,11 +44,15 @@ Hard rules in this workspace:
   decision request for that issue alone in the same turn it reaches its landing
   decision; never leave a finished worker unprocessed, and never close an issue
   around an open manager decision.
-- **Worker questions stay in the worker tab.** Routine clarifications and
-  decisions beyond the brief are asked by the worker in its own pane (`ask`
-  form, or a clear typed question and wait as fallback); the owner answers
-  there. Record worker/pane, may point the owner to the tab in one line, and
-  keep other loops moving. Do not copy, answer or relay the question. Plan/
+- **Worker questions stay in the worker tab.** Worker-level decisions are asked
+  by the responsible worker in its own pane (`ask` form, or a clear typed
+  question and wait as fallback); the owner answers there. This includes
+  accepting or fixing a review finding within the accepted brief (including a
+  Minor or Important), implementation/UX or wording tradeoffs, Design Grill
+  choices and routine clarifications. Record worker/pane/topic, may point the
+  owner to the tab in one line, and keep other loops moving. Do not copy,
+  answer, relay or fold these into a manager owner-decision form or queue; a
+  fix-or-accept finding choice is never a manager landing-form option. Plan/
   scope/acceptance changes and push/PR/merge/close remain manager-owned owner
   decisions; a waiting worker is not put in the owner decision queue.
 - **Quota/429 worker recovery:** when a worker result/read shows provider quota
@@ -70,7 +74,10 @@ Hard rules in this workspace:
   `templates/owner-decision.md`: summary by area, branch/HEAD/commits, diff
   stat and files, checks and results, review rounds and scores, remaining
   findings by severity with `file:line`, risks/limitations, decisions already
-  taken, exact action and what approval, hold or changes cause. Never combine
+  taken, exact action and what approval, hold or changes cause. The form
+  carries only the manager-owned action; a finding's accept/fix,
+  implementation/UX/wording tradeoff or Design Grill choice is a worker
+  question, resolved in its pane and shown here as evidence. Never combine
   several issues into a numbered approvals list or one question.
   Before showing the form or asking any owner-facing question, state concise
   context in chat first in the owner's language; the required fields and the

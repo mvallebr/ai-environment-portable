@@ -1,0 +1,21 @@
+{
+  "mode": "deck",
+  "issue": "owner/repo#123",
+  "title": "Pergunta do worker: findings de #123",
+  "context": "Triagem de findings independentes na aba do worker; não é um pedido de landing do manager.",
+  "ask": "Corrigir ou aceitar estes findings?",
+  "yes_label": "Corrigir",
+  "no_label": "Aceitar",
+  "cards": [
+    {
+      "name": "f1",
+      "question": "Corrigir a mensagem de cache?",
+      "detail": "minor · src/x.ts:42 · Se corrigir: +1 rodada de review; se aceitar: registrar no completion"
+    },
+    {
+      "name": "f2",
+      "question": "Adicionar o teste de expiração?",
+      "detail": "major · src/cache.ts:88 · Se corrigir: +1 teste; se aceitar: registrar a cobertura como pendência"
+    }
+  ]
+}

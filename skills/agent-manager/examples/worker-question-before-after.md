@@ -79,6 +79,40 @@ copies the question or the answer into its chat.
   worker keeps its launch tools and needs stop + handoff + recreate.
 - Full reproduction and limits: `docs/tern-worker-questions.md`.
 
+
+## Independent findings — worker booldeck
+
+When findings are independent yes/no items, the worker can use the deck in its
+own pane (`templates/worker-question-deck.html`; spec example
+`examples/worker-question-deck.spec.json`):
+
+```html
+<form>
+  <h1>Findings de #123 — corrigir ou aceitar?</h1>
+  <p><strong>Contexto:</strong> dois findings independentes da review R2.</p>
+  <p>Use ✎ (ou ↑) em cada card para registrar uma nota antes de enviar.</p>
+  <booldeck yes="Corrigir" no="Aceitar">
+    <card name="f1">
+      <p>Corrigir a mensagem de cache?</p>
+      <p>minor · src/x.ts:42 · Se corrigir: +1 rodada de review; se aceitar:
+      registrar no completion.</p>
+    </card>
+    <card name="f2">
+      <p>Adicionar o teste de expiração?</p>
+      <p>major · src/cache.ts:88 · Se corrigir: +1 teste; se aceitar: registrar
+      a cobertura como pendência.</p>
+    </card>
+  </booldeck>
+  <p>Sua resposta retoma este worker no mesmo turno; nenhuma ação de push, PR,
+  merge, close ou cleanup será executada. Se a resposta mudar plano/escopo/
+  aceitação, pare e reporte ao manager antes de agir.</p>
+</form>
+```
+
+This is a worker-level question, not a manager landing form. The manager
+records the waiting worker/pane/topic and does not ask the findings itself. A
+manager owner-decision form never offers fix-or-accept for a finding.
+
 ## Fallback — no `ask` in the worker
 
 If the worker's harness or tool list has no `ask`, the worker writes the same

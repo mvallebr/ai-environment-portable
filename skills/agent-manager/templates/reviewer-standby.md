@@ -19,9 +19,11 @@ Read the issue and acceptance criteria. Prepare a review checklist covering:
   packet; an owner clarification/routine product decision is asked directly in
   this worker tab).
 
-Questions: routine clarifications and product decisions that the owner must
-make are asked in this worker pane with `ask` and a compact form
-(`templates/worker-question-ask.html`), not routed through the manager. If the
+Questions: routine clarifications, accept/fix choices for review findings within
+the accepted brief, implementation/UX or wording tradeoffs, Design Grill
+choices and product decisions that the owner must make are asked in this worker
+pane with `ask` and a compact form (`templates/worker-question-ask.html`), not
+routed through the manager or folded into a manager owner-decision form. If the
 question changes scope/plan/acceptance or needs push/merge/close, stop and
 report it to the manager. The reviewer remains read-only; `ask` is a UI tool,
 not a mutation.

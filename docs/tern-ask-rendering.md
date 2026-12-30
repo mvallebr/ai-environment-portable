@@ -108,14 +108,16 @@ manager path.
    comment and keep only the essential evidence in the form. Do not use
    `<details>` to hide a wall.
 2. **No per-choice image in a radio label/table cell.** Use a composite SVG
-   preview above the radio list, optional screenshot blocks, or a booldeck.
-   The verified composite SVG (`740×224`) renders natively with its text at
-   native size.
-3. **Booldeck is yes/no per card, not a one-of choice.** Use it for independent
-   triage (findings/risks); use the radio form for mutually exclusive options
-   such as land/hold/request changes. Card images and Mermaid render; **tables
-   inside deck cards do not** in Tern—put the facts in a detail paragraph or
-   the issue comment.
+   preview above the radio list or optional screenshot blocks. A booldeck is a
+   worker-question format, not a manager owner-decision; the manager uses the
+   radio form for one landing/scope action. The verified composite SVG
+   (`740×224`) renders natively with its text at native size.
+3. **Booldeck is yes/no per card, not a one-of choice.** Use it in a worker's
+   own pane for independent worker-level triage (findings/risks, within the
+   accepted brief); use the radio form for mutually exclusive options such as
+   land/hold/request changes or a worker's A-vs-B. Card images and Mermaid
+   render; **tables inside deck cards do not** in Tern—put the facts in a detail
+   paragraph or the issue comment.
 4. **Form fieldsets:** the `ask` documentation says two or more top-level
    `<fieldset>` elements become tabs plus a Review tab. Not tested here; avoid
    fieldsets for a simple decision, and do not rely on custom tab behavior.

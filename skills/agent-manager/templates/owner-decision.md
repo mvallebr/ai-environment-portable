@@ -1,19 +1,23 @@
 # Owner decision request — one issue at a time
 
-Use this package when an issue reaches a point that needs the owner's
-authority: landing finished work (push, PR with `Closes #N`, merge, close,
-worktree cleanup, publish), choosing between landing options, accepting
-remaining findings/risks, closing without merge, or a scope change beyond the
-worker brief. Routine review findings, implementation details, choices inside
-the task brief, and a brief permission to open an issue never use this
-package; a permission question follows the manager skill's **Issue policy** and
-the same context-first rule.
+Use this package only for manager-owned actions the manager executes: landing
+finished work (push, PR with `Closes #N`, merge, close, worktree cleanup,
+publish), choosing between landing options, closing without merge, a plan/
+scope/acceptance change beyond the worker brief, setup-issue permission, or
+quota/429 recovery. A brief permission to open an issue follows the manager
+skill's **Issue policy** and the same context-first rule.
 
-A worker clarification or routine decision is **not** an owner-decision
-request. The worker asks in its own pane (`templates/worker-question.md`); the
-owner answers there, and the manager records worker/pane without copying,
-asking or answering it. This package is only for manager-owned push/PR/merge/
-close, plan/scope/acceptance changes, setup-issue permission, and similar.
+Review findings (including a Minor or Important) whose accept/fix is within the
+accepted brief, implementation/UX or wording tradeoffs, Design Grill choices
+and routine clarifications are **worker-level decisions**. The responsible
+worker asks the owner directly in its own pane (`templates/worker-question.md`);
+the owner answers there, and the manager records worker/pane/topic without
+copying, asking or answering it. This manager form must not include a "fix now
+or accept" option or any other worker-level sub-decision. If a finding choice
+is still open, the issue has not reached the manager's landing decision point;
+route it to the responsible worker first. A finding choice that would change
+plan/scope/acceptance is a manager-owned exception, asked explicitly - never
+smuggled in as finding triage.
 
 ## Presentation: context, then form
 
@@ -34,15 +38,15 @@ full text package below into chat before the form.
   facts table, radio options with `+ Add note`, and the hold/change
   consequences. Each option's preview must be understandable without reading
   the full package.
-- **Booldeck only for independent yes/no triage**: one card per finding or
-  risk, with a short question and detail text, optionally with an image or
-  Mermaid diagram. Do not rely on tables inside deck cards; verify the
-  renderer. It is not a one-of choice and cannot mix with other controls; use
-  the radio form for A-vs-B, landing approval, or anything with a third
-  "request changes" path.
-- **Templates**: `templates/owner-decision-ask.html` (radio form) and
-  `templates/owner-decision-deck.html` (booldeck). The optional helper
-  `scripts/owner-decision-preview.py` generates both the form and a
+- **Booldeck is a worker-question format, not this manager form.** Findings,
+  implementation/UX choices, and independent triage are asked by the
+  responsible worker in its pane (`templates/worker-question.md`,
+  `templates/worker-question-deck.html`). Do not use a booldeck in a manager
+  owner-decision; use the radio form for the one manager-owned action.
+- **Templates**: `templates/owner-decision-ask.html` (radio form for this
+  manager decision). `templates/worker-question-deck.html` (booldeck) is for
+  worker questions, not this form. The optional helper
+  `scripts/owner-decision-preview.py` generates the manager radio form and a
   composite SVG preview from a JSON spec; prefer it for consistency.
 - **Do not assume the renderer supports a visual.** Verify its limits through
   the adapter; a renderer may flatten collapsible details or reduce images
@@ -57,7 +61,9 @@ The form may compress the presentation, but it must still carry the exact
 action, checks and review evidence, remaining findings by severity with
 `file:line`, known risks, decisions already taken, and what approval, hold or
 changes cause. If a field cannot fit, the issue comment must carry it and the
-form must point there.
+form must point there. The findings list is evidence, not a choice: an
+unresolved worker-level finding or tradeoff must be resolved by the responsible
+worker before this form; never add fix-or-accept radio/deck options.
 
 ### Form helper
 
@@ -73,10 +79,12 @@ prove the form rendered. Read `form.html` and pass it as `ask`'s `html`. Spec
 fields: `issue`, `title`, `ask`, `context`, `areas`, `evidence`, `options`
 (`value`, `label`, `summary`, `recommended`, `screenshot`, `facts`, `effect`,
 `tone`), `findings`, `risks`, `decisions`, `if_hold`, `if_changes`, `mermaid`,
-`full_evidence`. For a deck use `"mode":"deck"`, `cards` (`name`, `question`,
-`image`, `mermaid`, `facts`, `detail`) and optional `yes_label`/`no_label`.
-See `examples/owner-decision.spec.json`,
-`examples/owner-decision-deck.spec.json` and the before/after example.
+`full_evidence`. The `findings` list is evidence only. For a worker question
+deck use `"mode":"deck"` with `templates/worker-question-deck.html`; do not use
+that mode for this manager form. See `examples/owner-decision.spec.json` and
+the manager before/after example; the worker deck spec/example are
+`examples/worker-question-deck.spec.json` and
+`examples/worker-question-before-after.md`.
 
 ## Rules
 
@@ -91,7 +99,9 @@ See `examples/owner-decision.spec.json`,
   decision requests may not.
 - Collect the evidence first: the coder completion report, the reviewer packet,
   the commit/diff, check output and known risks. Never ask with placeholders
-  (`<sha>`, "checks passed") or missing findings.
+  (`<sha>`, "checks passed") or missing findings. If an unresolved worker-level
+  finding or tradeoff remains, do not ask this form; route it to the
+  responsible worker first.
 - The decision is the owner's; execution belongs to the manager and workers
   after approval. Never phrase the ask as the owner pushing, opening or
   merging the PR, closing the issue, cleaning the worktree or publishing.
@@ -120,8 +130,9 @@ Evidence:
 - Diff: <N files, +A/−D>; files: <path>, <path>, ...
 - Checks: `<command>` — <result and evidence>; not run: <why>
 - Review rounds: R<N> <reviewer/model> score <x>/<gate> <verdict>; ...
-- Findings remaining: [blocker|major|minor|nit] `<file:line>` — <problem> —
-  <status>; none
+- Findings remaining (evidence; no fix/accept option): [blocker|major|minor|
+  nit] `<file:line>` — <problem> — <status: fixed | accepted by owner in
+  worker tab | resolved | blocking>; none
 - Risks/limitations: <known risk or unverified surface>; none
 - Decisions taken during implementation: <decision — why>; none
 - Follow-ups (not created): <title — why>; none
@@ -149,4 +160,6 @@ do not run git push, open or merge the PR, close the issue or clean up.
 
 Scale the evidence to the issue, but never omit a field that could change the
 decision. Put the concise context and then the form in the manager chat; keep
-the durable copy in the issue state. A hold is a decision and is recorded like one.
+the durable copy in the issue state. The findings line is evidence; if an
+accept/fix finding choice is still open, the responsible worker asks it in its
+pane before this package is used. A hold is a decision and is recorded like one.

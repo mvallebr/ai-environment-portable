@@ -1,8 +1,11 @@
 <!--
-One issue only. Prefer scripts/owner-decision-preview.py to fill this shape;
-this skeleton shows the verified fallback. Before the form, state concise
-context in chat first; the required fields and the context-first rule are in
-the shared steering. Never a bare form or only a one-line preamble.
+Manager-owned decision only. One issue only. Prefer
+scripts/owner-decision-preview.py to fill this shape; this skeleton shows the
+verified fallback. Before the form, state concise context in chat first; the
+required fields and the context-first rule are in the shared steering. Never a
+bare form or only a one-line preamble. Do not include worker-level
+sub-decisions (fix/accept a review finding, implementation/UX/wording choice,
+Design Grill choice); the responsible worker asks those in its own pane.
 The preview image is block-level: never put it inside a <label> or table cell.
 Do not use <details> on Tern: it does not collapse there; keep the full record
 in the issue comment and only the essential evidence here.
@@ -43,8 +46,9 @@ in the issue comment and only the essential evidence here.
     <tr><td><strong>Commits/diff</strong></td><td>{{commits_diffstat_files}}</td></tr>
   </table>
 
-  <p><strong>Findings restantes:</strong></p>
+  <p><strong>Findings restantes</strong> (evidência; nenhuma opção de corrigir/aceitar aqui):</p>
   <ul><li><strong>[{{severity}}]</strong> <code>{{file_line}}</code> — {{finding_note}}</li></ul>
+  <p><small>Qualquer escolha de corrigir ou aceitar um finding é do worker responsável, respondida na aba dele antes deste formulário.</small></p>
   <p><strong>Riscos/limitações:</strong> {{risks}}</p>
   <p><strong>Decisões já tomadas:</strong> {{decisions}}</p>
   <p>Evidência completa: {{issue_comment_or_link}}</p>

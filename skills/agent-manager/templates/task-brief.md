@@ -26,10 +26,12 @@ Constraints:
 - Commit your work locally on the task branch; that commit is what gets
   reviewed. Do **not** push, open a PR, merge or close the issue; the manager
   asks the owner to authorize landing and executes it after approval.
-- If blocked by a clarification or a routine decision beyond this brief, ask the
-  owner directly in your own Tern pane (see **Questions** below). If the
-  question changes scope/plan/acceptance, or needs push/PR/merge/close, stop and
-  report it to the manager.
+- If blocked by a clarification, an accept/fix choice for a review finding
+  within the accepted brief (including a Minor or Important), an implementation/
+  UX or wording tradeoff, or a Design Grill choice, ask the owner directly in
+  your own Tern pane (see **Questions** below). If the question changes
+  scope/plan/acceptance, or needs push/PR/merge/close, stop and report it to the
+  manager.
 
 Questions (owner-direct):
 - Use `ask` once with a compact form (`templates/worker-question-ask.html`):
@@ -39,9 +41,11 @@ Questions (owner-direct):
 - If `ask` is unavailable (subagent, other harness, or render failure), write a
   short question in this pane and end the turn; the owner answers here and you
   continue on the next turn. Do not ask the manager to relay.
-- Do not use the owner-decision package for a routine clarification. Plan/scope/
-  acceptance and push/PR/merge/close decisions stay with the manager, which asks
-  the owner with the full decision package.
+- Do not use the manager's owner-decision package for a worker-level question:
+  routine clarifications, accept/fix review findings within the accepted brief,
+  implementation/UX/wording tradeoffs and Design Grill choices stay here.
+  Plan/scope/acceptance and push/PR/merge/close decisions stay with the manager,
+  which asks the owner with the full decision package.
 - After the answer, continue and record the answer/decision in your completion;
   do not repeat the form.
 

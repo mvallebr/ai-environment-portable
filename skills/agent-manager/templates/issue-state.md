@@ -88,12 +88,17 @@ For herdr, replace `turn_id`/`processed_turns` with the terminal's numeric
 
 ## Worker questions (direct in the worker pane)
 
-A worker clarification is not an owner decision. Record the worker, pane, short
-topic and `waiting|answered`; do not copy the question/options into chat, do not
-add it to the owner-decision queue, and do not answer it for the owner. The
-owner answers in the worker pane; the manager receives the completion after the
-turn. A manager-owned plan/scope/acceptance or push/PR/merge/close decision
-still uses the owner-decision queue below.
+A worker question is not an owner decision. This includes accepting/fixing a
+review finding within the accepted brief (including Minor or Important),
+implementation/UX or wording tradeoffs, Design Grill choices and routine
+clarifications. Record the worker, pane, short topic and `waiting|answered`;
+do not copy the question/options into chat, do not add it to the
+owner-decision queue, do not fold it into an owner-decision form, and do not
+answer it for the owner. The owner answers in the worker pane; the manager
+receives the completion after the turn. Only manager-owned plan/scope/
+acceptance exceptions and push/PR/merge/close decisions use the owner-decision
+queue below; an open finding/tradeoff choice means landing is not yet at the
+manager decision point.
 
 ## Design Grill phase
 
@@ -108,8 +113,10 @@ Design rounds use `templates/design-review.md`; code rounds later use
 ## Owner decision queue
 
 One issue per request, asked one at a time; `templates/owner-decision.md`
-defines the request shape. Keep one `owner_decisions` entry per ask and never
-present several issues' approvals as one list or one question.
+defines the request shape. Only manager-owned actions are recorded here;
+worker questions are `worker_questions` and never enter this queue. Keep one
+`owner_decisions` entry per ask and never present several issues' approvals as
+one list or one question.
 
 - If no request is unanswered, ask the issue that just reached its decision
   point.

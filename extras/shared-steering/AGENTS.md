@@ -14,6 +14,17 @@ tradeoffs. Only then show the form or ask the question. A bare form or question,
 or only a one-line preamble, is not enough. Keep the context concise; the full
 evidence can stay in the issue.
 
+In the manager workspace, owner-decision forms only ask for manager-owned
+actions: push/PR/merge/close/publish, plan/scope/acceptance changes, setup-issue
+permission and similar authority the manager executes. Worker-level choices -
+accepting or fixing a review finding (including a Minor or Important),
+implementation/UX or wording tradeoffs within the accepted brief, Design Grill
+choices, routine clarifications - are asked by the responsible worker directly
+in its own pane. The manager may record the worker/pane/topic and point the
+owner to the tab, but must not ask, relay, copy or fold those choices into an
+owner-decision form or queue. A fix-or-accept finding choice never belongs in a
+manager landing form. Details and templates live in the `agent-manager` skill.
+
 For under-defined planning, run the Design Grill phase before implementation:
 the worker explores and builds concrete mockups, iterates with the owner in its
 own tab until explicit satisfaction, then the reviewer validates the spec/plan

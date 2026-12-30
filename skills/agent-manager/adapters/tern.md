@@ -190,15 +190,19 @@ bare form/question or only a one-line preamble is not acceptable. Worker
 clarifications belong in the worker pane below, not here.
 
 - Build the compact form with `templates/owner-decision-ask.html` or
-  `scripts/owner-decision-preview.py`; use `owner-decision-deck.html` or the
-  helper's `"mode":"deck"` only for independent yes/no triage. Keep the pre-form
-  context concise; never paste the full text package before the form. See the
-  shared context-first rule.
+  `scripts/owner-decision-preview.py`; use the radio form for the manager-owned
+  action. Do not use a booldeck in a manager owner-decision: findings,
+  implementation/UX choices and Design Grill choices are worker questions in
+  the worker's pane (`worker-question.md`). Keep the pre-form context concise;
+  never paste the full text package before the form. See the shared
+  context-first rule.
 - Verified in Tern 1.0.7 / omp 19.9.0: radio + `+ Add note` + `Other…`,
   tables, block-level `<img>` (PNG/SVG/file/data), inline SVG, Mermaid, and
-  booldeck cards with images/Mermaid. Images inside labels or table cells
-  become `alt` text; `<details>` does not collapse. Full evidence stays in the
-  issue comment; use a composite SVG/Mermaid/table when a visual is needed.
+  booldeck cards with images/Mermaid. The booldeck applies to the worker
+  question path, not a manager owner-decision. Images inside labels or table
+  cells become `alt` text; `<details>` does not collapse. Full evidence stays
+  in the issue comment; use a composite SVG/Mermaid/table when a visual is
+  needed.
 - The form renders in the pane's `tv-dock`. `tern capture <block> --surfaces`
   may show text but is not proof of images or controls. For a live test form:
   `tern focus <block>`, then `tern ctl tree`/`tern ctl dump`; close the test
@@ -234,9 +238,12 @@ the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
   manager gets no notification when the form opens. Do not use `--wait` for a
   worker that may ask; it blocks the manager.
 - **Manager's role**: a waiting worker is recorded as a worker question, not an
-  owner-decision request. The manager may point the owner to the tab in one
-  line and keep other loops moving; it must not paste the question/options or
-  answer it. Plan/scope/acceptance and push/PR/merge/close stay manager-owned.
+  owner-decision request. This includes accepting/fixing a review finding
+  within the accepted brief (including Minor or Important), implementation/UX/
+  wording tradeoffs and Design Grill choices; they are asked here, never in a
+  manager owner-decision form. The manager may point the owner to the tab in
+  one line and keep other loops moving; it must not paste the question/options
+  or answer it. Plan/scope/acceptance and push/PR/merge/close stay manager-owned.
 - **Fallback**: if ask is unavailable (subagent, other harness, or form render
   failure), the worker writes a clear question in its pane and ends the turn;
   the owner focuses the worker and types the answer there; the worker continues
@@ -244,7 +251,7 @@ the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
   pane cannot be reached.
 - The worker question template is `templates/worker-question.md`; start from
   `worker-question-ask.html` for a radio question, or reuse
-  `owner-decision-deck.html` for independent yes/no triage. Keep it short:
+  `worker-question-deck.html` for independent yes/no triage. Keep it short:
   context first, options with consequences, notes; visuals only when verified.
 - Verify a live worker form: dispatch the worker with `--notify-parent` (not
   `--wait`), `tern focus <pane>`, `tern ctl tree`/`dump`; the form is in the

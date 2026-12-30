@@ -19,9 +19,12 @@ Findings (highest severity first; label each):
 2. ...
 
 Severity: blocker = must fix before landing; major = should fix before landing;
-minor = acceptable if the owner accepts it; nit = optional.
+minor = non-blocking once the responsible worker records the owner's
+resolution (fix or accept) in its pane; nit = optional. The owner's accept/fix
+decision is a worker question, never a manager landing-form option.
 
-Questions for the coder/manager:
+Questions for the responsible worker (owner answers in its pane) or manager
+(plan/scope/acceptance only):
 - ...
 
 Risks / not verified:
@@ -35,6 +38,8 @@ Score below the policy gate means changes requested: the manager sends the
 findings to the same coder worker, then requests a re-review from the same
 reviewer worker with the new commit.
 
-This packet feeds `templates/owner-decision.md`: keep severity, `file:line`
-and risks exact so the manager can put them in front of the owner without
-rewriting or dropping findings.
+This packet feeds the responsible worker's owner question for a finding's
+accept/fix, implementation/UX or wording choice, and the manager's landing form
+only after that is resolved. Keep severity, `file:line` and risks exact; the
+manager's form carries the resolved state as evidence and never offers a
+fix-or-accept option for a finding.

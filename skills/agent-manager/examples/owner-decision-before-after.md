@@ -45,8 +45,9 @@ Chat:
 
 ```text
 #123 adiciona a política de fonte e o guia de operação; head 4f2a1c, checks
-passam, review 9/8, resta apenas um finding menor em src/x.ts:42, e o rollout
-depende do plano pago. Preciso decidir agora se autorizo o landing.
+passam, review 9/8, o finding menor de src/x.ts:42 foi aceito pelo owner na aba
+do worker, e o rollout depende do plano pago. Preciso decidir agora se autorizo
+o landing.
 Opções: A land now (recomendada) · B push + PR only · C hold · D request changes.
 
 Decisão #123 — autorizar o landing? Formulário abaixo.
@@ -107,9 +108,9 @@ findings back to the coder. The form below it is
     <tr><td><strong>Review</strong></td><td>R1 7/8 changes · R2 9/8 approve</td></tr>
   </table>
 
-  <p><strong>Findings restantes:</strong></p>
+  <p><strong>Findings restantes (evidência; resolvido na aba do worker):</strong></p>
   <ul><li><strong>[minor]</strong> <code>src/x.ts:42</code> — mensagem de erro
-  pode ser mais clara</li></ul>
+  pode ser mais clara — aceito pelo owner na aba do worker</li></ul>
   <p><strong>Riscos/limitações:</strong> rollout depende do plano pago</p>
   <p><strong>Decisões já tomadas:</strong> mantido o gate de review existente</p>
   <p>Evidência completa: issue comment #123</p>
@@ -127,27 +128,14 @@ commits, file list, full findings, follow-ups, handoff history) is in the issue
 comment; the form's last line points there. A screenshot may be added as a
 block-level `<img>` per option, but it is optional.
 
-### When a booldeck is the right shape
+### Booldeck is a worker question, not this manager form
 
-A booldeck is for independent yes/no triage, not for A-vs-B. For example,
-triage two findings before a landing decision:
-
-```html
-<form>
-  <h1>Findings de #123</h1>
-  <p>Use ✎ (ou ↑) em cada card para registrar uma nota.</p>
-  <booldeck yes="Corrigir" no="Aceitar">
-    <card name="f1">
-      <p>Corrigir o finding menor?</p>
-      <p>minor · src/x.ts:42 · Se corrigir: uma rodada extra de review</p>
-    </card>
-    <card name="f2">
-      <p>Aceitar o risco de rollout?</p>
-      <p>plano pago · Se aceitar: segue o landing</p>
-    </card>
-  </booldeck>
-</form>
-```
+Findings triage (accept/fix a Minor or Important, implementation/UX choices)
+is not a manager owner-decision: the responsible worker asks it in its own
+pane with `templates/worker-question-deck.html`. The manager's landing form
+above uses the radio form, shows resolved findings as evidence, and never
+offers a fix-or-accept finding option. See
+`examples/worker-question-before-after.md` for the worker deck.
 
 ## Content mapping
 
@@ -156,7 +144,7 @@ triage two findings before a landing decision:
 | Title and exact action | `<h1>` and the bold exact-action line |
 | Summary of what changed | "O que mudou" list |
 | Branch, HEAD, commits, diff, checks, review | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |
-| Remaining findings and severity/file:line | "Findings restantes" list |
+| Resolved findings and severity/file:line (evidence only) | "Findings restantes" list; no fix/accept option |
 | Risks/limitations | "Riscos/limitações" line |
 | Decisions already taken | "Decisões já tomadas" line |
 | Approve/hold/changes consequences | option effects + two consequence lines |

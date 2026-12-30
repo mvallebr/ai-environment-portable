@@ -84,7 +84,7 @@
     {
       "severity": "minor",
       "location": "src/x.ts:42",
-      "note": "mensagem de erro pode ser mais clara"
+      "note": "mensagem de erro pode ser mais clara — aceito pelo owner na aba do worker"
     }
   ],
   "risks": [

@@ -49,7 +49,8 @@ keep this design round separate and do not ask for a code review yet.
    tests; no invented commands, flags, endpoints or secrets.
 8. **Review readiness.** State whether a coder can implement the reviewed
    spec without new owner decisions. If not, name the missing owner decision
-   and send it back through the coder/manager; do not approve on assumptions.
+   and send it back through the responsible worker (coder in its tab; manager
+   only for plan/scope/acceptance); do not approve on assumptions.
 
 ## Gate
 
@@ -58,8 +59,10 @@ Use the `quality_gate` (and the loop limits) from
 code reviews. Do not approve with an unresolved **blocker** or **major**
 finding. A design review score below the gate returns the findings to the same
 coder worker for a spec/mockup revision round; then the same reviewer re-reviews.
-Routine implementation details stay under the coder/manager; product/scope/
-acceptance changes go to the owner through the manager.
+Routine implementation details stay under the coder; product/UX choices within
+the accepted design are asked by the coder in its own tab; plan/scope/
+acceptance changes go through the manager. A finding that needs an owner
+accept/fix choice is a worker question, not a manager landing-form option.
 
 ## Output packet
 
@@ -91,7 +94,8 @@ Findings (highest severity first; label each):
 1. [blocker|major|minor|nit] <spec line and/or repo/file:line> — <problem> — <why it matters> — <suggested fix/status>
 2. ...
 
-Questions for the coder/manager:
+Questions for the coder (owner answers in its tab) or manager (plan/scope/
+acceptance only):
 - ...
 
 Risks / not verified:

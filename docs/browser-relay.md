@@ -88,20 +88,28 @@ were stale, and the harness reported no relay endpoint. Running the connect
 shim republished `783704-42453`; after that `browser.targets({app:"relay"})`
 listed 9 tabs and a new `example.com` relay tab opened and closed successfully.
 
-### Chrome bookmarks
+### Tab groups, not bookmarks
 
 The omp extension cannot create Chrome bookmarks: its manifest has no
 `bookmarks` permission and `background.js` makes no `chrome.bookmarks` calls.
-The relay only opens, adopts, groups and closes tabs; it does not add bookmark
-bar links. The repo/config has no bookmark-writing path. If the bar shows omp
-entries, treat them as Chrome/UI/account bookmarks, not a relay side effect.
-Do not edit `Bookmarks` while Chrome runs. `EncryptedBookmarks2` may hold
-account-synced bookmarks and is not a safe edit target; remove entries through
-Chrome's bookmark manager (`chrome://bookmarks` or Ctrl+Shift+O), selecting
-only the confirmed omp bookmarks. This investigation backed up the active
-profile's `Bookmarks`, `Bookmarks.bak`, `EncryptedBookmarks2` and
-`EncryptedBookmarks2.bak` before any suggestion of manual cleanup, and made no
-bookmark change.
+It **does** group relay tabs: `groupRelayTabs` calls `chrome.tabs.group` and
+`chrome.tabGroups.update`; the group title comes from the relay request and is
+often `omp`. An `omp` tab group is therefore expected relay behavior, not a
+bookmark bar bug. Do not use the bookmark manager for it.
+
+To remove the group in Chrome:
+
+- **Keep the tabs:** right-click the group's colored header/label and choose
+  **Ungroup** (or remove each tab with **Remove from group**). The tabs stay open.
+- **Close the tabs:** right-click the group header and choose **Close group**.
+  This closes every tab in that group, so use it only when the omp tabs are
+  disposable/test tabs; do not close personal tabs.
+- Removing a single tab from the group: right-click the tab and choose
+  **Remove from group**.
+
+No Chrome restart is needed. The group itself is a temporary tab grouping;
+it is not stored in the bookmark profile. The bookmark backup remains available
+at the documented location, but this investigation made no bookmark change.
 
 ## Fallback: direct CDP attach (no extension)
 

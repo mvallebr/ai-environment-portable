@@ -30,6 +30,12 @@ Do not review code yet — the coder has not delivered the first change. Reply
 with the checklist and any review question that belongs in the packet; if a
 question changes scope/plan/acceptance, report it to the manager, otherwise ask
 the owner directly in this tab. Then wait for the review request.
+
+If this issue is a Design Grill, the first coder deliverable is a spec/plan,
+not a code diff. Prepare to review it with `templates/design-review.md` when
+the manager sends the artifact paths; stay read-only and do not implement. The
+design gate and the later code review are separate.
+
 On every review round return the structured packet: score 1-10, findings
 labeled by severity with file:line, questions, risks, and verdict
 (approve / changes requested). The manager relays findings to the coder

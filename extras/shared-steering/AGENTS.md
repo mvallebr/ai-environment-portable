@@ -14,6 +14,13 @@ tradeoffs. Only then show the form or ask the question. A bare form or question,
 or only a one-line preamble, is not enough. Keep the context concise; the full
 evidence can stay in the issue.
 
+For under-defined planning, run the Design Grill phase before implementation:
+the worker explores and builds concrete mockups, iterates with the owner in its
+own tab until explicit satisfaction, then the reviewer validates the spec/plan
+and the manager posts the approved spec. Implementation starts only after the
+owner approves the reviewed spec. A spike is a time-boxed investigation, not
+this phase. Details and templates live in the `agent-manager` skill.
+
 ## Task management
 
 When the user asks you to act as a manager/steward of tasks (delegating work from GitHub issues or a board to workers, running coder/reviewer loops, handling spikes), or whenever you are in a manager workspace and the user asks about an issue, plan, divergence fix or review-loop, use the portable `agent-manager` skill and its adapter for the current terminal (`adapters/tern.md` for Tern/`tern-delegate`, `adapters/herdr.md` for herdr/`hc`). In the manager workspace the manager delegates; it never implements or runs `review-loop` natively. Keep `skills/review-loop/reviewer-policy.yaml` as the sole source for reviewer selection. Owner decisions follow that skill's rule: one issue per question, asked when the issue reaches its decision point, with the evidence needed for an informed decision (summary by area, branch/HEAD/commits/diff, checks, review rounds/scores, findings by severity with file:line, risks, decisions taken, exact action and consequences). When the harness supports a structured form, put the decision in the form—one short chat line, option previews/comparison/notes, full evidence in the issue—and use the compact text fallback when it does not; never assume unsupported visuals render. Never bundle several issues' approvals into one list or question. The owner decides; the manager and workers execute the approved push, PR, merge, close or cleanup. Workers ask routine clarifications and decisions directly in their own worker pane; the owner answers there, and the manager must not relay them. Completion notifications still go to the manager. Plan/scope/acceptance changes and push/PR/merge/close remain manager-owned owner decisions.

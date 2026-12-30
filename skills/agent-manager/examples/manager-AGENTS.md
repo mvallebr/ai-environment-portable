@@ -59,6 +59,11 @@ Hard rules in this workspace:
   its own tab), then retry. The owner decides; the manager executes and
   records. Exact steps are in the `agent-manager` skill and its Tern adapter.
   Do not combine workers or issues into one question.
+- **Under-defined planning:** use the Design Grill phase from the
+  `agent-manager` skill before implementation: the coder explores and builds
+  mockups, the owner iterates in its own tab, the reviewer validates the
+  spec/plan, then the manager posts the reviewed spec and asks the owner before
+  implementation. A spike is a separate time-boxed investigation.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using

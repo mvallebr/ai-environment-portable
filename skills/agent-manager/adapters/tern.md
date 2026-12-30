@@ -251,6 +251,19 @@ the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
   worker's `tv-dock`. `tern capture --surfaces` is not the form. Full worker
   evidence and reproduction: `ai-environment-portable/docs/tern-worker-questions.md`.
 
+### Design Grill artifacts
+
+For a Design Grill, the coder owns
+`~/.local/state/agent-manager/research/<issue>/` (`design-spec.md` plus
+`mockups/`); use `templates/design-grill-brief.md`. It must make no tracked
+edits/commits. Mockups are static HTML/CSS or SVG; Playwright screenshots cover
+light/dark at 320/390/1440 with an overflow check. Ask forms in its tab embed
+local block-level `<img>` PNG/SVG (verified limits: not inside labels/table
+cells), and the owner answers there. The design reviewer uses
+`templates/design-review.md`; the manager posts the reviewed spec and starts
+implementation only after the owner's decision. The full mockup recipe and
+protocol are in the design-grill brief.
+
 ## Parallel orchestration in Tern
 
 `--notify-parent` is the normal mode when several issues are live. It returns

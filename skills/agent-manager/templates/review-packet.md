@@ -1,5 +1,9 @@
 # Review packet — reviewer output
 
+For a Design Grill spec/plan round, use `templates/design-review.md`; the
+score/finding/verdict shape here still applies, with the design-specific
+validation fields.
+
 Ask the reviewer to return exactly this shape (keep it short):
 
 ```text

@@ -40,9 +40,21 @@ one JSON object per update. This is a cache: rebuild it from the issue and
     "gate": 8,
     "policy_reviewer": "luna-reviewer"
   },
+  "design_grill": {
+    "phase": "none | exploring | owner-iteration | design-review | owner-approval | approved | implementing",
+    "spec": "<path or null>",
+    "mockups": "<path or null>",
+    "rounds": 0,
+    "owner_satisfied_at": "<iso or null>",
+    "design_review": {
+      "round": 0,
+      "score": null,
+      "gate": null
+    }
+  },
   "owner_decisions": [
     {
-      "kind": "landing | push | pr | merge | close | cleanup | scope | publish",
+      "kind": "landing | push | pr | merge | close | cleanup | scope | publish | implementation",
       "commit": "<sha>",
       "action": "<exact action requested for this issue>",
       "state": "queued | asked | approved | held | changes-requested",
@@ -82,6 +94,16 @@ add it to the owner-decision queue, and do not answer it for the owner. The
 owner answers in the worker pane; the manager receives the completion after the
 turn. A manager-owned plan/scope/acceptance or push/PR/merge/close decision
 still uses the owner-decision queue below.
+
+## Design Grill phase
+
+When the issue runs a Design Grill, record the phase, spec and mockups paths,
+owner satisfaction, design review rounds/score/gate, and the implementation
+owner decision in this state. The coder has no production-code commits. The
+manager posts the approved spec to the issue, then asks the owner to authorize
+implementation; `status` is `waiting-owner` while that decision is pending.
+Design rounds use `templates/design-review.md`; code rounds later use
+`templates/review-packet.md`.
 
 ## Owner decision queue
 

@@ -148,6 +148,7 @@ repository; never create one workspace per repository.
 | User names an existing issue (`#N`, URL) | Use it; do not create another |
 | New code work requested without an issue | **Ask** "open an issue for this?" before creating one with the issue template |
 | User already said to open an issue / do the task | Create the issue and start the task |
+| Planning/design work that is under-defined (issue says design spec first, the owner asks to grill/plan, product/UX/architecture decisions are unresolved, or mockups/owner iteration are needed) | Run the **Design Grill** phase before implementation (`templates/design-grill-brief.md`); no production code. Same coder/reviewer; design review (`templates/design-review.md`); manager posts the approved spec; ask the owner before implementation. |
 | Small operational request (question, log check, one-line tweak) about ordinary project work | Do it yourself; no issue, no workers |
 | Any OS, harness or setup-repository request (including small tweaks and read-only triage) | Delegate to `os-cfg`; ask before opening an issue if none exists |
 | Follow-up bug/refactor discovered while working | Do not create silently; list it in the close report and ask |
@@ -174,8 +175,86 @@ the task. Record the issue number in the ledger at once.
      `templates/reviewer-standby.md` (reads the issue and acceptance criteria,
      prepares a checklist; does not review code yet).
    Worker names: `<project>-<issue>-coder` and `<project>-<issue>-reviewer`.
+   For a Design Grill issue, use `templates/design-grill-brief.md` for the
+   coder and point the reviewer standby at `templates/design-review.md`; do not
+   seed implementation. The design phase ends with a reviewed spec and the
+   owner's implementation decision before code.
 5. Update the ledger (`~/.local/state/agent-manager/ledger.jsonl`, outside any
    repository) and tell the user the task is active with the two workers.
+
+## Design Grill (under-defined planning)
+
+Use the Design Grill when a task needs definition before implementation: the
+issue says design spec first, the owner asks to grill/plan it, the manager sees
+unresolved product/UX/architecture decisions, or the work needs mockups and
+interactive owner choices. Do not use it for a clearly specified bug or
+implementation task; ordinary tasks keep the task-brief/code loop. If the
+uncertainty is mainly technical feasibility, run a **spike** first (see
+**Spikes**); if definition is still needed, run the Design Grill after it.
+
+- **Issue/label**: keep the issue as the source of truth. Record the phase in
+  the issue/state; use the `design-grill` label when the repository has it,
+  never invent a label. The phase produces no production code and no tracked
+  edits/commits.
+- **Workers**: the same persistent `<project>-<issue>-coder` and
+  `<project>-<issue>-reviewer` pair. The coder is the designer in its own
+  writable OMP tab; give it `templates/design-grill-brief.md`. The reviewer
+  stays `--readonly`; prepare it with `templates/reviewer-standby.md` and point
+  it at `templates/design-review.md`. One coder/reviewer pair per issue; no
+  parallel design worker.
+- **Owner iteration**: the coder explores first and proposes concrete mockups
+  and recommendations, then asks one decision at a time through `ask` in its
+  own Tern tab (owner language; context first; block-level local images).
+  The manager does not relay, copy or answer routine worker questions. Record
+  the worker/pane/topic; keep other loops moving. The coder must obtain the
+  owner's **explicit satisfaction** before writing the final spec; "looks good"
+  on one option is not final satisfaction.
+- **Artifacts**: the coder writes only
+  `~/.local/state/agent-manager/research/<issue>/design-spec.md` and
+  `.../mockups/` (static HTML/CSS or SVG + Playwright screenshots: light/dark,
+  320/390/1440, overflow check). The exact recipe is in the design-grill brief.
+  No tracked files, commits, PRs or issues. Read-only code exploration is fine.
+- **Manager flow**:
+  1. The coder's design completion reports the explicit owner satisfaction,
+     spec path, mockups path, closed decisions, no open owner decisions and no
+     tracked changes/commits.
+  2. Mark the coder turn processed; dispatch the **same reviewer** for the
+     **design round** with `templates/design-review.md`, the issue/ACs, spec
+     and mockups paths. This is a read-only review of the spec/plan, not a
+     code review; no code diff exists yet.
+  3. The reviewer returns the structured design packet: score/gate, findings
+     with spec/repo `file:line`, AC coverage, code-claim validation, breakage
+     risk, completeness/scope and verdict.
+  4. Findings go back to the **same coder** to revise the spec/mockups (still
+     no code), then the same reviewer re-reviews. Repeat until the design gate
+     in `templates/design-review.md` is met: the `quality_gate` from
+     `reviewer-policy.yaml`, no unresolved blocker/major, and the policy loop
+     limits.
+  5. After the gate, the manager posts the **approved spec** to the issue
+     (structured comment, exact decisions/AC/plan; no secrets/private
+     artifacts), updates the sessions comment and ledger/issue-state, and sets
+     the next state to **awaiting owner implementation approval**. Do not post
+     an unreviewed spec.
+  6. Ask the owner, with the context-first owner-decision form, to authorize
+     implementation from the reviewed spec. Exact action: approve, hold, or
+     request changes; record `implementation` in the issue-state owner
+     decisions. Approval starts implementation with the **same coder** using
+     the approved spec/plan; hold leaves the issue waiting; changes return to
+     the design revision/review before implementation. No code starts before
+     this owner decision.
+  7. Implementation then uses the normal code loop: coder edits/commits on the
+     task branch, reviewer uses `templates/review-packet.md`, and the landing
+     decision remains separate after the code gate. Do not open another
+     worker/handoff for the design-to-code transition.
+- **Review discipline**: the design reviewer validates code claims against the
+  repository and cannot approve an open owner decision, missing AC, unverified
+  code claim, or unresolved blocker/major. Product/scope changes found in
+  review go back to the owner through the coder's tab/manager, not silently
+  into the spec. The reviewer remains read-only throughout.
+- **Done**: the Design Grill phase is done only when the owner has explicitly
+  accepted the design, the spec/plan is implementation-ready, the design
+  gate is met, the approved spec is posted to the issue, the sessions/ledger
+  are updated, and the owner implementation decision is recorded.
 
 ## Review loop and harness selection
 
@@ -375,6 +454,12 @@ order. In the same turn that a completion arrives:
 - mark that issue's turn id processed;
 - coder done, checks pass: dispatch that issue's reviewer now — do not wait
   for any other worker or review;
+- coder Design Grill completion (spec/mockups, no code): dispatch the same
+  reviewer's design round with `templates/design-review.md` now; do not ask
+  for landing or start implementation;
+- design reviewer at/above the design gate: post the approved spec to the
+  issue, update sessions/ledger/state, and ask the owner to authorize
+  implementation; do not start code before approval;
 - coder done with local commits that are not pushed/merged: record them in
   that issue's state and report its status; do not push or ask for the landing
   decision before the review gate — the review proceeds on the local commit.
@@ -466,8 +551,12 @@ and never leave finished or unpushed work unreported.
 ## Spikes
 
 A spike is a **time-boxed investigation** whose deliverable is a decision, not
-production code. Suggest a spike when the issue has large uncertainty
-(feasibility, architecture, estimates) and ask before converting it.
+production code. A spike is not a Design Grill: use a spike for technical
+feasibility/unknowns and a decision report; use the Design Grill above for
+interactive owner-facing definition, mockups and a reviewed spec/plan. If a
+task needs both, run the spike first for feasibility, then the Design Grill.
+Suggest a spike when the issue has large uncertainty (feasibility, architecture,
+estimates) and ask before converting it.
 
 - Issue label `spike`; body states questions to answer, timebox, success
   criteria and non-goals (no production code; throwaway prototypes allowed in
@@ -525,7 +614,8 @@ harness transcripts.
   credentials. Only references and short structured reports belong there.
 
 More lifecycle detail and templates live beside this file:
-`templates/task-brief.md`, `reviewer-standby.md`, `review-packet.md`,
+`templates/task-brief.md`, `design-grill-brief.md`, `design-review.md`,
+`reviewer-standby.md`, `review-packet.md`,
 `owner-decision.md`, `owner-decision-ask.html`, `owner-decision-deck.html`,
 `worker-question.md`, `worker-question-ask.html`, `issue-state.md`,
 `handoff-summary.md`, `spike-brief.md`, `decision-report.md`, `close-report.md`,

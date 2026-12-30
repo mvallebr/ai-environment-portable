@@ -1,0 +1,583 @@
+diff -r a/bin/tern-delegate b/bin/tern-delegate
+--- a/bin/tern-delegate	2026-12-30 00:56:38.514102072 +0000
++++ b/bin/tern-delegate	2026-12-30 01:03:10.882284782 +0000
+@@ -141,6 +141,21 @@
+ SHORT_REQUEST_TIMEOUT = 30
+ CLI_MARGIN = 5
+ PROTOCOL = 2
++TRANSIENT_RETRY_SECONDS = 15.0
++TRANSIENT_RETRY_INTERVAL = 0.2
++IDEMPOTENT_OPS = frozenset({"ping", "ls", "wait", "read", "show", "hide"})
++TRANSIENT_RESPONSE_ERRORS = frozenset({"tern-delegate is unloading", "Tern plugin bridge closed"})
++RESTORE_RESPONSE_ERRORS = (
++    "unknown worker: ",
++    "worker changed while authorizing request",
++    "worker changed while reading output",
++    "worker pane, parent, or launch identity changed",
++    "worker pane, parent, or launch identity unavailable",
++    "the selected warm worker changed",
++    "worker's host or pane is unavailable",
++    "turn is no longer available",
++    "there is no tracked turn for this worker",
++)
+ 
+ 
+ class ClientError(ValueError):
+@@ -149,6 +164,12 @@
+         self.response = response
+ 
+ 
++class TransientBridgeError(ClientError):
++    def __init__(self, message: str, response: dict | None = None, *, delivered: bool = False):
++        super().__init__(message, response)
++        self.delivered = delivered
++
++
+ @dataclass(frozen=True)
+ class Endpoint:
+     path: Path
+@@ -157,17 +178,38 @@
+     def call(self, payload: dict, *, bridge_timeout: int = SHORT_REQUEST_TIMEOUT) -> dict:
+         deadline = time.monotonic() + bridge_timeout + CLI_MARGIN
+         frame = encode_message(dict(payload, bridge_timeout_sec=bridge_timeout))
+-        if socket_identity(self.path) != self.identity:
+-            raise ClientError(f"Tern bridge changed during this command: {self.path}")
++        try:
++            same = socket_identity(self.path) == self.identity
++        except FileNotFoundError:
++            raise TransientBridgeError(f"Tern bridge socket not found: {self.path}") from None
++        if not same:
++            raise TransientBridgeError(f"Tern bridge changed during this command: {self.path}")
+         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+             conn.settimeout(min(FRAME_TIMEOUT_SECONDS, remaining(deadline)))
+-            conn.connect(str(self.path))
++            try:
++                conn.connect(str(self.path))
++            except OSError as error:
++                raise TransientBridgeError(f"Tern bridge unavailable: {error}") from error
+             require_local_peer(conn)
+-            if socket_identity(self.path) != self.identity:
+-                raise ClientError(f"Tern bridge changed during this command: {self.path}")
++            try:
++                same = socket_identity(self.path) == self.identity
++            except FileNotFoundError:
++                raise TransientBridgeError(f"Tern bridge socket not found: {self.path}") from None
++            if not same:
++                raise TransientBridgeError(f"Tern bridge changed during this command: {self.path}")
+             conn.settimeout(min(FRAME_TIMEOUT_SECONDS, remaining(deadline)))
+-            conn.sendall(frame)
+-            return decode_message(read_frame(conn, deadline))
++            try:
++                conn.sendall(frame)
++            except OSError as error:
++                raise TransientBridgeError(f"Tern bridge closed while sending: {error}", delivered=True) from error
++            try:
++                return decode_message(read_frame(conn, deadline))
++            except TimeoutError:
++                raise
++            except (OSError, EOFError) as error:
++                raise TransientBridgeError(
++                    f"Tern bridge closed while waiting for response: {error}", delivered=True
++                ) from error
+ 
+ 
+ def socket_identity(path: Path) -> tuple[int, int]:
+@@ -193,21 +235,95 @@
+                     key = candidate.name.removeprefix("bridge-").removesuffix(".sock")
+                     if not key or candidate != socket_path(key, runtime):
+                         continue
+-                socket_identity(candidate)
++                try:
++                    socket_identity(candidate)
++                except FileNotFoundError:
++                    continue
+                 paths.append(candidate)
+-            if len(paths) != 1:
++            if len(paths) > 1:
+                 raise ClientError(
+                     f"Found {len(paths)} Tern window sockets in {runtime}. "
+                     "Run inside the intended Tern window or specify --socket."
+                 )
++            if not paths:
++                raise TransientBridgeError(
++                    f"Found 0 Tern window sockets in {runtime}. "
++                    "Run inside the intended Tern window or specify --socket."
++                )
+             path = paths[0]
+     try:
+         identity = socket_identity(path)
+     except FileNotFoundError:
+-        raise ClientError(f"Tern bridge socket not found: {path}") from None
++        raise TransientBridgeError(f"Tern bridge socket not found: {path}") from None
+     return Endpoint(path, identity)
+ 
+ 
++def transient_response_error(response: dict) -> str | None:
++    error = response.get("error")
++    return error if isinstance(error, str) and error in TRANSIENT_RESPONSE_ERRORS else None
++
++
++def restore_response_error(response: dict) -> str | None:
++    error = response.get("error")
++    if isinstance(error, str) and any(error.startswith(prefix) for prefix in RESTORE_RESPONSE_ERRORS):
++        return error
++    return None
++
++
++def transient_call(socket_arg: str | None, payload: dict, *, bridge_timeout: int = SHORT_REQUEST_TIMEOUT,
++                   idempotent: bool | None = None,
++                   retry_seconds: float = TRANSIENT_RETRY_SECONDS) -> dict:
++    """Retry a request across a Tern plugin reload; wait only so long."""
++    if idempotent is None:
++        idempotent = payload.get("op") in IDEMPOTENT_OPS
++    retry_deadline: float | None = None
++    recovering = False
++    while True:
++        try:
++            endpoint = resolve_socket(socket_arg)
++            response = endpoint.call(payload, bridge_timeout=bridge_timeout)
++            transient = transient_response_error(response)
++            if transient is not None:
++                raise TransientBridgeError(transient, response=response, delivered=True)
++            if recovering and (restore := restore_response_error(response)) is not None:
++                raise TransientBridgeError(restore, response=response)
++            return check_response(response)
++        except TransientBridgeError as error:
++            if not idempotent and error.delivered:
++                raise ClientError(
++                    f"{error}. Tern's plugin reloaded while this request was in flight; "
++                    "check `tern-delegate ls` and `tern-delegate wait <name>` before resending.",
++                    error.response,
++                ) from None
++            if retry_deadline is None:
++                retry_deadline = time.monotonic() + retry_seconds
++            if time.monotonic() >= retry_deadline:
++                raise ClientError(
++                    f"{error} (the Tern plugin did not finish reloading within {retry_seconds:.0f}s; "
++                    "retry once the window responds)"
++                ) from None
++            recovering = True
++            time.sleep(TRANSIENT_RETRY_INTERVAL)
++
++
++class RetryingEndpoint:
++    def __init__(self, socket_arg: str | None):
++        self.socket_arg = socket_arg
++
++    def call(self, payload: dict, *, bridge_timeout: int = SHORT_REQUEST_TIMEOUT,
++             idempotent: bool | None = None) -> dict:
++        return transient_call(self.socket_arg, payload, bridge_timeout=bridge_timeout, idempotent=idempotent)
++
++
++def wait_for_restore(endpoint: RetryingEndpoint, ping: dict, *,
++                     timeout: float = TRANSIENT_RETRY_SECONDS) -> dict:
++    deadline = time.monotonic() + timeout
++    while ping.get("restoring") is True and time.monotonic() < deadline:
++        time.sleep(TRANSIENT_RETRY_INTERVAL)
++        ping = check_response(endpoint.call({"op": "ping"}))
++    return ping
++
++
+ def check_response(response: dict) -> dict:
+     if response.get("ok") is not True:
+         raise ClientError(str(response.get("error", "Tern bridge returned an unsuccessful response")), response)
+@@ -366,11 +482,36 @@
+     if existing.get("role") != role_id:
+         existing = {}
+ 
++    stored_cwd = existing.get("cwd") if isinstance(existing.get("cwd"), str) else None
++    if stored_cwd:
++        if args.cwd is None:
++            fields = {**fields, "cwd": stored_cwd}
++            if getattr(args, "scope", None) is None and existing.get("scope") == "work":
++                fields["work_confirmed"] = True
++                fields.pop("personal_only", None)
++        elif os.path.realpath(os.path.expanduser(args.cwd)) != stored_cwd:
++            raise ClientError(
++                f"Worker '{name}' runs in {stored_cwd}. Follow up without --cwd to inherit it, "
++                "or stop the worker and recreate it with the new directory."
++            )
++    existing_model = existing.get("model_override")
++    if isinstance(existing_model, str) and args.model is not None and args.model != existing_model:
++        raise ClientError(
++            f"Worker '{name}' was launched with model {existing_model}. Follow up without --model "
++            "to inherit it, or stop the worker and recreate it to change models."
++        )
++    if existing and args.readonly is not None and bool(args.readonly) != bool(existing.get("readonly", False)):
++        raise ClientError(
++            f"Worker '{name}' was launched with readonly={str(bool(existing.get('readonly', False))).lower()}. "
++            "Follow up without --readonly/--no-readonly to inherit it, or stop and recreate the worker."
++        )
++
+     preset = args.preset or inferred_preset or existing.get("preset_override")
+-    model = args.model or existing.get("model_override")
++    model = args.model or existing_model
+     effort = args.effort or existing.get("effort_override")
+     readonly = args.readonly if args.readonly is not None else existing.get("readonly", False)
+     no_subagents = args.no_subagents if args.no_subagents is not None else existing.get("no_subagents", False)
++    worker_pane = args.worker_pane if args.worker_pane is not None else existing.get("pane")
+ 
+     prompt = args.prompt
+     if prompt == "-":
+@@ -384,7 +525,7 @@
+     title = args.title or existing.get("title") or derive_semantic_title(prompt)
+     payload = {
+         "op": "send", "name": name, "role": role_id, "prompt": prompt, "title": title,
+-        "worker_pane": args.worker_pane,
++        "worker_pane": worker_pane,
+         "preset": preset, "model": model, "effort": effort, "readonly": readonly, "no_subagents": no_subagents,
+         "placement": args.placement or existing.get("placement") or cfg["defaults"]["placement"],
+         "fresh": args.fresh, "focus": args.focus, "wait": args.wait and not args.notify_parent,
+@@ -448,6 +589,13 @@
+     elif args.prompt is not None:
+         note = args.prompt
+ 
++    if existing:
++        stored_cwd = existing.get("cwd") if isinstance(existing.get("cwd"), str) else None
++        if stored_cwd and args.cwd is None:
++            fields = {**fields, "cwd": stored_cwd}
++            if getattr(args, "scope", None) is None and existing.get("scope") == "work":
++                fields["work_confirmed"] = True
++                fields.pop("personal_only", None)
+     preset = args.preset or inferred_preset or existing.get("preset_override")
+     model = args.model or existing.get("model_override")
+     effort = args.effort or existing.get("effort_override")
+@@ -503,7 +651,25 @@
+         return
+     payload = send_payload(args, cfg, endpoint)
+     timeout = args.timeout + BRIDGE_MARGIN if (args.wait and not args.notify_parent) else SHORT_REQUEST_TIMEOUT
+-    response = check_response(endpoint.call(payload, bridge_timeout=timeout))
++    try:
++        response = check_response(endpoint.call(payload, bridge_timeout=timeout))
++    except ClientError as error:
++        res = error.response if isinstance(error.response, dict) else {}
++        if (args.wait and not args.notify_parent
++                and res.get("error") == "tern-delegate is unloading"
++                and res.get("name") == payload["name"]
++                and isinstance(res.get("turn_id"), str)):
++            print("tern-delegate reloaded; waiting for the already-running turn", file=sys.stderr)
++            resume = {"op": "wait", "name": payload["name"], "turn_id": res["turn_id"],
++                      "timeout_ms": args.timeout * 1000}
++            for key in ("cwd", "work_confirmed", "personal_only", "parent_pane"):
++                if key in payload:
++                    resume[key] = payload[key]
++            if payload.get("return_on_waiting"):
++                resume["return_on_waiting"] = True
++            response = check_response(endpoint.call(resume, bridge_timeout=timeout))
++        else:
++            raise
+     if args.json:
+         print(json.dumps(response, ensure_ascii=False, indent=2))
+     elif response.get("waiting_input") is True:
+@@ -731,8 +897,10 @@
+         if args.cmd == "roles":
+             cmd_roles(args, load_config())
+             return
+-        endpoint = resolve_socket(args.socket)
++        endpoint = RetryingEndpoint(args.socket)
+         ping = check_response(endpoint.call({"op": "ping"}))
++        if args.cmd != "ping":
++            ping = wait_for_restore(endpoint, ping)
+         if args.cmd == "ping":
+             print(json.dumps(ping, ensure_ascii=False, indent=2 if args.json else None))
+             return
+@@ -747,6 +915,8 @@
+     except (ValueError, EOFError, OSError, RuntimeError) as error:
+         if args.json:
+             response = error.response if isinstance(error, ClientError) else None
++            if isinstance(response, dict):
++                response = {**response, "error": str(error)}
+             print(json.dumps(response or {"ok": False, "error": str(error)}, ensure_ascii=False, indent=2))
+         else:
+             print(f"Error: {error}", file=sys.stderr)
+diff -r a/py/guards.py b/py/guards.py
+--- a/py/guards.py	2026-12-30 00:56:38.517480825 +0000
++++ b/py/guards.py	2026-12-30 00:58:03.172445542 +0000
+@@ -45,12 +45,23 @@
+     return "work" if "work" in matches else next(iter(matches), None)
+ 
+ 
++def observed_live_model(value: object) -> str | None:
++    if value is None:
++        return None
++    if not isinstance(value, str):
++        raise PolicyError("Invalid live worker model")
++    # OMP panes report a display label (often with a private-use glyph) as
++    # agent.model; an empty or unprintable label is not a model route. Treat it
++    # as unobserved and authorize against the launched or override model routes.
++    if not 0 < len(value) <= 256 or not value.isprintable():
++        return None
++    return value
++
++
+ def authorize(guards: dict, scope: str, work_allowed: bool, routes: list[str], *,
+               preset: str | None = None, profile_scope: str | None = None,
+               live_model: str | None = None) -> str:
+-    if live_model is not None:
+-        if not isinstance(live_model, str) or not 0 < len(live_model) <= 256 or not live_model.isprintable():
+-            raise PolicyError("Invalid live worker model")
++    live_model = observed_live_model(live_model)
+     scopes = {scope}
+     if guards["enabled"]:
+         if profile_scope:
+diff -r a/tests/test_cli.py b/tests/test_cli.py
+--- a/tests/test_cli.py	2026-12-30 00:56:38.517974224 +0000
++++ b/tests/test_cli.py	2026-12-30 01:03:10.882284782 +0000
+@@ -1,10 +1,13 @@
++from contextlib import redirect_stderr, redirect_stdout
++import io
+ import json
+ import os
+ import runpy
+ import shutil
+ import subprocess
+ import sys
+-from unittest.mock import Mock
++import time
++from unittest.mock import Mock, patch
+ 
+ from support import Account, CLI, ROOT
+ 
+@@ -78,6 +81,164 @@
+         self.assertEqual(request["op"], "send")
+         self.assertEqual(request["on_busy"], "queue")
+ 
++    def test_follow_up_inherits_stored_launch_config(self):
++        cli = runpy.run_path(str(CLI))
++        endpoint = Mock()
++        endpoint.call.return_value = {"ok": True, "workers": [{
++            "name": "warm", "pane": 42, "role": "editor", "cwd": "/worktree/project",
++            "scope": "work", "model_override": "openai-codex/gpt-6-luna:max",
++            "readonly": True, "no_subagents": False, "placement": "child_tab", "title": "warm title",
++        }]}
++        args = cli["parse_args"](["send", "warm", "next round", "--wait"])
++        request = cli["send_payload"](args, self.write_config(), endpoint)
++        self.assertEqual(request["cwd"], "/worktree/project")
++        self.assertTrue(request["work_confirmed"])
++        self.assertNotIn("personal_only", request)
++        self.assertEqual(request["model"], "openai-codex/gpt-6-luna:max")
++        self.assertTrue(request["readonly"])
++        self.assertEqual(request["worker_pane"], 42)
++        self.assertEqual(request["role"], "editor")
++
++    def test_new_worker_accepts_explicit_launch_flags(self):
++        cli = runpy.run_path(str(CLI))
++        endpoint = Mock()
++        endpoint.call.return_value = {"ok": True, "workers": []}
++        args = cli["parse_args"](["send", "editor", "hello", "--name", "fresh",
++                                  "--cwd", str(self.cwd), "--model", "local/main",
++                                  "--readonly", "--no-subagents"])
++        request = cli["send_payload"](args, self.write_config(), endpoint)
++        self.assertEqual(request["name"], "fresh")
++        self.assertTrue(request["readonly"])
++        self.assertTrue(request["no_subagents"])
++        self.assertEqual(request["model"], "local/main")
++
++    def test_follow_up_rejects_conflicting_explicit_launch_flags(self):
++        cli = runpy.run_path(str(CLI))
++        endpoint = Mock()
++        endpoint.call.return_value = {"ok": True, "workers": [{
++            "name": "warm", "pane": 42, "role": "editor", "cwd": str(self.cwd),
++            "scope": "personal", "model_override": "openai-codex/gpt-6-luna:max", "readonly": True,
++        }]}
++        cfg = self.write_config()
++        other = self.home / "other"
++        other.mkdir()
++        for flags, message in (
++            (["--cwd", str(other)], "runs in"),
++            (["--model", "minimax/DeepSeek-Flash:max"], "launched with model"),
++            (["--no-readonly"], "launched with readonly=true"),
++        ):
++            with self.subTest(flags=flags):
++                args = cli["parse_args"](["send", "warm", "next round", *flags, "--wait"])
++                with self.assertRaisesRegex(cli["ClientError"], message):
++                    cli["send_payload"](args, cfg, endpoint)
++
++    def test_transient_call_retries_idempotent_requests_across_reload(self):
++        cli = runpy.run_path(str(CLI))
++        functions = cli["transient_call"].__globals__
++        error = cli["TransientBridgeError"]
++        results = [
++            error("Tern bridge socket not found: /run/x.sock"),
++            {"ok": False, "error": "tern-delegate is unloading", "name": "w", "turn_id": "t"},
++            {"ok": False, "error": "unknown worker: w"},
++            {"ok": True, "state": "idle"},
++        ]
++        calls = []
++        class FakeEndpoint:
++            def call(self, payload, *, bridge_timeout=30):
++                calls.append(payload)
++                result = results.pop(0)
++                if isinstance(result, Exception):
++                    raise result
++                return result
++        sleeps = []
++        with patch.dict(functions, {"resolve_socket": lambda arg: FakeEndpoint()}), \
++                patch.object(time, "sleep", sleeps.append):
++            result = cli["transient_call"](None, {"op": "wait", "name": "w"}, bridge_timeout=5)
++        self.assertEqual(result, {"ok": True, "state": "idle"})
++        self.assertEqual(len(calls), 4)
++        self.assertEqual(len(sleeps), 3)
++
++    def test_transient_call_does_not_resend_an_in_flight_send(self):
++        cli = runpy.run_path(str(CLI))
++        functions = cli["transient_call"].__globals__
++        calls = []
++        unload = {"ok": False, "error": "tern-delegate is unloading", "name": "w", "turn_id": "t"}
++        class FakeEndpoint:
++            def call(self, payload, *, bridge_timeout=30):
++                calls.append(payload)
++                return unload
++        with patch.dict(functions, {"resolve_socket": lambda arg: FakeEndpoint()}), \
++                patch.object(time, "sleep", lambda _seconds: None):
++            with self.assertRaisesRegex(cli["ClientError"], "in flight"):
++                cli["transient_call"](None, {"op": "send", "name": "w"}, idempotent=False)
++        self.assertEqual(len(calls), 1)
++
++    def test_transient_call_gives_up_after_bounded_retry(self):
++        cli = runpy.run_path(str(CLI))
++        functions = cli["transient_call"].__globals__
++        calls = []
++        class FakeEndpoint:
++            def call(self, payload, *, bridge_timeout=30):
++                calls.append(payload)
++                return {"ok": False, "error": "tern-delegate is unloading"}
++        with patch.dict(functions, {"resolve_socket": lambda arg: FakeEndpoint()}), \
++                patch.object(time, "sleep", lambda _seconds: None):
++            with self.assertRaisesRegex(cli["ClientError"], "did not finish reloading"):
++                cli["transient_call"](None, {"op": "wait", "name": "w"}, retry_seconds=0)
++        self.assertEqual(len(calls), 1)
++
++    def test_wait_for_restore_polls_until_workers_are_restored(self):
++        cli = runpy.run_path(str(CLI))
++        class FakeEndpoint:
++            def __init__(self):
++                self.pings = 0
++
++            def call(self, payload, *, bridge_timeout=30):
++                self.pings += 1
++                return {"ok": True, "restoring": self.pings < 2}
++
++        endpoint = FakeEndpoint()
++        with patch.object(time, "sleep", lambda _seconds: None):
++            ping = cli["wait_for_restore"](endpoint, {"ok": True, "restoring": True})
++        self.assertFalse(ping["restoring"])
++        self.assertEqual(endpoint.pings, 2)
++
++    def test_send_wait_resumes_an_already_running_turn_after_unload(self):
++        cli = runpy.run_path(str(CLI))
++        calls = []
++        cwd = str(self.cwd)
++        class FakeEndpoint:
++            def call(self, payload, *, bridge_timeout=30):
++                calls.append(payload)
++                if payload["op"] == "ls":
++                    return {"ok": True, "workers": []}
++                if payload["op"] == "send":
++                    raise cli["ClientError"]("tern-delegate is unloading. ... in flight", {
++                        "ok": False, "error": "tern-delegate is unloading", "name": "warm", "turn_id": "t1",
++                    })
++                return {"ok": True, "last_message": "resumed result", "name": "warm", "pane": 7, "turn_id": "t1"}
++        args = cli["parse_args"](["send", "warm", "review round", "--wait", "--cwd", str(self.cwd)])
++        cfg = self.write_config()
++        cfg["roles"]["reviewer"] = {"driver": "omp", "scope": "personal", "default_model": "minimax/DeepSeek-Flash:max"}
++        # by-name target requires an existing worker row; feed it through the ls call
++        class ListingEndpoint(FakeEndpoint):
++            def call(self, payload, *, bridge_timeout=30):
++                if payload["op"] == "ls":
++                    calls.append(payload)
++                    return {"ok": True, "workers": [{
++                        "name": "warm", "pane": 7, "role": "reviewer", "cwd": cwd,
++                        "scope": "personal", "readonly": True,
++                    }]}
++                return super().call(payload, bridge_timeout=bridge_timeout)
++        out = io.StringIO()
++        with redirect_stdout(out), redirect_stderr(io.StringIO()):
++            cli["cmd_send"](args, cfg, ListingEndpoint())
++        self.assertIn("resumed result", out.getvalue())
++        wait = next(call for call in calls if call["op"] == "wait")
++        self.assertEqual(wait["turn_id"], "t1")
++        self.assertEqual(wait["name"], "warm")
++        self.assertEqual(wait["cwd"], str(self.cwd))
++
+     def test_cli_command_grammar(self):
+         result = self.cli("--help")
+         self.assertEqual(result.returncode, 0, result.stderr)
+diff -r a/tests/test_drivers.py b/tests/test_drivers.py
+--- a/tests/test_drivers.py	2026-12-30 00:56:38.542143263 +0000
++++ b/tests/test_drivers.py	2026-12-30 00:58:03.184445877 +0000
+@@ -360,6 +360,18 @@
+                 self.request(role="review", model="openai-codex/shadow")
+ 
+     @skipUnless(importlib.util.find_spec("yaml"), "OMP requires PyYAML")
++    def test_openai_codex_followup_tolerates_display_label_live_model(self):
++        catalog = json.dumps({"models": [{"selector": "openai-codex/gpt-6-luna"}]})
++        self.tool("omp", f"printf '%s\\n' {shlex.quote(catalog)}")
++        self.data["guards"] = {"enabled": True, "mode": "strict",
++                               "personal_route_patterns": ["^local/", "^openai-codex/"],
++                               "personal_preset_patterns": ["^review$"]}
++        decision = self.request(role="review", model="openai-codex/gpt-6-luna:max",
++                                live_model="GPT-6 Luna\uf0e7")
++        self.assertEqual(decision["model"], "openai-codex/gpt-6-luna")
++        self.assertEqual(decision["observed_model"], "GPT-6 Luna\uf0e7")
++
++    @skipUnless(importlib.util.find_spec("yaml"), "OMP requires PyYAML")
+     def test_native_catalog_route_still_requires_guard_scope(self):
+         catalog = json.dumps({"models": [{"selector": "openai-codex/gpt-6.3-astra"}]})
+         self.tool("omp", f"printf '%s\\n' {shlex.quote(catalog)}")
+diff -r a/tests/test_policy.py b/tests/test_policy.py
+--- a/tests/test_policy.py	2026-12-30 00:56:38.517974224 +0000
++++ b/tests/test_policy.py	2026-12-30 00:58:03.181445794 +0000
+@@ -92,13 +92,27 @@
+ 
+     def test_live_routes_and_conflicts(self):
+         self.assertEqual(self.request(live_model="local/new")["observed_model"], "local/new")
+-        for model in ("team/other", "unknown", "", "x" * 257, "local/a\n", 3):
++        for model in ("team/other", "unknown"):
+             with self.subTest(model=model), self.assertRaises(PolicyError):
+                 self.request(live_model=model)
++        for model in ("", "x" * 257, "local/a\n", "GPT-6 Luna\uf0e7"):
++            with self.subTest(model=model):
++                result = self.request(live_model=model)
++                self.assertTrue(result["ok"])
++                self.assertEqual(result["observed_model"], model)
++        with self.assertRaises(PolicyError):
++            self.request(live_model=3)
+         self.guards["work_route_patterns"].append("main$")
+         with self.assertRaises(PolicyError):
+             self.request()
+ 
++    def test_unprintable_observed_model_uses_launch_route(self):
++        self.data["roles"]["editor"]["default_model"] = "local/main"
++        self.guards["personal_route_patterns"] = ["^local/main$"]
++        result = self.request(live_model="GPT-6 Luna\uf0e7")
++        self.assertEqual(result["scope"], "personal")
++        self.assertEqual(result["observed_model"], "GPT-6 Luna\uf0e7")
++
+     def test_no_generic_suffix_bypass(self):
+         self.guards["personal_route_patterns"] = ["^local/main$"]
+         self.data["roles"]["editor"]["default_model"] = "local/main:other"
+diff -r a/window.luau b/window.luau
+--- a/window.luau	2026-12-30 00:56:38.517974224 +0000
++++ b/window.luau	2026-12-30 01:05:08.295753131 +0000
+@@ -590,6 +590,11 @@
+ 				worker.notify_work_confirmed = nil
+ 				if not valid_parent_target(worker.notify_target) then worker.notify_target = nil end
+ 				if type(worker.tap_seq) ~= "number" then worker.tap_seq = nil end
++				if worker.legacy == true and type(worker.fingerprint) == "string" then
++					-- Retry a restore that failed during an earlier reload; verify_restore
++					-- marks the worker legacy again if it still does not authorize.
++					worker.legacy = nil
++				end
+ 				workers[key_for_host] = worker
+ 				restoring[worker.pane] = true
+ 				local function saved_for_worker(entries: any): any
+@@ -3006,7 +3011,7 @@
+ 	end
+ 	if op == "ping" then
+ 		local cur_host = current_host(cx)
+-		respond({ ok = true, window = cx:window_key(), focused = if cur_host == req_host then cx.session:focused() else nil, host = req_host, active_host = cur_host, protocol = 2 })
++		respond({ ok = true, window = cx:window_key(), focused = if cur_host == req_host then cx.session:focused() else nil, host = req_host, active_host = cur_host, protocol = 2, restoring = next(restoring) ~= nil })
+ 	elseif op == "ls" then
+ 		Service.list(cx, req, {
+ 			current = function() return bridge == transport end,

@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Apply the local tern-delegate patch that lets its OMP driver accept model
-# routes from OMP's own catalog (built-in providers such as openai-codex and
-# opencode-go), not only routes declared in ~/.omp/agent/models.yml.
-# Preview by default; pass --apply to modify the installed plugin.
+# Apply the local tern-delegate patches under extras/tern-delegate/patches/.
+# 0001 lets the OMP driver accept routes from OMP's own catalog (built-in
+# providers such as openai-codex and opencode-go) in addition to models.yml;
+# 0002 makes concurrent workers safe across Tern plugin reloads and live
+# follow-ups (transient reload retry, stored launch config inheritance,
+# unprintable observed model tolerated) and exposes restore state in ping.
+#
+# Tern watches the plugins folder and reloads every plugin on any change
+# (changes are batched over 300ms). This script validates patches and tests in
+# a staging copy outside the watched folder, installs every changed file in one
+# short batch (one reload), and waits for the bridge to settle. Preview by
+# default; pass --apply to modify the installed plugin.
 set -euo pipefail
 
 APPLY=0
@@ -13,11 +21,14 @@ while (($#)); do
     --help|-h)
       cat <<'EOF'
 Usage: scripts/tern-delegate-patch.sh [--apply]
-Applies extras/tern-delegate/patches/0001-omp-native-model-catalog.patch to the
-installed tern-delegate plugin (default path from `tern plugin dir`, or
-$TERN_DELEGATE_PLUGIN_DIR). Without --apply it only reports what it would do.
-The patch is idempotent: an already patched plugin is left untouched, and a
-dry-run refuses a patch that no longer applies to the installed plugin.
+Applies every extras/tern-delegate/patches/*.patch to the installed
+tern-delegate plugin (default path from `tern plugin dir`, or
+$TERN_DELEGATE_PLUGIN_DIR), in filename order. Without --apply it only reports
+what it would do. On --apply the patches are staged and tested in a temporary
+copy; changed files are then written in one batch so Tern reloads the plugin
+once, and the script waits for the bridge to respond again. Idempotent: an
+already patched plugin is left untouched, and a patch that no longer applies
+leaves the installed plugin untouched.
 EOF
       exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 64 ;;
@@ -25,8 +36,30 @@ EOF
 done
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-PATCH="$ROOT/extras/tern-delegate/patches/0001-omp-native-model-catalog.patch"
-[[ -f "$PATCH" ]] || { echo "Missing tern-delegate patch: $PATCH" >&2; exit 2; }
+PATCH_DIR="$ROOT/extras/tern-delegate/patches"
+mapfile -t PATCHES < <(find "$PATCH_DIR" -maxdepth 1 -type f -name '*.patch' 2>/dev/null | LC_ALL=C sort)
+if ((${#PATCHES[@]} == 0)); then
+  echo "No tern-delegate patches in $PATCH_DIR; nothing to patch."
+  exit 0
+fi
+
+# Applied-state markers: a later patch can shift the context of an earlier one,
+# so reverse dry-run alone is not enough. Format: <patch basename>|<file>|<literal>.
+MARKERS=(
+  "0001-omp-native-model-catalog.patch|py/drivers/omp.py|def native_model_routes("
+  "0002-concurrent-workers.patch|bin/tern-delegate|TRANSIENT_RETRY_SECONDS ="
+)
+marker_for() {
+  local name="$1" entry
+  for entry in "${MARKERS[@]}"; do
+    if [[ "${entry%%|*}" == "$name" ]]; then
+      entry="${entry#*|}"
+      printf '%s\n%s\n' "${entry%%|*}" "${entry#*|}"
+      return 0
+    fi
+  done
+  return 1
+}
 
 if [[ -n "${TERN_DELEGATE_PLUGIN_DIR:-}" ]]; then
   PLUGIN_DIR="$TERN_DELEGATE_PLUGIN_DIR"
@@ -44,26 +77,111 @@ if [[ ! -d "$PLUGIN_DIR/py/drivers" ]]; then
   exit 0
 fi
 
-omp_py="$PLUGIN_DIR/py/drivers/omp.py"
-loader_py="$PLUGIN_DIR/py/config_loader.py"
-if grep -Fq 'def native_model_routes(' "$omp_py" && grep -Fq 'def executable_all(' "$loader_py"; then
-  echo "tern-delegate OMP native model catalog patch is already applied: $PLUGIN_DIR"
+NEEDS=()
+for patch_file in "${PATCHES[@]}"; do
+  name="$(basename "$patch_file")"
+  if marker="$(marker_for "$name")"; then
+    rel="${marker%%$'\n'*}"
+    text="${marker#*$'\n'}"
+    if [[ -f "$PLUGIN_DIR/$rel" ]] && grep -Fq -- "$text" "$PLUGIN_DIR/$rel"; then
+      echo "Already applied: $name"
+      if ((${#NEEDS[@]} > 0)); then
+        echo "tern-delegate at $PLUGIN_DIR is partially patched (a later patch is applied without an earlier one); reinstall the plugin and re-run." >&2
+        exit 1
+      fi
+      continue
+    fi
+  elif patch -p1 --dry-run --reverse --silent --forward -d "$PLUGIN_DIR" < "$patch_file" >/dev/null 2>&1; then
+    echo "Already applied: $name"
+    if ((${#NEEDS[@]} > 0)); then
+      echo "tern-delegate at $PLUGIN_DIR is partially patched; reinstall the plugin and re-run." >&2
+      exit 1
+    fi
+    continue
+  fi
+  NEEDS+=("$patch_file")
+done
+
+if ((${#NEEDS[@]} == 0)); then
+  echo "All tern-delegate local patches are already applied: $PLUGIN_DIR"
   exit 0
-fi
-if grep -Fq 'def native_model_routes(' "$omp_py" || grep -Fq 'def executable_all(' "$loader_py"; then
-  echo "tern-delegate at $PLUGIN_DIR is partially patched; reinstall the plugin and re-run." >&2
-  exit 1
 fi
 
 command -v patch >/dev/null 2>&1 || { echo 'Missing dependency: patch.' >&2; exit 4; }
-if ! patch -p1 --dry-run --forward --silent -d "$PLUGIN_DIR" < "$PATCH"; then
-  echo "Patch does not apply cleanly to $PLUGIN_DIR (plugin changed?); reinstall tern-delegate and review the patch." >&2
-  exit 1
+
+had_bridge=0
+if [[ -z "${TERN_DELEGATE_PLUGIN_DIR:-}" ]] && command -v tern-delegate >/dev/null 2>&1 \
+    && timeout 3 tern-delegate ping >/dev/null 2>&1; then
+  had_bridge=1
 fi
 
+staging="$(mktemp -d "${TMPDIR:-/tmp}/tern-delegate-patch.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+cp -a "$PLUGIN_DIR/." "$staging/"
+
+CHANGED=()
+for patch_file in "${NEEDS[@]}"; do
+  if ! patch -p1 --dry-run --forward --silent -d "$staging" < "$patch_file" >/dev/null 2>&1; then
+    echo "Patch $(basename "$patch_file") does not apply cleanly to $PLUGIN_DIR (plugin changed?); reinstall tern-delegate and review the patch." >&2
+    exit 1
+  fi
+  patch -p1 --forward --silent --no-backup-if-mismatch -d "$staging" < "$patch_file"
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] && CHANGED+=("$rel")
+  done < <(sed -n 's|^+++ b/||p' "$patch_file" | sed 's/[[:space:]].*$//' | LC_ALL=C sort -u)
+done
+mapfile -t CHANGED < <(printf '%s\n' "${CHANGED[@]}" | LC_ALL=C sort -u)
+for rel in "${CHANGED[@]}"; do
+  if [[ "$rel" == /* || "$rel" == *..* ]]; then
+    echo "Invalid path in tern-delegate patch: $rel" >&2
+    exit 1
+  fi
+  if [[ ! -f "$staging/$rel" ]]; then
+    echo "Patched file missing from staging: $rel" >&2
+    exit 1
+  fi
+done
+
+join_by() {
+  local sep="$1" out="" item
+  shift
+  for item in "$@"; do out+="${out:+$sep}$item"; done
+  printf '%s' "$out"
+}
+names=()
+for patch_file in "${NEEDS[@]}"; do names+=("$(basename "$patch_file")"); done
+patched_names="$(join_by ', ' "${names[@]}")"
+
 if ((APPLY)); then
-  patch -p1 --forward --silent --no-backup-if-mismatch -d "$PLUGIN_DIR" < "$PATCH"
-  echo "Applied tern-delegate OMP native model catalog patch: $PLUGIN_DIR"
+  if command -v python3 >/dev/null 2>&1; then
+    if ! test_output="$(cd "$staging" && PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_*.py' 2>&1)"; then
+      printf '%s\n' "$test_output" >&2
+      echo "Staged tern-delegate patch tests failed; installed plugin left untouched." >&2
+      exit 1
+    fi
+  fi
+  # One short batch keeps Tern's 300ms change debounce to a single reload.
+  for rel in "${CHANGED[@]}"; do
+    mkdir -p "$PLUGIN_DIR/$(dirname -- "$rel")"
+    cp -- "$staging/$rel" "$PLUGIN_DIR/$rel"
+  done
+  printf 'Applied tern-delegate local patch(es) to %s in one batch: %s\n' "$PLUGIN_DIR" "$patched_names"
+  if ((had_bridge)); then
+    echo "Waiting for the Tern plugin reload to finish..."
+    deadline=$(( $(date +%s) + 25 ))
+    while true; do
+      ping_out="$(timeout 3 tern-delegate ping --json 2>/dev/null || true)"
+      if [[ -n "$ping_out" ]] && ! grep -Fq '"restoring": true' <<<"$ping_out"; then
+        break
+      fi
+      if (( $(date +%s) >= deadline )); then
+        echo "Tern plugin bridge did not settle within 25s; workers keep running. Check with: tern-delegate ping" >&2
+        exit 1
+      fi
+      sleep 0.2
+    done
+    echo "Tern plugin bridge is responding again."
+  fi
 else
-  echo "Would apply tern-delegate OMP native model catalog patch: $PLUGIN_DIR"
+  printf 'Would apply tern-delegate local patch(es) to %s: %s\n' "$PLUGIN_DIR" "$patched_names"
 fi

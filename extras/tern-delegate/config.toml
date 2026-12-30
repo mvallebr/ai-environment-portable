@@ -26,8 +26,9 @@ label = "Reviewer"
 scope = "personal"
 # Working default for manual dispatch. Policy reviewers (luna-reviewer, astra-reviewer,
 # muse-reviewer, ...) are selected per dispatch with --model <route> using the table in
-# skills/agent-manager/references/reviewers.md; scripts/tern-delegate-patch.sh lets the
-# OMP driver accept those OMP built-in routes.
+# skills/agent-manager/references/reviewers.md; the local patches from
+# scripts/tern-delegate-patch.sh let the OMP driver accept those OMP built-in routes and
+# keep live follow-ups / concurrent waits safe across Tern plugin reloads.
 default_model = "minimax/DeepSeek-Flash:max"
 
 [roles.codex]

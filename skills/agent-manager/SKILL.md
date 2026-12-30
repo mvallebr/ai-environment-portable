@@ -191,6 +191,33 @@ Workers that ask questions or approvals: use the adapter's answer/steer path;
 escalate to the user when the decision exceeds the brief. Never ask the user
 about routine implementation details.
 
+## Concurrent tasks and live workers
+
+- **One coder and one reviewer per issue.** Never start a second parallel
+  reviewer (or a second coder) for the same issue. To change reviewer, harness
+  or model, stop the existing worker and start its replacement with the
+  handoff (`references/reviewers.md`), not a parallel worker. Independent
+  issues/repositories may run concurrently.
+- **Dispatch a review as soon as the commit lands.** Do not hold the reviewer
+  while unrelated work finishes (for example an `os-cfg` setup/plugin change or
+  another task's coder). Send the review packet to the reviewer worker
+  immediately; the separate workers run in parallel.
+- **Follow-ups target the worker name only** (`tern-delegate send <name>
+  "<message>" --wait`). The adapter inherits the stored role, scope, cwd, model,
+  effort, readonly, subagent, preset, placement and pane; do not repeat
+  `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating a conflicting
+  value is rejected with an actionable error; stop and recreate the worker to
+  change its launch configuration.
+- **Plugin/config changes reload every Tern plugin and do not stop workers.**
+  Tern batches changes over 300ms and restores workers; `tern-delegate` retries
+  transient unloads for waits/ls/read/ping and resumes waiting after a reload,
+  and `send --wait` resumes an already-dispatched turn when the reload happens
+  mid-wait. Apply tern-delegate patches only through
+  `scripts/tern-delegate-patch.sh --apply` (staged, tested, one batched reload,
+  waits for readiness); never edit files under the Tern plugins folder by hand
+  during a review loop. Verify with `tern-delegate ls` after a reload; do not
+  stop or recreate workers just because a plugin/config change happened.
+
 ## Spikes
 
 A spike is a **time-boxed investigation** whose deliverable is a decision, not

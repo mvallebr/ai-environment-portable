@@ -24,8 +24,9 @@ default_model = "minimax/DeepSeek-Flash:max"
 # Reviewer working default. Choose the policy reviewer per dispatch by passing
 # its route from skills/agent-manager/references/reviewers.md via --model
 # (luna-reviewer -> openai-codex/gpt-6-luna, astra-reviewer ->
-# openai-codex/gpt-6.3-astra, ...); scripts/tern-delegate-patch.sh lets the
-# OMP driver accept those OMP built-in routes.
+# openai-codex/gpt-6.3-astra, ...); the local patches from
+# scripts/tern-delegate-patch.sh let the OMP driver accept those OMP built-in
+# routes and keep live follow-ups safe across Tern plugin reloads.
 [roles.reviewer]
 driver = "omp"
 label = "Reviewer"

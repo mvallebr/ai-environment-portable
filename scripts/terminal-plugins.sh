@@ -152,7 +152,8 @@ ensure_tern_delegate_config() {
 
 # Drop-in config.toml is not enough: upstream tern-delegate's OMP driver rejects
 # routes that exist only in OMP's built-in catalog (openai-codex, opencode-go,
-# ...). The local patch adds that catalog lookup; see scripts/tern-delegate-patch.sh.
+# ...) and its CLI is not reload-safe for concurrent workers. The local patches
+# add those fixes; see scripts/tern-delegate-patch.sh.
 ensure_tern_delegate_patch() {
   local script="$ROOT/scripts/tern-delegate-patch.sh"
   [[ -x "$script" ]] || return 0

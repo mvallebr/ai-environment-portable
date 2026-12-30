@@ -25,14 +25,17 @@ session serves all repositories; do not create a session per repository.
   (`terminal-plugins.sh --apply` in the repository does this).
 - Trusted OMP files `~/.omp/agent/config.yml` and `models.yml` must not be
   group/world-writable (`harden-omp-agent.sh` in the repository; bootstrap runs it).
-  Keep a working `modelRoles.default`, and still pass `--model` explicitly to
-  every `tern-delegate send` as shown below.
-- The local tern-delegate patch (`extras/tern-delegate/patches/`, applied by
-  `scripts/terminal-plugins.sh --apply` through `scripts/tern-delegate-patch.sh`)
-  lets the OMP driver accept OMP built-in model routes (`openai-codex/...`,
-  `opencode-go/...`) in `--model`, so every policy reviewer in
-  `references/reviewers.md` can run as a worker. Re-run
-  `scripts/tern-delegate-patch.sh --apply` after updating the plugin.
+  Keep a working `modelRoles.default`, and pass `--model` explicitly on a
+  worker's first dispatch as shown below; follow-ups by worker name inherit it.
+- The local tern-delegate patch set (`extras/tern-delegate/patches/`, applied
+  by `scripts/terminal-plugins.sh --apply` through
+  `scripts/tern-delegate-patch.sh`) lets the OMP driver accept OMP built-in
+  model routes (`openai-codex/...`, `opencode-go/...`) in `--model` so every
+  policy reviewer in `references/reviewers.md` can run as a worker, and makes
+  live follow-ups and concurrent waits safe across Tern plugin reloads. Re-run
+  `scripts/tern-delegate-patch.sh --apply` after updating the plugin; the
+  script stages/tests the patches outside the watched plugin folder, writes one
+  short batch (one reload), and waits for the bridge to settle.
 - Git Tasks pane (optional) lists issues/PRs of selected repositories and
   creates worktrees/agent tabs; the manager drives workers through
   `tern-delegate` so worker names and history stay predictable.
@@ -59,10 +62,32 @@ tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-rev
 #   muse-reviewer  -> --model opencode-go/muse-ember-1.1
 #   deepseek-minimax-reviewer -> --model minimax/DeepSeek-Flash:max
 
-# follow-up in the same worker session
+# follow-up in the same worker session: target the worker name only
 tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
 tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
 ```
+
+- **Follow-ups inherit the stored launch configuration.** A send whose target is
+  an existing worker name inherits its role, scope, cwd, model, effort,
+  readonly, no-subagents, preset, placement, title, and pane; do not repeat
+  `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating the same value
+  is allowed; a conflicting explicit `--cwd`, `--model`, or
+  `--readonly/--no-readonly` fails with an actionable error telling you to omit
+  the flag or stop and recreate the worker. To use a different model/harness or
+  workspace, stop the worker and start a replacement (same name after stop or
+  `<name>-2`) with `templates/handoff-summary.md`.
+- **Concurrent plugin reloads do not break in-flight waits.** Tern watches the
+  plugins folder and reloads every plugin when any file there changes (changes
+  batched over 300ms); running workers keep their panes and are restored. The
+  patched CLI retries `wait`/`ls`/`read`/`ping` across a transient unload for up
+  to ~15s, waits for worker restore before commands, and a `send --wait` that
+  was interrupted after dispatch resumes waiting for the already-running turn
+  (it does not resend the prompt). A plain send interrupted after dispatch fails
+  with an explicit "in flight" message telling you to check `tern-delegate ls`
+  and `wait` before resending. Apply plugin/config changes only through
+  `scripts/tern-delegate-patch.sh --apply` (never hand-edit plugin files during
+  a review loop) and verify with `tern-delegate ls` afterward; do not stop
+  workers because of a plugin reload.
 
 - Synchronous for a review loop: `--wait`; asynchronous: `--notify-parent`
   (result returns to the manager pane when the turned turn finishes).

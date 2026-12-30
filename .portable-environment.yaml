@@ -105,11 +105,11 @@ resources:
       - tern
       - herdr
     local_patches:
-      - id: tern-delegate-omp-native-catalog
+      - id: tern-delegate-patches
         plugin: tern-delegate
-        path: extras/tern-delegate/patches/0001-omp-native-model-catalog.patch
+        path: extras/tern-delegate/patches/
         script: scripts/tern-delegate-patch.sh
-        purpose: let the OMP driver resolve --model routes from OMP's own catalog (openai-codex, opencode-go, ...) so every reviewer-policy.yaml reviewer runs as a Tern worker
+        purpose: let the OMP driver resolve --model routes from OMP's own catalog (openai-codex, opencode-go, ...), make live follow-ups inherit stored launch settings, and keep concurrent waits/sends safe across Tern plugin reloads
     trust_note: community plugin code runs as the user with the user's credentials; review each README and source before applying
   entry_document: BOOTSTRAP.md
   plugins: []

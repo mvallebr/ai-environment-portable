@@ -42,17 +42,20 @@ the alias `thinkingLevel` when desired.
 ### Decision: Tern-delegate model catalog route (updated 2026-12-30)
 
 `tern-delegate`'s OMP driver (`drivers/omp.py`) validates `--model` against
-the routes under `providers` in `~/.omp/agent/models.yml`, and — with the local
-patch `extras/tern-delegate/patches/0001-omp-native-model-catalog.patch` — also
-against OMP's own resolved catalog (`omp models --json`, which includes OMP's
-built-in providers such as `openai-codex` and `opencode-go`). The patch is
-applied by `scripts/tern-delegate-patch.sh`; `scripts/terminal-plugins.sh`
-(and bootstrap) runs it, and it must be re-run after a tern-delegate plugin
-update. The OMP catalog lookup only runs when the requested route is not
-already declared in `models.yml`, and the existing executable trust checks and
-scope guards still apply (`Launch.routes` still contains only configured routes
-plus the role/override routes). Without the patch, `tern-delegate` rejects
-built-in routes before launch even though `omp` itself can run them.
+the routes under `providers` in `~/.omp/agent/models.yml` and — with the local
+patch set under `extras/tern-delegate/patches/` (`0001` adds OMP's own resolved
+catalog via `omp models --json`; `0002` adds reload-safe CLI retry, follow-up
+inheritance and observed-model tolerance) — also against OMP's built-in
+providers such as `openai-codex` and `opencode-go`. `scripts/tern-delegate-patch.sh`
+applies the set for `scripts/terminal-plugins.sh`/bootstrap: it stages and
+tests the patches outside the watched Tern plugin folder, installs the changed
+files in one batch (one plugin reload), and waits for the bridge to settle.
+Re-run it after a tern-delegate plugin update. The OMP catalog lookup only runs
+when the requested route is not already declared in `models.yml`, and the
+existing executable trust checks and scope guards still apply (`Launch.routes`
+still contains only configured routes plus the role/override routes). Without
+the patch, `tern-delegate` rejects built-in routes before launch even though
+`omp` itself can run them.
 
 **Decision:** do not duplicate the built-in providers in `models.yml` (their
 auth and endpoints are owned by OMP's built-in catalog; duplicating them risks
@@ -104,14 +107,36 @@ tern-delegate send reviewer "<reviewer standby brief>" \
 #   deepseek-reviewer          -> --model opencode-go/deepseek-v4.1-flash:max
 ```
 
-For follow-up rounds target the existing worker name and keep its model (do
-not pass a different `--model` to a live worker). If the model/route is dead,
-the policy falls back, or the user requests a model/harness change:
+For follow-up rounds target the existing worker name only
+(`tern-delegate send <project>-<issue>-reviewer "Re-review commit abc..." --wait`):
+the CLI inherits the stored role, scope, cwd, model, effort, readonly, preset
+and pane, so do not repeat `--role/--cwd/--model/--readonly`; a conflicting
+explicit flag is rejected with an actionable error instead of changing the
+worker. A live worker's observed model may be an OMP display label containing
+a private-use glyph; the patched plugin treats an empty/unprintable observed
+model as unobserved and authorizes against the stored/launch route, so do not
+restart a worker for that error. If the model/route is dead, the policy falls
+back, or the user requests a model/harness change:
 
 - stop the old worker (`tern-delegate stop <name>`) and start a replacement
   with the same name and explicit `--model` (the launch fingerprint includes
   the model, so `--fresh` alone cannot switch it), or use `<name>-2`;
 - seed the replacement with `templates/handoff-summary.md`.
+
+### One reviewer per issue and parallel dispatch
+
+- Keep **exactly one reviewer worker per issue** (and one coder). Never spawn a
+  second parallel reviewer for the same issue; replacing the reviewer is a
+  stop + handoff + replacement, never two reviewers working the same diff.
+- **Send the review as soon as the commit lands.** Do not wait for unrelated
+  workers (for example an `os-cfg` plugin/config patch, another task's coder,
+  or another repository's review) before dispatching the review; the distinct
+  workers run concurrently.
+- A Tern plugin/config reload does not end workers: panes survive and are
+  restored while the CLI retries transient unloads (waits resume; `send --wait`
+  resumes an already-running turn). Apply plugin changes only through
+  `scripts/tern-delegate-patch.sh --apply`, verify with `tern-delegate ls`
+  afterward, and do not stop or duplicate workers because of a reload.
 
 Prerequisites fixed by the portable setup: `omp` must be visible on the Tern
 host's PATH (link `~/.local/bin/omp -> ~/.local/share/tern/omp/bin/omp`;

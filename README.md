@@ -45,7 +45,7 @@ It is the **personal** Git source for non-sensitive shared AI resources. It is n
 - `scripts/cdp-ws-endpoint.sh`: print the browser websocket URL from `DevToolsActivePort` (Chrome ≥136 removed HTTP `/json/version` discovery, so ws is the only attach path).
 - `scripts/playwright-mcp.sh`: launch Playwright MCP attached to the running Chrome via the same ws endpoint (`PLAYWRIGHT_CDP_ATTACH=0` launches its own browser instead).
     - `playwright` (in `mcp.yaml`): fallback browser MCP next to `chrome-devtools`; both attach to the user's real Chrome profile and need no credentials.
-- `scripts/browser-relay-connect.sh`: republish the browser relay endpoint after the extension's native host re-execs (the harness otherwise reports "no relay endpoint").
+- `scripts/browser-relay-connect.sh`: republish the browser relay endpoint after the extension's native host re-execs (the harness otherwise reports "no relay endpoint"). Bootstrap installs it and the read-only doctor as `skillshare-browser-relay-connect` / `skillshare-browser-relay-doctor` on PATH; keep `browser.relay: true` and never pin `browser.relayUrl` to a local port.
 - `scripts/browser-relay-doctor.sh`: read-only one-command diagnosis of the relay path (config pin, native host, endpoint ownership, extension registration, CDP fallback).
 - `docs/browser-relay.md`: relay runbook — root causes, ≤3-step recovery, and why `browser.relayUrl` must never be pinned to a local ephemeral port.
 - `docs/tern-delegate-patches.md`: local patch inventory, apply/verify commands, known limitations and the recovery matrix for concurrent workers.

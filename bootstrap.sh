@@ -299,7 +299,9 @@ install_chrome_shim() {
   for pair in \
     "chrome-devtools-mcp.sh:skillshare-chrome-devtools-mcp" \
     "cdp-ws-endpoint.sh:skillshare-cdp-ws-endpoint" \
-    "playwright-mcp.sh:skillshare-playwright-mcp"; do
+    "playwright-mcp.sh:skillshare-playwright-mcp" \
+    "browser-relay-connect.sh:skillshare-browser-relay-connect" \
+    "browser-relay-doctor.sh:skillshare-browser-relay-doctor"; do
     src="$ROOT/scripts/${pair%%:*}"
     [[ -f "$src" ]] || continue
     dest="$HOME/.local/bin/${pair##*:}"

@@ -40,8 +40,12 @@ for file in "$ENDPOINTS_DIR"/*; do
   if [[ "$name" =~ ^([0-9]+)-([0-9]+)$ ]]; then
     dead_pid="${BASH_REMATCH[1]}"
     dead_port="${BASH_REMATCH[2]}"
-    if ! kill -0 "$dead_pid" 2>/dev/null && ! ss -ltn 2>/dev/null | grep -q "127.0.0.1:$dead_port "; then
-      rm -f "$file"
+    if ! kill -0 "$dead_pid" 2>/dev/null; then
+      # Remove a dead endpoint even when it names the live port: only the file
+      # with the live native-host pid is accepted by session discovery.
+      if [[ "$dead_port" == "$port" ]] || ! ss -ltn 2>/dev/null | grep -q "127.0.0.1:$dead_port "; then
+        rm -f "$file"
+      fi
     fi
   fi
 done

@@ -150,9 +150,23 @@ ensure_tern_delegate_config() {
   fi
 }
 
+# Drop-in config.toml is not enough: upstream tern-delegate's OMP driver rejects
+# routes that exist only in OMP's built-in catalog (openai-codex, opencode-go,
+# ...). The local patch adds that catalog lookup; see scripts/tern-delegate-patch.sh.
+ensure_tern_delegate_patch() {
+  local script="$ROOT/scripts/tern-delegate-patch.sh"
+  [[ -x "$script" ]] || return 0
+  if ((APPLY)); then
+    "$script" --apply || FAILURES=$((FAILURES + 1))
+  else
+    "$script"
+  fi
+}
+
 if command -v tern >/dev/null 2>&1; then
   ensure_tern_omp_link
   ensure_tern_delegate_config
+  ensure_tern_delegate_patch
 fi
 
 ((FAILURES == 0)) || exit 1

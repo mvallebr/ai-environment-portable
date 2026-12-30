@@ -27,6 +27,12 @@ session serves all repositories; do not create a session per repository.
   group/world-writable (`harden-omp-agent.sh` in the repository; bootstrap runs it).
   Keep a working `modelRoles.default`, and still pass `--model` explicitly to
   every `tern-delegate send` as shown below.
+- The local tern-delegate patch (`extras/tern-delegate/patches/`, applied by
+  `scripts/terminal-plugins.sh --apply` through `scripts/tern-delegate-patch.sh`)
+  lets the OMP driver accept OMP built-in model routes (`openai-codex/...`,
+  `opencode-go/...`) in `--model`, so every policy reviewer in
+  `references/reviewers.md` can run as a worker. Re-run
+  `scripts/tern-delegate-patch.sh --apply` after updating the plugin.
 - Git Tasks pane (optional) lists issues/PRs of selected repositories and
   creates worktrees/agent tabs; the manager drives workers through
   `tern-delegate` so worker names and history stay predictable.
@@ -37,15 +43,21 @@ Create/continue a worker (same `--name` on later turns keeps its session and
 history):
 
 ```sh
-# coder, harness omp — route visible in tern-delegate's models.yml catalog
+# coder, harness omp — working default route
 tern-delegate send coder "<task brief>" --name <proj>-<issue>-coder \
   --title "<proj>#<issue> · coder" --cwd "<worktree>" \
   --model minimax/DeepSeek-Flash:max --wait
 
-# reviewer, read-only, first turn is the standby checklist
+# reviewer, read-only, first turn is the standby checklist — pass the model
+# route of the reviewer selected by review-loop/reviewer-policy.yaml
+# (table in references/reviewers.md; policy default: luna-reviewer)
 tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
   --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly \
-  --model minimax/DeepSeek-Flash:max --wait
+  --model openai-codex/gpt-6-luna --wait
+# other policy reviewers use their route instead, e.g.
+#   astra-reviewer -> --model openai-codex/gpt-6.3-astra
+#   muse-reviewer  -> --model opencode-go/muse-ember-1.1
+#   deepseek-minimax-reviewer -> --model minimax/DeepSeek-Flash:max
 
 # follow-up in the same worker session
 tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
@@ -67,6 +79,10 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
   like `...-reviewer-2`) carrying the handoff brief. A live worker cannot be
   changed in place.
 - Close: `tern-delegate stop <name>` ends the worker and its tab.
+- The route defaults in `~/.config/tern-delegate/config.toml` (`coder` and
+  `reviewer` → `minimax/DeepSeek-Flash:max`) remain for manual dispatch; the
+  reviewer policy is applied per review via `--model`, never by a hard-coded
+  role default.
 
 ### Dedicated OS/setup worker: `os-cfg`
 

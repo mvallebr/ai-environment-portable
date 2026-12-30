@@ -1,0 +1,194 @@
+diff -r a/py/config_loader.py b/py/config_loader.py
+--- a/py/config_loader.py	2026-12-30 00:37:24.916360705 +0000
++++ b/py/config_loader.py	2026-12-30 00:42:02.176017414 +0000
+@@ -126,8 +126,7 @@
+     raise ConfigError("Expected a .toml or .json configuration file")
+ 
+ 
+-def executable(name: str) -> Path | None:
+-    found = shutil.which(name)
++def trusted_executable(found: str | None) -> Path | None:
+     if not found or not os.path.isabs(found):
+         return None
+     try:
+@@ -144,6 +143,20 @@
+     return None
+ 
+ 
++def executable(name: str) -> Path | None:
++    return trusted_executable(shutil.which(name))
++
++
++def executable_all(name: str) -> Path | None:
++    """First PATH match that passes trust checks; an unsafe shadowing entry is skipped."""
++    if (found := executable(name)) is not None:
++        return found
++    for entry in os.environ.get("PATH", "").split(os.pathsep):
++        if entry and (found := trusted_executable(os.path.join(entry, name))) is not None:
++            return found
++    return None
++
++
+ def discover() -> dict:
+     roles = {}
+     for driver in ("codex", "pi", "omp"):
+diff -r a/py/drivers/omp.py b/py/drivers/omp.py
+--- a/py/drivers/omp.py	2026-12-30 00:37:24.916412364 +0000
++++ b/py/drivers/omp.py	2026-12-30 00:42:02.176290519 +0000
+@@ -4,9 +4,11 @@
+ 
+ from hashlib import sha256
+ import json
++import os
+ from pathlib import Path
++import subprocess
+ 
+-from config_loader import MODEL, PolicyError, mapping, read_text, token, validate_project
++from config_loader import MODEL, PolicyError, executable_all, mapping, read_text, token, validate_project
+ from delegate_transport import private_runtime_dir
+ from drivers import (THINKING, Launch, Options, checked_model, model_catalog,
+                      write_immutable_overlay)
+@@ -14,6 +16,7 @@
+ 
+ READ_TOOLS = "read,grep,glob"
+ NO_AGENT_TOOLS = "read,edit,write,bash,grep,glob"
++NATIVE_CATALOG_TIMEOUT_SECONDS = 5
+ # OMP 19.1.1 discovers these MCP sources independently of the built-in --tools list.
+ OMP_MCP_PROVIDERS = [
+     "native", "agent-plugins", "claude", "claude-plugins", "codex", "cursor", "gemini",
+@@ -140,6 +143,42 @@
+     return data
+ 
+ 
++def native_model_routes(env: dict[str, str]) -> set[str]:
++    """Routes OMP resolves itself from built-in and profile providers."""
++    program = executable_all("omp")
++    if program is None:
++        return set()
++    try:
++        result = subprocess.run(
++            [str(program), "models", "--json"],
++            env={**os.environ, **env},
++            stdin=subprocess.DEVNULL,
++            capture_output=True,
++            timeout=NATIVE_CATALOG_TIMEOUT_SECONDS,
++            check=False,
++        )
++        if result.returncode != 0:
++            return set()
++        payload = json.loads(result.stdout)
++    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
++        return set()
++    entries = payload.get("models") if isinstance(payload, dict) else None
++    if not isinstance(entries, list):
++        return set()
++    routes = set()
++    for entry in entries:
++        if not isinstance(entry, dict):
++            continue
++        route = entry.get("selector")
++        if route is None and isinstance(entry.get("provider"), str) and isinstance(entry.get("id"), str):
++            route = f"{entry['provider']}/{entry['id']}"
++        try:
++            routes.add(token(route, "model route", MODEL))
++        except PolicyError:
++            continue
++    return routes
++
++
+ def launch(cfg: dict, role: dict, cwd: Path, options: Options, runtime: Path) -> Launch:
+     adapter = cfg["adapters"]["omp"]
+     source = Path(adapter["config_path"])
+@@ -171,10 +210,17 @@
+     preset_roles, preset_fallback = model_settings(chosen)
+     roles.update(preset_roles)
+     fallback.update(preset_fallback)
++    native_profile = Path.home() / ".omp/profiles" / profile / "agent"
++    selected = profile if profile_path.parent == native_profile else "default"
++    env = {"PI_CODING_AGENT_DIR": str(profile_path.parent), "PI_CONFIG_FILES": "",
++           "PI_CONFIG_DIR": ".omp", "OMP_PROFILE": selected, "PI_PROFILE": selected}
+     models = model_catalog(load_yaml(profile_path.with_name("models.yml")))
+     model = options.model or role.get("default_model")
+     if model:
+-        roles["default"] = checked_model(model, models, allow_effort=True)
++        known = models
++        if model.partition(":")[0] not in models:
++            known = models | native_model_routes(env)
++        roles["default"] = checked_model(model, known, allow_effort=True)
+     if "default" not in roles:
+         raise PolicyError("OMP has no resolved default model")
+     if options.effort:
+@@ -188,10 +234,6 @@
+         overlay["defaultThinkingLevel"] = level
+     if options.goal_capable:
+         overlay["goal"] = {"enabled": True}
+-    native_profile = Path.home() / ".omp/profiles" / profile / "agent"
+-    selected = profile if profile_path.parent == native_profile else "default"
+-    env = {"PI_CODING_AGENT_DIR": str(profile_path.parent), "PI_CONFIG_FILES": "",
+-           "PI_CONFIG_DIR": ".omp", "OMP_PROFILE": selected, "PI_PROFILE": selected}
+     command = ["omp", "--profile", selected]
+     if profile_path.name != "config.yml":
+         command += ["--config", str(profile_path)]
+diff -r a/tests/test_drivers.py b/tests/test_drivers.py
+--- a/tests/test_drivers.py	2026-12-30 00:37:24.917008611 +0000
++++ b/tests/test_drivers.py	2026-12-30 00:42:02.176552824 +0000
+@@ -320,7 +320,59 @@
+         with self.assertRaises(PolicyError):
+             self.request(role="review")
+ 
++    @skipUnless(importlib.util.find_spec("yaml"), "OMP requires PyYAML")
++    def test_native_catalog_accepts_builtin_provider_routes(self):
++        marker = self.home / "omp-called"
++        catalog = json.dumps({"models": [
++            {"provider": "openai-codex", "id": "gpt-6.3-astra", "kind": "chat"},
++            {"provider": "opencode-go", "id": "muse-ember-1.1", "selector": "opencode-go/muse-ember-1.1"},
++            {"provider": "openrouter", "id": "~bad", "selector": "openrouter/~bad"},
++            {"provider": "no-id"},
++        ]})
++        self.tool("omp", f"printf '%s\\n' \"$PI_CODING_AGENT_DIR\" > {shlex.quote(str(marker))}\n"
++                         f"printf '%s\\n' {shlex.quote(catalog)}")
++        decision = self.request(role="review", model="openai-codex/gpt-6.3-astra")
++        self.assertEqual(decision["model"], "openai-codex/gpt-6.3-astra")
++        args = shlex.split(decision["command"])
++        self.assertEqual(json.loads(Path(args[-1]).read_text())["modelRoles"]["default"],
++                         "openai-codex/gpt-6.3-astra")
++        self.assertEqual(marker.read_text().strip(), str(self.profile))
++        with self.assertRaisesRegex(PolicyError, "configured model route"):
++            self.request(role="review", model="openai-codex/unknown-model")
++        marker.unlink()
++        self.request(role="review", model="local/a")
++        self.assertFalse(marker.exists())
+ 
++    @skipUnless(importlib.util.find_spec("yaml"), "OMP requires PyYAML")
++    def test_native_catalog_skips_untrusted_path_shadow(self):
++        unsafe = self.home / "unsafe"
++        unsafe.mkdir()
++        shadow = unsafe / "omp"
++        shadow.write_text("#!/bin/sh\nprintf '%s\\n' '{\"models\": [{\"selector\": \"openai-codex/shadow\"}]}'\n")
++        shadow.chmod(0o755)
++        unsafe.chmod(0o775)
++        catalog = json.dumps({"models": [{"selector": "openai-codex/gpt-6.3-astra"}]})
++        self.tool("omp", f"printf '%s\\n' {shlex.quote(catalog)}")
++        with patch.dict(os.environ, {"PATH": f"{unsafe}:{self.bin}"}):
++            self.assertEqual(self.request(role="review", model="openai-codex/gpt-6.3-astra")["model"],
++                             "openai-codex/gpt-6.3-astra")
++            with self.assertRaises(PolicyError):
++                self.request(role="review", model="openai-codex/shadow")
++
++    @skipUnless(importlib.util.find_spec("yaml"), "OMP requires PyYAML")
++    def test_native_catalog_route_still_requires_guard_scope(self):
++        catalog = json.dumps({"models": [{"selector": "openai-codex/gpt-6.3-astra"}]})
++        self.tool("omp", f"printf '%s\\n' {shlex.quote(catalog)}")
++        self.data["guards"] = {"enabled": True, "mode": "strict",
++                               "personal_route_patterns": ["^local/"],
++                               "personal_preset_patterns": ["^review$"]}
++        with self.assertRaisesRegex(PolicyError, "SCOPE BLOCKED"):
++            self.request(role="review", model="openai-codex/gpt-6.3-astra")
++        self.data["guards"]["personal_route_patterns"].append("^openai-codex/")
++        self.assertEqual(self.request(role="review", model="openai-codex/gpt-6.3-astra")["model"],
++                         "openai-codex/gpt-6.3-astra")
++
++
+ class PiTests(Account):
+     def setUp(self):
+         super().setUp()

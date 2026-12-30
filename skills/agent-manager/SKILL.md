@@ -145,7 +145,10 @@ the task. Record the issue number in the ledger at once.
      `templates/task-brief.md`, with an explicit working `--model` (see
      `references/reviewers.md`; never rely on the inherited omp default).
    - **reviewer**: role/harness `omp` by default, `--readonly`, explicit
-     `--model` matching the policy-selected reviewer alias, first turn from
+     `--model` set to the policy-selected reviewer's route from
+     `references/reviewers.md` (for example policy default `luna-reviewer` →
+     `openai-codex/gpt-6-luna`; opt-in `astra-reviewer` →
+     `openai-codex/gpt-6.3-astra`), first turn from
      `templates/reviewer-standby.md` (reads the issue and acceptance criteria,
      prepares a checklist; does not review code yet).
    Worker names: `<project>-<issue>-coder` and `<project>-<issue>-reviewer`.

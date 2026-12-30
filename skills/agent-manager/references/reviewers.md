@@ -34,29 +34,44 @@ omp's agent support) and keep the role's `--readonly` for the reviewer.
 
 The table above mirrors the model lines in `extras/omp-agents/`; if they
 differ, the agent file and the policy win. A worker role in
-`~/.config/tern-delegate/config.toml` may instead pin the model; declare it
-with `--model` when dispatching.
+`~/.config/tern-delegate/config.toml` may instead pin a fallback model; for a
+review, pass the selected reviewer's route from the table with `--model` when
+dispatching. `--effort <level>` (or a `:effort` suffix on `--model`) mirrors
+the alias `thinkingLevel` when desired.
 
-### Decision: Tern-delegate model catalog route (2026-12-30)
+### Decision: Tern-delegate model catalog route (updated 2026-12-30)
 
-`tern-delegate`'s OMP driver (`drivers/omp.py`) accepts only model routes
-whose provider and model appear under `providers` in
-`~/.omp/agent/models.yml`. OMP's built-in providers `openai-codex` (policy
-default `luna-reviewer` → `openai-codex/gpt-6-luna`) and `opencode-go`
-(first fallback `muse-reviewer` → `opencode-go/muse-ember-1.1`) are absent from
-that file, so `tern-delegate` rejects them before launch even though `omp`
-itself can run them.
+`tern-delegate`'s OMP driver (`drivers/omp.py`) validates `--model` against
+the routes under `providers` in `~/.omp/agent/models.yml`, and — with the local
+patch `extras/tern-delegate/patches/0001-omp-native-model-catalog.patch` — also
+against OMP's own resolved catalog (`omp models --json`, which includes OMP's
+built-in providers such as `openai-codex` and `opencode-go`). The patch is
+applied by `scripts/tern-delegate-patch.sh`; `scripts/terminal-plugins.sh`
+(and bootstrap) runs it, and it must be re-run after a tern-delegate plugin
+update. The OMP catalog lookup only runs when the requested route is not
+already declared in `models.yml`, and the existing executable trust checks and
+scope guards still apply (`Launch.routes` still contains only configured routes
+plus the role/override routes). Without the patch, `tern-delegate` rejects
+built-in routes before launch even though `omp` itself can run them.
 
 **Decision:** do not duplicate the built-in providers in `models.yml` (their
-auth/endpoints are owned by OMP's built-in catalog; duplicating them risks
-route conflicts). For `tern-delegate` in this environment, select the first
-reviewer-policy fallback whose route is declared in `models.yml`:
-`deepseek-minimax-reviewer` → `minimax/DeepSeek-Flash:max`. The Tern
-`coder` and `reviewer` roles default to `minimax/DeepSeek-Flash:max`, and the
-Tern recipe passes it explicitly. `reviewer-policy.yaml` is unchanged: Luna
-remains the policy default wherever the harness exposes it. Revisit this
-decision if `tern-delegate` starts reading OMP's built-in catalog or
-`models.yml` declares `openai-codex`/`opencode-go`.
+auth and endpoints are owned by OMP's built-in catalog; duplicating them risks
+route conflicts). Keep the `coder` and `reviewer` role defaults at
+`minimax/DeepSeek-Flash:max` for manual dispatch, and select any reviewer named
+in `reviewer-policy.yaml` by passing its table route via `--model`:
+
+```sh
+tern-delegate send reviewer "<brief>" --name <project>-<issue>-reviewer \
+  --cwd "<worktree>" --readonly --model <policy model route> --wait
+```
+
+`reviewer-policy.yaml` remains unchanged and authoritative: Luna
+(`openai-codex/gpt-6-luna`) is the default, and opt-in/fallback reviewers use
+their own routes (for example `openai-codex/gpt-6.3-astra` for
+`astra-reviewer`, `minimax/DeepSeek-Flash:max` for
+`deepseek-minimax-reviewer`). If a worker refuses a policy route, run
+`scripts/tern-delegate-patch.sh --apply` and report the error; the route must
+not silently fall back to another reviewer.
 
 ## Worker dispatch recipe (Tern / tern-delegate)
 
@@ -76,11 +91,17 @@ tern-delegate send coder "<task brief>" \
   --name <project>-<issue>-coder --title "<project>#<issue> · coder" \
   --cwd "<worktree>" --model minimax/DeepSeek-Flash:max --wait
 
-# reviewer — first available policy fallback in the Tern-delegate catalog
-# (deepseek-minimax-reviewer): luna/muse routes are not in models.yml
+# reviewer — pass the model route of the policy-selected reviewer from the
+# table above (policy default luna-reviewer -> openai-codex/gpt-6-luna)
 tern-delegate send reviewer "<reviewer standby brief>" \
   --name <project>-<issue>-reviewer --title "<project>#<issue> · reviewer" \
-  --cwd "<worktree>" --readonly --model minimax/DeepSeek-Flash:max --wait
+  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --wait
+
+# opt-in and fallback policy reviewers use their own route, for example:
+#   astra-reviewer             -> --model openai-codex/gpt-6.3-astra
+#   muse-reviewer              -> --model opencode-go/muse-ember-1.1
+#   deepseek-minimax-reviewer  -> --model minimax/DeepSeek-Flash:max
+#   deepseek-reviewer          -> --model opencode-go/deepseek-v4.1-flash:max
 ```
 
 For follow-up rounds target the existing worker name and keep its model (do

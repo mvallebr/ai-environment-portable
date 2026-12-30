@@ -24,9 +24,10 @@ default_model = "minimax/DeepSeek-Flash:max"
 driver = "omp"
 label = "Reviewer"
 scope = "personal"
-# Tern-delegate validates only ~/.omp/agent/models.yml providers. Luna (openai-codex)
-# and Muse (opencode-go) are built-in OMP routes absent there, so use the first
-# available reviewer-policy fallback: deepseek-minimax-reviewer.
+# Working default for manual dispatch. Policy reviewers (luna-reviewer, astra-reviewer,
+# muse-reviewer, ...) are selected per dispatch with --model <route> using the table in
+# skills/agent-manager/references/reviewers.md; scripts/tern-delegate-patch.sh lets the
+# OMP driver accept those OMP built-in routes.
 default_model = "minimax/DeepSeek-Flash:max"
 
 [roles.codex]

@@ -384,9 +384,18 @@ if [[ "$PROFILE" == personal ]] && target_selected omp; then
     OMP_AGENTS="$OMP_ROOT/agents"
     if ((APPLY)); then
       run_ss extras init "$EXTRA_NAME" --source "$ROOT/extras/omp-agents" --target "$OMP_AGENTS" \
-        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include muse-reviewer.md --include deepseek-minimax-reviewer.md --include deepseek-opendesign-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
+        --include minimax-reviewer.md --include luna-reviewer.md --include deepseek-reviewer.md --include deepseek-minimax-reviewer.md --include deepseek-opendesign-reviewer.md --include muse-reviewer.md --include astra-reviewer.md --include kimi-reviewer.md --include prompt-refiner.md --no-tui -g
     else
       printf 'Would register selected OMP agents through Skillshare extras at the OMP agent directory (M4 remains opt-in).\n'
+    fi
+  fi
+  OMP_ROOT="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
+  HARDEN_OMP="$ROOT/scripts/harden-omp-agent.sh"
+  if [[ -d "$OMP_ROOT" && -x "$HARDEN_OMP" ]]; then
+    if ((APPLY)); then
+      "$HARDEN_OMP" --apply
+    else
+      "$HARDEN_OMP"
     fi
   fi
 fi

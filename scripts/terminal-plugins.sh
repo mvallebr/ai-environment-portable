@@ -99,4 +99,52 @@ while IFS=$'\t' read -r tool id source ref; do
   esac
 done < <(manifest_rows)
 
+# Tern installs its managed omp under ~/.local/share/tern/omp/bin/omp and puts
+# it on the PATH of Tern shells, but tern-delegate's host resolves the driver
+# with shutil.which from the daemon's PATH. Link it into ~/.local/bin so role
+# discovery (omp role) works from the Tern daemon without a session restart.
+ensure_tern_omp_link() {
+  local managed="$HOME/.local/share/tern/omp/bin/omp"
+  local link="$HOME/.local/bin/omp"
+  [[ -x "$managed" ]] || return 0
+  if [[ -e "$link" && ! -L "$link" ]]; then
+    printf 'Leaving %s as a regular file (not replacing an existing omp).\n' "$link"
+    return 0
+  fi
+  if [[ -L "$link" && "$(readlink -f "$link" 2>/dev/null)" == "$(readlink -f "$managed" 2>/dev/null)" ]]; then
+    return 0
+  fi
+  if ((APPLY)); then
+    mkdir -p "$HOME/.local/bin"
+    ln -sfn "$managed" "$link"
+    printf 'Linked %s -> %s for tern-delegate role discovery\n' "$link" "$managed"
+  else
+    printf 'Would link %s -> %s for tern-delegate role discovery\n' "$link" "$managed"
+  fi
+}
+
+# Provide a tracked tern-delegate role config on fresh machines. Never replace
+# an existing user config; a new file is created 0600 under a 0700 directory.
+ensure_tern_delegate_config() {
+  local src="$ROOT/extras/tern-delegate/config.toml"
+  local dir="$HOME/.config/tern-delegate"
+  local dest="$dir/config.toml"
+  [[ -f "$src" ]] || return 0
+  if [[ -f "$dest" ]]; then
+    return 0
+  fi
+  if ((APPLY)); then
+    mkdir -p -m 700 "$dir"
+    install -m 600 "$src" "$dest"
+    printf 'Installed %s (mode 600)\n' "$dest"
+  else
+    printf 'Would install %s (mode 600) from extras/tern-delegate/config.toml\n' "$dest"
+  fi
+}
+
+if command -v tern >/dev/null 2>&1; then
+  ensure_tern_omp_link
+  ensure_tern_delegate_config
+fi
+
 ((FAILURES == 0)) || exit 1

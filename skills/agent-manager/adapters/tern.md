@@ -20,7 +20,13 @@ session serves all repositories; do not create a session per repository.
   the CLI is linked by the plugin installer, usually `~/.local/bin/tern-delegate`).
 - `tern-delegate roles --json` shows the roles available (defaults `omp`,
   `codex`; add `coder`/`reviewer`/ACP roles in `~/.config/tern-delegate/config.toml`
-  — see `examples/tern-delegate.toml`).
+  — see `examples/tern-delegate.toml`). `omp` must be discoverable on the Tern
+  host PATH: link `~/.local/bin/omp` to `~/.local/share/tern/omp/bin/omp`
+  (`terminal-plugins.sh --apply` in the repository does this).
+- Trusted OMP files `~/.omp/agent/config.yml` and `models.yml` must not be
+  group/world-writable (`harden-omp-agent.sh` in the repository; bootstrap runs it).
+  Keep a working `modelRoles.default`, and still pass `--model` explicitly to
+  every `tern-delegate send` as shown below.
 - Git Tasks pane (optional) lists issues/PRs of selected repositories and
   creates worktrees/agent tabs; the manager drives workers through
   `tern-delegate` so worker names and history stay predictable.
@@ -31,13 +37,15 @@ Create/continue a worker (same `--name` on later turns keeps its session and
 history):
 
 ```sh
-# coder, default harness omp
+# coder, harness omp — always pass an explicit working model
 tern-delegate send omp "<task brief>" --name <proj>-<issue>-coder \
-  --title "<proj>#<issue> · coder" --cwd "<worktree>" --wait
+  --title "<proj>#<issue> · coder" --cwd "<worktree>" \
+  --model opencode-go/muse-ember-1.1 --wait
 
 # reviewer, read-only, first turn is the standby checklist
 tern-delegate send omp "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
-  --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly --wait
+  --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly \
+  --model openai-codex/gpt-6-luna --wait
 
 # follow-up in the same worker session
 tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
@@ -52,10 +60,12 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
 - Retry/failure: `tern-delegate read <name>` then `tern-delegate retry <name>`.
 - Inspect/control: `ls`, `read <name>`, `show <name>` (right split),
   `show <name> --tab`, `hide <name>`, `panel toggle`.
-- Replace a worker (harness/model change or `--fresh`): stop it and start a
-  new name (`...-reviewer-2`) with the handoff brief, or
-  `tern-delegate send <role> "<handoff>" --name <same> --fresh` when the worker
-  is idle. A live worker's command/harness cannot be changed in place.
+- Replace a worker (harness/model change): launch settings (including model)
+  are frozen at creation. `--fresh` only replaces an idle worker with the same
+  launch configuration; to change the model/harness, `stop` the old worker and
+  start a replacement with the same name and explicit `--model` (or a new name
+  like `...-reviewer-2`) carrying the handoff brief. A live worker cannot be
+  changed in place.
 - Close: `tern-delegate stop <name>` ends the worker and its tab.
 
 ## Worktrees and board

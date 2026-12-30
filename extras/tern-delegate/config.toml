@@ -1,0 +1,18 @@
+# Tern-delegate roles used by the agent-manager workflow.
+# Installed to ~/.config/tern-delegate/config.toml (mode 600) only when absent.
+# Creating this config replaces automatic role discovery, so keep omp and codex.
+schema_version = 1
+
+[defaults]
+placement = "child_tab"
+locale = "en"
+
+[roles.omp]
+driver = "omp"
+label = "OMP"
+scope = "personal"
+
+[roles.codex]
+driver = "codex"
+label = "Codex"
+scope = "personal"

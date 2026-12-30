@@ -1,8 +1,8 @@
 ---
 name: muse-reviewer
-description: "Code review specialist running Muse Ember 1.1 on the OpenCode Go free tier at max reasoning. The free tier is not covered by the provider's usage allowance, so this reviewer still answers when the paid models return 429; that is why it is the first rate-limit fallback."
+description: "Code review specialist running Muse Ember 1.1 through OpenCode Go at max reasoning; availability fallback after the default reviewer."
 tools: read, find, grep, glob, bash, lsp, web_search, ast_grep
-model: "opencode-go/muse-ember-1.1-free"
+model: "opencode-go/muse-ember-1.1"
 thinkingLevel: max
 output:
   properties:

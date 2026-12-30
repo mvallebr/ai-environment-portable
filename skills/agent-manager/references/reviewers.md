@@ -23,7 +23,7 @@ omp's agent support) and keep the role's `--readonly` for the reviewer.
 | Policy alias | Default harness | Model (when the alias is run in omp) |
 | --- | --- | --- |
 | `luna-reviewer` | omp | `openai-codex/gpt-6-luna` |
-| `muse-reviewer` | omp | `opencode-go/muse-ember-1.1-free` |
+| `muse-reviewer` | omp | `opencode-go/muse-ember-1.1` |
 | `deepseek-minimax-reviewer` | omp | `minimax/DeepSeek-Flash:max` |
 | `deepseek-reviewer` | omp | `opencode-go/deepseek-v4.1-flash:max` |
 | `deepseek-opendesign-reviewer` | omp | `open-design/deepseek-v4.1-flash-eco:max` |
@@ -36,6 +36,46 @@ The table above mirrors the model lines in `extras/omp-agents/`; if they
 differ, the agent file and the policy win. A worker role in
 `~/.config/tern-delegate/config.toml` may instead pin the model; declare it
 with `--model` when dispatching.
+
+## Worker dispatch recipe (Tern / tern-delegate)
+
+Always pass `--model` explicitly when dispatching a worker, including the
+first turn. `tern-delegate` freezes the resolved omp model roles in an
+immutable launch overlay; changing `~/.omp/agent/config.yml` later does not
+change an existing warm worker, so never rely on the inherited
+`modelRoles.default` for a task.
+
+Use role `omp` for both workers unless the user explicitly asked for another
+configured role/harness (e.g. `codex`):
+
+```sh
+# coder — verified working default coder route
+tern-delegate send omp "<task brief>" \
+  --name <project>-<issue>-coder --title "<project>#<issue> · coder" \
+  --cwd "<worktree>" --model opencode-go/muse-ember-1.1 --wait
+
+# reviewer — matches reviewer-policy default luna-reviewer
+tern-delegate send omp "<reviewer standby brief>" \
+  --name <project>-<issue>-reviewer --title "<project>#<issue> · reviewer" \
+  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --wait
+```
+
+For follow-up rounds target the existing worker name and keep its model (do
+not pass a different `--model` to a live worker). If the model/route is dead,
+the policy falls back, or the user requests a model/harness change:
+
+- stop the old worker (`tern-delegate stop <name>`) and start a replacement
+  with the same name and explicit `--model` (the launch fingerprint includes
+  the model, so `--fresh` alone cannot switch it), or use `<name>-2`;
+- seed the replacement with `templates/handoff-summary.md`.
+
+Prerequisites fixed by the portable setup: `omp` must be visible on the Tern
+host's PATH (link `~/.local/bin/omp -> ~/.local/share/tern/omp/bin/omp`;
+`scripts/terminal-plugins.sh --apply` does this) and OMP's trusted config
+files under `~/.omp/agent` must not be group/world-writable (the
+repository's harden-omp-agent.sh script). Keep `~/.omp/agent/config.yml`
+`modelRoles.default` on a working route; the coder recipe still passes
+`--model` explicitly.
 
 ## User-requested harness
 

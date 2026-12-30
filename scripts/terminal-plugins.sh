@@ -106,12 +106,20 @@ done < <(manifest_rows)
 ensure_tern_omp_link() {
   local managed="$HOME/.local/share/tern/omp/bin/omp"
   local link="$HOME/.local/bin/omp"
-  [[ -x "$managed" ]] || return 0
-  if [[ -e "$link" && ! -L "$link" ]]; then
-    printf 'Leaving %s as a regular file (not replacing an existing omp).\n' "$link"
+  if [[ ! -x "$managed" ]]; then
     return 0
   fi
-  if [[ -L "$link" && "$(readlink -f "$link" 2>/dev/null)" == "$(readlink -f "$managed" 2>/dev/null)" ]]; then
+  if [[ -L "$link" ]]; then
+    local resolved
+    resolved="$(readlink -f "$link" 2>/dev/null || true)"
+    if [[ "$resolved" == "$(readlink -f "$managed" 2>/dev/null || true)" ]]; then
+      return 0
+    fi
+    printf 'WARNING: %s is a symlink to %s, not Tern-managed omp; leaving it untouched.\n' "$link" "$resolved" >&2
+    return 0
+  fi
+  if [[ -e "$link" ]]; then
+    printf 'Leaving %s as a regular file (not replacing an existing omp).\n' "$link"
     return 0
   fi
   if ((APPLY)); then

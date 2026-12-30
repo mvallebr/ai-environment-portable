@@ -100,6 +100,15 @@ when a long-lived watcher is preferable.
   the same turn the issue reaches its landing decision, and the manager executes
   the approved push/PR/merge/close.
 
+### Owner decision presentation
+
+herdr has no OMP `ask`-form path. Use the compact text package in
+`templates/owner-decision.md` (tables and short evidence; no assumption that
+images, SVG, Mermaid or collapsible details render). Keep the chat short and
+the full package in the issue comment; if a visual artifact is useful, give its
+path or link in the issue instead of claiming it renders. The one-issue,
+complete-evidence and manager-executes rules are unchanged.
+
 ### Dedicated OS/setup worker: `os-cfg`
 
 All OS-configuration, harness-configuration and setup-repository work uses the

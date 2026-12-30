@@ -1,0 +1,54 @@
+<!--
+One issue only. Prefer scripts/owner-decision-preview.py to fill this shape;
+this skeleton shows the verified fallback. Keep the chat message to one line.
+The preview image is block-level: never put it inside a <label> or table cell.
+Do not use <details> on Tern: it does not collapse there; keep the full record
+in the issue comment and only the essential evidence here.
+-->
+<form>
+  <h1>{{title}}</h1>
+  <p><strong>{{exact_action}}</strong></p>
+  <p>{{one_line_context}}</p>
+
+  <p><img src="{{preview_svg}}" alt="Comparação visual das opções"></p>
+
+  <table>
+    <tr><th>Fato</th><th>{{option_a_label}}</th><th>{{option_b_label}}</th></tr>
+    <tr><td><strong>Se aprovar</strong></td><td>{{option_a_effect}}</td><td>{{option_b_effect}}</td></tr>
+    <tr><td><strong>Risco</strong></td><td>{{option_a_risk}}</td><td>{{option_b_risk}}</td></tr>
+    <tr><td><strong>Custo</strong></td><td>{{option_a_cost}}</td><td>{{option_b_cost}}</td></tr>
+  </table>
+
+  <p><strong>Escolha uma opção:</strong></p>
+  <p><label><input type="radio" name="decision" value="{{option_a_value}}" checked>
+    <strong>{{option_a_label}}</strong></label></p>
+  <p><label><input type="radio" name="decision" value="{{option_b_value}}">
+    <strong>{{option_b_label}}</strong></label></p>
+  <p>Use + Add note em cada opção para registrar observações antes de enviar.</p>
+
+  <p><strong>Se você segurar:</strong> {{hold_consequence}}</p>
+  <p><strong>Se pedir mudanças:</strong> {{changes_consequence}}</p>
+
+  <p><strong>O que mudou:</strong></p>
+  <ul><li>{{area_1}}</li><li>{{area_2}}</li></ul>
+
+  <p><strong>Evidência essencial:</strong></p>
+  <table>
+    <tr><td><strong>Branch</strong></td><td>{{branch}}</td></tr>
+    <tr><td><strong>Head</strong></td><td>{{head_sha}}</td></tr>
+    <tr><td><strong>Checks</strong></td><td>{{checks}}</td></tr>
+    <tr><td><strong>Review</strong></td><td>{{review_rounds_scores}}</td></tr>
+    <tr><td><strong>Commits/diff</strong></td><td>{{commits_diffstat_files}}</td></tr>
+  </table>
+
+  <p><strong>Findings restantes:</strong></p>
+  <ul><li><strong>[{{severity}}]</strong> <code>{{file_line}}</code> — {{finding_note}}</li></ul>
+  <p><strong>Riscos/limitações:</strong> {{risks}}</p>
+  <p><strong>Decisões já tomadas:</strong> {{decisions}}</p>
+  <p>Evidência completa: {{issue_comment_or_link}}</p>
+
+  <!-- Optional: <pre class="mermaid">...</pre> (use only when verified and useful). -->
+
+  <p><strong>A decisão é sua; o manager e os workers executam a ação aprovada.
+  Você não faz push, PR, merge, close ou cleanup.</strong></p>
+</form>

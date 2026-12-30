@@ -49,9 +49,15 @@ Hard rules in this workspace:
   stat and files, checks and results, review rounds and scores, remaining
   findings by severity with `file:line`, risks/limitations, decisions already
   taken, exact action and what approval, hold or changes cause. Never combine
-  several issues into a numbered approvals list or one question. The owner
-  decides; the manager and workers push, open the PR, merge, close and clean up
-  after approval — never phrase the ask as the owner doing those steps.
+  several issues into a numbered approvals list or one question. When the
+  harness supports a structured form, put the decision in that form:
+  one-line chat preamble, question/context, visual previews, comparison table,
+  choices with notes, consequences and essential evidence; the full package
+  stays in the issue comment. Never paste the text package before the form,
+  and never assume images, SVG, Mermaid or details render—use the adapter's
+  verified guide or the compact fallback. The owner decides; the manager and
+  workers push, open the PR, merge, close and clean up after approval — never
+  phrase the ask as the owner doing those steps.
 - Keep per-issue state: coder/reviewer names, harness/model, head/commit,
   branch/worktree/PR, push status, pending owner decision, review round and
   score, and the processed turn ids. Reconcile with the adapter's `ls`/`read`

@@ -229,6 +229,19 @@ actions into it.
   checks and results, review rounds and scores, remaining findings by severity
   with `file:line`, known risks/limitations, decisions already taken, the exact
   action requested, and what approval, hold or a change request causes.
+- **Form first, short chat.** When the harness has a structured HTML form
+  (omp's `ask` in the manager's main session), make the form the decision:
+  short question, one-line context, visual option preview, compact comparison
+  table, radio choices with `+ Add note` (or a booldeck for independent
+  yes/no triage), consequences and essential evidence. Keep the chat to one
+  line; the full package stays in the issue comment and ledger. Never paste
+  the text package before the form. Use `templates/owner-decision-ask.html`
+  or `templates/owner-decision-deck.html`; prefer
+  `scripts/owner-decision-preview.py` for the form and SVG preview. Use a
+  booldeck only for independent yes/no items, never for a one-of decision.
+  Verify the adapter's renderer limits; never assume images, SVG, Mermaid or
+  collapsible details render. Fall back to a composite SVG/mermaid, a compact
+  table or the text package.
 - **One issue, one question, one at a time.** Never group approvals for several
   issues into a numbered list, a combined question or a single "ok". If a
   request is still unanswered when another issue reaches a decision point,
@@ -439,9 +452,13 @@ harness transcripts.
 
 More lifecycle detail and templates live beside this file:
 `templates/task-brief.md`, `reviewer-standby.md`, `review-packet.md`,
-`owner-decision.md`, `issue-state.md`, `handoff-summary.md`, `spike-brief.md`,
-`decision-report.md`, `close-report.md`, `examples/manager-AGENTS.md`,
-`examples/tern-delegate.toml`.
+`owner-decision.md`, `owner-decision-ask.html`, `owner-decision-deck.html`,
+`issue-state.md`, `handoff-summary.md`, `spike-brief.md`, `decision-report.md`,
+`close-report.md`, `examples/manager-AGENTS.md`,
+`examples/owner-decision.spec.json`, `examples/owner-decision-deck.spec.json`, `examples/owner-decision-before-after.md`,
+`examples/tern-delegate.toml`. The optional form/preview helper is
+`scripts/owner-decision-preview.py`; the Tern adapter links its verified
+renderer guide.
 
 ## Safety
 

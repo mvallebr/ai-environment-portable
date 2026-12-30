@@ -1,0 +1,26 @@
+<!--
+Rapid yes/no triage only: one independent question per card. Do not use a deck
+for mutually exclusive options (A vs B vs C) or for a landing approval with a
+third "request changes" choice; use the radio form for that. A deck cannot mix
+with other controls. Each card may hold an image, text, table or Mermaid.
+The card's first text block is its question. Use the ✎ note button per card.
+-->
+<form>
+  <h1>{{title}}</h1>
+  <p><strong>{{exact_action}}</strong></p>
+  <p>{{one_line_context}}</p>
+  <p>Use ✎ (ou ↑) em cada card para registrar uma nota antes de enviar.</p>
+
+  <booldeck yes="{{yes_label}}" no="{{no_label}}">
+    <card name="{{finding_or_risk_id}}">
+      <p>{{short_yes_no_question}}</p>
+      <p>{{severity}} · {{file_line}} · Se corrigir: {{fix_effect}}</p>
+    </card>
+    <card name="{{second_finding_or_risk_id}}">
+      <p>{{second_short_question}}</p>
+      <p>{{second_detail}}</p>
+      <!-- Optional: <img src="{{preview}}" alt="{{preview_alt}}"> or
+           <pre class="mermaid">...</pre>, when the renderer supports it. -->
+    </card>
+  </booldeck>
+</form>

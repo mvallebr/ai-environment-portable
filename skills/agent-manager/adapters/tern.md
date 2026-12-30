@@ -111,6 +111,37 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-pa
   reviewer policy is applied per review via `--model`, never by a hard-coded
   role default.
 
+## Ask forms in the manager pane
+
+The manager's **main OMP session** is the only place that can put an HTML
+`ask` form in front of the owner. Per-issue coder/reviewer workers launched by
+`tern-delegate` get an explicit `--tools read,edit,write,bash,grep,glob` (or
+`read,grep,glob` when read-only); `ask` is not in that list. Verified with
+`tern inspect`/`tern process` on a live worker. A worker that needs a decision
+reports the question in its turn; the manager turns it into the owner form.
+
+- Build the compact form with `templates/owner-decision-ask.html` or
+  `scripts/owner-decision-preview.py`; use `owner-decision-deck.html` or the
+  helper's `"mode":"deck"` only for independent yes/no triage. Keep the chat
+  preamble to one line; never paste the text package before the form.
+- Verified in Tern 1.0.7 / omp 19.9.0: radio + `+ Add note` + `Other…`,
+  tables, block-level `<img>` (PNG/SVG/file/data), inline SVG, Mermaid, and
+  booldeck cards with images/Mermaid. Images inside labels or table cells
+  become `alt` text; `<details>` does not collapse. Full evidence stays in the
+  issue comment; use a composite SVG/Mermaid/table when a visual is needed.
+- The form renders in the pane's `tv-dock`. `tern capture <block> --surfaces`
+  may show text but is not proof of images or controls. For a live test form:
+  `tern focus <block>`, then `tern ctl tree`/`tern ctl dump`; close the test
+  block with `tern close <block>`. Do not use a tern-delegate worker for the
+  test—it has no `ask`.
+- Paths: the manager runs at `~/git/gestor`; put previews under
+  `decision-previews/<issue>/`. Relative paths and absolute `file://` URLs
+  were verified; `data:` SVGs too. Keep images outside labels/table cells and
+  under 10 MiB. Tern's native surface (`sf-image`/`sf-img-svg`) draws them; no
+  Kitty/sixel setup is needed for this path.
+- Full verified matrix, limits and reproduction commands:
+  `ai-environment-portable/docs/tern-ask-rendering.md`.
+
 ## Parallel orchestration in Tern
 
 `--notify-parent` is the normal mode when several issues are live. It returns

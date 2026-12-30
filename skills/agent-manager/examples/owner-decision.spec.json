@@ -1,0 +1,100 @@
+{
+  "issue": "owner/repo#123",
+  "title": "Decisão: como publicar #123?",
+  "ask": "Autorizar o landing de #123?",
+  "context": "Checks pass · review R1 7/8; R2 9/8 · head 4f2a1c · PR not opened",
+  "areas": [
+    "core: policy de fonte",
+    "docs: guia de operação"
+  ],
+  "evidence": [
+    {
+      "label": "Branch",
+      "value": "task/123-example"
+    },
+    {
+      "label": "Head",
+      "value": "4f2a1c"
+    },
+    {
+      "label": "Commits",
+      "value": "4f2a1c, 91ab2d"
+    },
+    {
+      "label": "Diff",
+      "value": "4 files, +80/−12"
+    },
+    {
+      "label": "Checks",
+      "value": "pnpm test (pass)"
+    },
+    {
+      "label": "Review",
+      "value": "R1 7/8 changes · R2 9/8 approve"
+    }
+  ],
+  "options": [
+    {
+      "value": "land",
+      "label": "A — Aterrissar",
+      "summary": "push + PR + merge agora; manager executa",
+      "recommended": true,
+      "facts": {
+        "Merge": "agora",
+        "Risco": "baixo"
+      },
+      "effect": "merge, close e cleanup",
+      "tone": "success"
+    },
+    {
+      "value": "pr",
+      "label": "B — Só push + PR",
+      "summary": "owner revisa o PR; merge depois",
+      "facts": {
+        "Merge": "depois",
+        "Risco": "mínimo"
+      },
+      "effect": "PR aberto; merge fica pendente",
+      "tone": "accent"
+    },
+    {
+      "value": "hold",
+      "label": "C — Segurar",
+      "summary": "nada é publicado; branch fica local",
+      "facts": {
+        "Merge": "nada",
+        "Risco": "nenhum"
+      },
+      "effect": "nada muda; issue waiting-owner",
+      "tone": "warning"
+    },
+    {
+      "value": "changes",
+      "label": "D — Pedir mudanças",
+      "summary": "findings voltam ao coder; novo review",
+      "facts": {
+        "Merge": "depois do fix",
+        "Risco": "baixo"
+      },
+      "effect": "nova rodada; nada lands agora",
+      "tone": "error"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "location": "src/x.ts:42",
+      "note": "mensagem de erro pode ser mais clara"
+    }
+  ],
+  "risks": [
+    "rollout depende do plano pago"
+  ],
+  "decisions": [
+    "mantido o gate de review existente"
+  ],
+  "if_hold": "nada é publicado; branch fica local",
+  "if_changes": "findings voltam ao coder; novo review antes de novo pedido",
+  "full_evidence": "Evidência completa: issue comment #123",
+  "mermaid": "graph LR; C[commit] --> P[PR]; P --> M[merge]"
+}

@@ -51,6 +51,14 @@ Hard rules in this workspace:
   keep other loops moving. Do not copy, answer or relay the question. Plan/
   scope/acceptance changes and push/PR/merge/close remain manager-owned owner
   decisions; a waiting worker is not put in the owner decision queue.
+- **Quota/429 worker recovery:** when a worker result/read shows provider quota
+  or HTTP 429, do not stop, `--fresh`, hand off or retry automatically. Keep
+  the live worker and ask the owner one question for that worker: (A) recreate
+  with handoff, or (B) where the adapter verifies an in-place switch (Tern
+  OMP: keep the same worker/session, switch the active model temporarily in
+  its own tab), then retry. The owner decides; the manager executes and
+  records. Exact steps are in the `agent-manager` skill and its Tern adapter.
+  Do not combine workers or issues into one question.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using

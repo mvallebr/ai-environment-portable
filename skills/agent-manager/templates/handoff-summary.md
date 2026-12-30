@@ -7,6 +7,7 @@ Seed the replacement worker's first prompt with this summary.
 (<old harness/model>) as <role> for this task.
 
 Reason for change: <policy fallback | quota/rate limit | user requested harness>
+Quota recovery: <not a quota handoff | manual switch+retry declined/unavailable/failed>
 
 Task: <owner>/<repo>#<issue> — <title>
 Worktree/branch: <path> on task/<issue>-<slug>

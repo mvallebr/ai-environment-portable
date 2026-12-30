@@ -176,16 +176,41 @@ The user may ask for a different harness for the coder or the reviewer (for
 example "review with Codex"). Honor that request only when a matching role is
 configured (e.g. `codex`, or an ACP role for Claude/other agents). The
 reviewer policy still governs **which reviewer** is chosen and what happens
-when it is unavailable: a policy fallback or quota exhaustion may force a
-different model or harness.
+when it is unavailable: a policy fallback, or quota exhaustion after the owner
+chooses handoff, may force a different model or harness. An owner-authorized
+temporary in-tab model switch is a session recovery, not a policy change.
+
+### Quota/429 before switching
+
+Quota exhaustion/429 is not automatically a handoff. Before stopping or
+recreating any worker, ask the owner one question for that worker with two
+options:
+
+- **A — Recreate with handoff:** apply the handoff/replacement procedure below.
+  The new session continues from the handoff; the live session/context is lost.
+- **B — Keep the same worker/session and switch the OMP active model
+  temporarily in its tab, then retry:** no handoff, no new worker, no launch
+  route change; the same context continues. The owner switches; the manager
+  runs the retry after the owner confirms. Exact Tern commands and picker
+  choices are in `adapters/tern.md`. The switch must be the session-only /
+  temporary path, never a persistent role/model change.
+
+The reviewer policy fallback applies only when the owner chooses A, or after
+B's retry still fails/gets quota; it is not applied before the owner's choice.
+If the adapter has no verified in-place switch for the harness, B is
+unavailable; offer A only. Do not retry the exhausted route or hand off before
+the owner answers.
 
 ## Switching reviewer while keeping context
 
-A live worker's harness cannot be changed in place. On policy fallback, quota
-exhaustion, or a requested harness change:
+A live worker's launch harness/model cannot be changed in place. On policy
+fallback, a requested launch harness/model change, or a quota/429 after the
+owner chooses A (or B's retry fails):
 
 1. Detect the trigger from the worker result/error (rate limit, quota,
-   unavailable model, explicit user request).
+   unavailable model, explicit user request). For quota/429, follow
+   **Quota/429 before switching** first; do not stop/handoff until the owner
+   chooses A or B's retry fails.
 2. Ask the previous reviewer for a concise final packet (score, findings,
    open questions, verdict) if it has not already delivered one.
 3. Write `templates/handoff-summary.md` in the manager: task + acceptance

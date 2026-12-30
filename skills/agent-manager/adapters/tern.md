@@ -77,9 +77,11 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-pa
   `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating the same value
   is allowed; a conflicting explicit `--cwd`, `--model`, or
   `--readonly/--no-readonly` fails with an actionable error telling you to omit
-  the flag or stop and recreate the worker. To use a different model/harness or
-  workspace, stop the worker and start a replacement (same name after stop or
-  `<name>-2`) with `templates/handoff-summary.md`.
+  the flag or stop and recreate the worker. To use a different **launch**
+  model/harness or workspace, stop the worker and start a replacement (same
+  name after stop or `<name>-2`) with `templates/handoff-summary.md`. A
+  temporary active-model switch in an OMP tab is not a launch change (see
+  **Quota/429 recovery** below).
 - **Concurrent plugin reloads do not break in-flight waits.** Tern watches the
   plugins folder and reloads every plugin when any file there changes (changes
   batched over 300ms); running workers keep their panes and are restored. The
@@ -99,20 +101,84 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-pa
   tab and continue. `tern-delegate answer` is a technical fallback, not the
   normal path for worker questions.
 - Busy worker: `--on-busy queue` or `--on-busy interrupt`.
-- Retry/failure: `tern-delegate read <name>` then `tern-delegate retry <name>`.
+- Retry/failure: `tern-delegate read <name>` then `tern-delegate retry <name>`
+  for a non-quota fault. For quota/429, ask the owner first; see **Quota/429
+  recovery** below.
 - Inspect/control: `ls`, `read <name>`, `show <name>` (right split),
   `show <name> --tab`, `hide <name>`, `panel toggle`.
-- Replace a worker (harness/model change): launch settings (including model)
-  are frozen at creation. `--fresh` only replaces an idle worker with the same
-  launch configuration; to change the model/harness, `stop` the old worker and
-  start a replacement with the same name and explicit `--model` (or a new name
-  like `...-reviewer-2`) carrying the handoff brief. A live worker cannot be
-  changed in place.
+- Replace a worker (persistent harness/model change): launch settings
+  (including model) are frozen at creation. `--fresh` only replaces an idle
+  worker with the same launch configuration; to change the launch
+  model/harness, `stop` the old worker and start a replacement with the same
+  name and explicit `--model` (or a new name like `...-reviewer-2`) carrying
+  the handoff brief. A live worker's launch config cannot be changed in place;
+  its OMP active model can be switched temporarily in its own tab for an
+  owner-authorized quota/429 recovery (below).
 - Close: `tern-delegate stop <name>` ends the worker and its tab.
 - The route defaults in `~/.config/tern-delegate/config.toml` (`coder` and
   `reviewer` → `minimax/DeepSeek-Flash:max`) remain for manual dispatch; the
   reviewer policy is applied per review via `--model`, never by a hard-coded
   role default.
+
+### Quota/429 recovery in Tern
+
+When a worker completion/`read` shows provider quota/429, preserve the live
+worker and ask the owner **one question for that worker** before any
+`stop`/`--fresh`/handoff/new prompt. Offer the two options exactly:
+
+- **A — Recreate with handoff:** stop/recreate with
+  `templates/handoff-summary.md`; the new session continues from the handoff;
+  the live tab/session is lost. The manager executes.
+- **B — Keep the same worker/session and switch the OMP model in its own tab,
+  then retry:** no handoff, no new worker, no launch-config change; the
+  same context is preserved. The owner switches; the manager retries.
+
+For B, the supported path is:
+
+1. `tern-delegate ls --json` and `tern-delegate read <name>`; note the worker
+   name, `pane`, observed `model`, stored `model_override`, state, and the
+   quota/429 text. `tern-delegate show <name> --tab` focuses the worker tab;
+   the owner can also click its child tab (or use `tern focus <pane>` from a
+   Tern pane).
+2. In the worker's OMP composer, use the **session-only** model switch:
+   - `Alt+M` opens OMP's session-only model selector (the default OMP keybind
+     `app.model.select`); or
+   - type `/model` and choose **Select model (temporary)** in the model picker.
+   Choose a model that is not exhausted. Do **not** choose **Select model (set
+   roles)**: the tern-delegate OMP overlay sets `modelRoleStorage: global`, so
+   that option persists role/model changes beyond this worker/session.
+   `Ctrl+P` cycles the session's enabled models (the OMP `--models` scope);
+   tern-delegate does not pass `--models`, so this is OMP's enabled set, not a
+   tern-delegate allowlist. The `/model` temporary choice is the deterministic
+   path.
+3. The worker and OMP session stay alive. `tern-delegate ls --json` may show
+   the observed active label in `model` while `model_override` still names the
+   frozen launch route; do not treat an unchanged `model_override` as proof the
+   switch failed. Ask the owner to confirm the model shown in the tab.
+4. After the owner confirms, run
+   `tern-delegate retry <name> --notify-parent` (not `send`, not a new
+   `--model`). The retry operation finds OMP's `omp.error` / `F5 to retry`
+   surface and clicks Retry in the **same warm-worker pane and session**; the
+   turn is retried with the active model and the context is preserved. Process
+   the completion for the same worker/issue; no handoff row.
+5. If retry reports no retryable fault, repeats the quota/429, or the owner
+   cannot/does not switch, stop and ask again with the same two options; use A
+   if chosen. Do not send a duplicate prompt, spawn a second worker, or use
+   `--fresh` as a substitute for the owner's choice.
+
+The switch is temporary/session-only; a later stop/recreate still uses the
+frozen launch route. Record the owner's choice, active model before/after and
+retry turn in the sessions comment/ledger and per-issue state.
+
+No tern-delegate patch is needed for this path: `retry` already exists in the
+installed CLI (it targets the faulted warm worker), and the OMP driver passes
+no `--models`. Do not add a resume-with-new-model command; if a future
+tern-delegate version loses the same-pane retry or the session-only picker,
+re-evaluate under `scripts/tern-delegate-patch.sh` before changing the plugin.
+
+Workers not on OMP (Codex/Pi/ACP) have no verified in-place model switch; offer
+A only. If the owner chooses A for any worker, use the normal handoff and
+replacement procedure.
 
 ## Ask forms in the manager pane
 

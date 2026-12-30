@@ -114,8 +114,11 @@ other repositories.
 - **History**: record session references, handoffs and the setup-repository
   issue link in the issue's `<!-- agent-manager:sessions -->` comment (when an
   issue is in use) and in `~/.local/state/agent-manager/ledger.jsonl`.
-- **Changing the worker's model/harness**: follow the replacement/handoff rule
-  in `references/reviewers.md`; a live worker cannot be changed in place.
+- **Changing the worker's launch model/harness**: follow the replacement/
+  handoff rule in `references/reviewers.md`; a live worker's launch config
+  cannot be changed in place. Exception: an OMP worker's **active model** can
+  be switched temporarily in its own tab for an owner-authorized quota/429
+  recovery (see below); that does not change its stored launch route.
 
 ## Opening the manager workspace
 
@@ -201,15 +204,53 @@ Each round:
    `Closes #N`, merge/close, cleanup) for this issue alone with
    `templates/owner-decision.md`; execute only after approval. If the owner
    already pre-authorized that exact commit and action, execute and report it.
-5. **Harness/model change or quota fallback**: a live worker's harness cannot be
-   changed in place. Select the next reviewer per the policy (or the user's
+5. **Harness/model change or quota fallback**: a live worker's **launch**
+   harness/model cannot be changed in place. For a provider quota/429, stop
+   before any handoff and ask the owner the two options in **Quota/429 worker
+   recovery**; only a chosen handoff continues below. To change the reviewer's
+   launch harness/model, select the next reviewer per the policy (or the user's
    explicit harness), write a handoff with `templates/handoff-summary.md`
    (task, AC, diff/commits, prior findings/open questions, rounds), then stop
    or `--fresh` the old reviewer and create the replacement reviewer worker
    with the new role/harness/model, seeding it with the handoff. Keep the coder
    worker wherever possible. Record the handoff row in the issue comment and
    ledger (old worker/harness → new worker/harness, reason, session refs).
-   The same rule applies when the coder's harness must change.
+   The same rule applies when the coder's launch harness/model must change.
+
+### Quota/429 worker recovery (manager-owned)
+
+A provider quota/429 (for example a result whose text says the plan, usage or
+token limit was reached) is not permission to reset the worker. Before
+stopping, `--fresh`ing, writing a handoff or sending a new prompt:
+
+- Keep the live worker and its session. Read the result through the adapter's
+  read/status path, and identify the worker, role, current observed model,
+  launch route, pane and the exact error.
+- Ask the owner **one question for that worker**, one worker at a time, with
+  two options and their consequences:
+  - **A — Recreate with handoff (current):** stop/recreate the worker and seed
+    a new session with `templates/handoff-summary.md`. The new worker continues
+    from the handoff; the live tab/session is lost. The manager executes.
+  - **B — Keep the worker and switch its active model temporarily in its own
+    tab, then retry:** the same session, context and worker stay. The owner
+    changes the model in the tab (exact harness/terminal steps are in the
+    adapter), then the manager retries the faulted turn after the owner
+    confirms. No handoff, no new worker, no launch-config change. If the
+    adapter has no verified in-place switch for this harness, say B is
+    unavailable and offer A.
+  State the exact action, which session survives, what retry does if it fails,
+  and that the owner decides while manager/workers execute.
+- **Do not** use `send --model` on a live worker (the launch config is frozen),
+  do not retry the exhausted route automatically, and do not make a persistent
+  role/model change when the harness offers a session-only/temporary switch.
+- For B, record the owner's choice, worker/pane, active model before and after,
+  and the retry turn in the issue's sessions comment/ledger and per-issue
+  state. The stored launch route remains the old route; the active model is
+  temporary. A manual recovery is manager-owned, not a worker question and not
+  an issue landing decision.
+- If the retry still gets quota/429, reports no retryable fault, or the owner
+  changes their mind, ask again with the same two options; use A if chosen.
+  Never spawn a second worker for the same issue.
 
 Workers that need a clarification or routine decision ask the owner directly
 in their own worker pane. The manager does not relay the question, the options
@@ -344,7 +385,9 @@ order. In the same turn that a completion arrives:
 - reviewer at/above gate and checks pass: ask that issue's landing decision now
   (alone, with `templates/owner-decision.md`) and prepare the close report and
   checks; execute push/PR/merge/close only after approval;
-- worker error or rate limit: apply the policy fallback/handoff for that issue.
+- worker error or rate limit: read the result; for quota/429 use **Quota/429
+  worker recovery** before any handoff/stop; for other policy fallback apply
+  the fallback/handoff.
 
 Never park a finished worker "until later" and never require another worker's
 result first. If several owner decisions are pending, follow **Owner decisions**:
@@ -385,9 +428,11 @@ and never leave finished or unpushed work unreported.
 ### Parallel dispatch hygiene
 
 - **One coder and one reviewer per issue.** Never start a second parallel
-  reviewer (or a second coder) for the same issue. To change reviewer, harness
-  or model, stop the existing worker and start its replacement with the
-  handoff (`references/reviewers.md`), not a parallel worker. Independent
+  reviewer (or a second coder) for the same issue. To change a worker's
+  **launch** reviewer, harness or model, stop the existing worker and start its
+  replacement with the handoff (`references/reviewers.md`), not a parallel
+  worker. A temporary active-model switch for an owner-authorized quota/429
+  recovery keeps the same worker; it is not a replacement. Independent
   issues/repositories may run concurrently.
 - **Dispatch a review as soon as the commit lands.** Do not hold the reviewer
   while unrelated work finishes (for example an `os-cfg` setup/plugin change or

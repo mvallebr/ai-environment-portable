@@ -68,6 +68,26 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
   changed in place.
 - Close: `tern-delegate stop <name>` ends the worker and its tab.
 
+### Dedicated OS/setup worker: `os-cfg`
+
+All OS-configuration, harness-configuration and setup-repository work uses the
+persistent worker named `os-cfg` in `~/ai-environment-portable` (or its issue
+worktree):
+
+```sh
+tern-delegate send omp "<brief>" --name os-cfg \
+  --cwd "$HOME/ai-environment-portable" \
+  --model opencode-go/muse-ember-1.1 --wait
+
+# follow-up: same worker/session
+tern-delegate send os-cfg "<follow-up>" --wait
+```
+
+Do not create `<project>-<issue>-coder`/`-reviewer` workers for OS or
+setup-repository work. Use the explicit working coder model recipe from
+`references/reviewers.md`; if the worker's model/harness must change, stop it
+and replace it with a handoff (`os-cfg-2`) per the replacement rules above.
+
 ## Worktrees and board
 
 - Git Tasks pane (`Open Git Tasks` in the palette, or `,` settings): multi-repo

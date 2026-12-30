@@ -25,12 +25,21 @@ history across review rounds.
   the **coder ↔ reviewer worker loop** described here, not a review in this
   chat. The manager only coordinates, reads results, updates the issue/ledger
   and asks the user for decisions.
-- Read-only triage and summaries are fine, but as soon as the request asks to
-  change code, fix divergences in a plan, or review a plan/diff, create or
-  continue the coder and reviewer workers for that issue first.
+- **All OS, harness and setup-repository work goes to the dedicated persistent
+  worker `os-cfg`.** Never edit OS configuration, harness configuration, or
+  anything versioned in the setup repository (`~/ai-environment-portable`) in
+  the manager session, and do not route that work through the ordinary
+  per-project coder/reviewer workers. See the `os-cfg` section below.
+- Read-only triage and summaries are fine for ordinary project work, but as
+  soon as the request asks to change code, fix divergences in a plan, or review
+  a plan/diff, create or continue the coder and reviewer workers for that issue
+  first. OS/harness/setup requests are always delegated to `os-cfg`, even when
+  they are small or read-only.
 - If there is no issue for the request, follow the Issue policy below: small
-  operational requests may be answered directly; otherwise ask whether to open
-  an issue before creating workers.
+  operational requests for ordinary projects may be answered directly;
+  otherwise ask whether to open an issue before creating workers. For
+  setup-repository work, ask about an issue when required, then delegate to
+  `os-cfg`.
 
 ## Before acting
 
@@ -54,11 +63,40 @@ Keep **one manager session/space** for every repository. Grouping is logical,
 not a second session:
 
 - the board lists issues/PRs of all selected repositories, grouped by repo;
-- worker names start with `<project>-<issue>` (ASCII slug);
+- worker names start with `<project>-<issue>` (ASCII slug), except the
+  dedicated OS/setup worker named `os-cfg`;
 - first prompt of every worker starts with `[agent-manager owner/repo#N]`;
 - branch/worktree is `task/<issue>-<slug>`;
 - tab title / worker title is `<project>#<issue> · coder|reviewer`;
 - the local ledger and the issue's session comment hold the mapping.
+
+## OS configuration and setup repository (`os-cfg`)
+
+Any request related to operating-system configuration, harness configuration,
+or anything versioned in the setup repository (`~/ai-environment-portable`) is
+delegated to the dedicated persistent worker named **`os-cfg`**. This covers
+small tweaks and read-only questions about those areas too: ask `os-cfg`
+instead of investigating or changing them in the manager session. Keep the
+ordinary per-project `<project>-<issue>-coder` / `-reviewer` workflow for all
+other repositories.
+
+- **One persistent worker**: reuse worker name `os-cfg` for follow-ups so its
+  session and history persist. Do not create per-task coder/reviewer workers
+  for OS or setup-repository work.
+- **Dispatch**: use the current terminal adapter's worker commands with
+  role/harness `omp`, cwd `~/ai-environment-portable` (or the setup-repo
+  worktree when working on an issue), and the explicit working coder model from
+  `references/reviewers.md` (Tern: `--model opencode-go/muse-ember-1.1`; see
+  `adapters/tern.md` and `adapters/herdr.md` for the exact command).
+- **Issue and approval policy still applies**: if the setup-repository request
+  requires an issue and none exists, ask the user whether to open it before
+  opening; do not merge, push, close or publish without the approval required
+  by the user and repository rules.
+- **History**: record session references, handoffs and the setup-repository
+  issue link in the issue's `<!-- agent-manager:sessions -->` comment (when an
+  issue is in use) and in `~/.local/state/agent-manager/ledger.jsonl`.
+- **Changing the worker's model/harness**: follow the replacement/handoff rule
+  in `references/reviewers.md`; a live worker cannot be changed in place.
 
 ## Opening the manager workspace
 
@@ -88,7 +126,8 @@ repository; never create one workspace per repository.
 | User names an existing issue (`#N`, URL) | Use it; do not create another |
 | New code work requested without an issue | **Ask** "open an issue for this?" before creating one with the issue template |
 | User already said to open an issue / do the task | Create the issue and start the task |
-| Small operational request (question, log check, one-line tweak) | Do it yourself; no issue, no workers |
+| Small operational request (question, log check, one-line tweak) about ordinary project work | Do it yourself; no issue, no workers |
+| Any OS, harness or setup-repository request (including small tweaks and read-only triage) | Delegate to `os-cfg`; ask before opening an issue if none exists |
 | Follow-up bug/refactor discovered while working | Do not create silently; list it in the close report and ask |
 
 An issue is opened before workers start; the issue is the source of truth for

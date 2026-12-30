@@ -68,6 +68,25 @@ hc label <terminal> task=<proj>#<issue> role=reviewer
 - `--on <machine>` runs the worker on another machine; `--outlive-parent` keeps
   it alive if the parent ends; `--cwd` sets the worktree.
 
+### Dedicated OS/setup worker: `os-cfg`
+
+All OS-configuration, harness-configuration and setup-repository work uses the
+persistent worker named `os-cfg` in `~/ai-environment-portable` (or its issue
+worktree):
+
+```sh
+hc run --bg --name os-cfg --cwd "$HOME/ai-environment-portable" omp
+hc send os-cfg "<brief>" --wait
+
+# follow-up: same worker/session
+hc send os-cfg "<follow-up>" --wait
+```
+
+Do not create `<project>-<issue>-coder`/`-reviewer` workers for OS or
+setup-repository work. Use the working coder model policy from
+`references/reviewers.md`; if the worker's harness/model must change, follow
+the replacement rule above with a handoff.
+
 ## Board and worktrees
 
 - `herdr-kanban` board (plugin action/board in herdr-app or TUI, configured in

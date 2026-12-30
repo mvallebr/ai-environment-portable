@@ -20,9 +20,20 @@ Hard rules in this workspace:
   implementation on an issue means: create/continue the **coder** and
   **reviewer** workers (both persistent across rounds) and run the loop between
   them. It is not work for this chat.
-- Read-only triage/summaries and small operational answers are allowed; if the
-  request changes code/plans, delegate first. If there is no issue, ask whether
-  to open one before creating workers.
+- **OS configuration, harness configuration and setup-repository work go to
+  `os-cfg`.** Any request related to operating-system configuration, any harness
+  configuration, or anything versioned in the setup repository
+  (`~/ai-environment-portable`) must be delegated to the dedicated persistent
+  worker named `os-cfg`, not handled in this manager session and not sent
+  through the ordinary per-project coder/reviewer workers. Reuse `os-cfg` for
+  follow-ups so its session and context persist; dispatch it through the
+  terminal adapter with role/harness `omp`, cwd `~/ai-environment-portable`
+  (or its worktree when working on an issue) and an explicit working model
+  from `references/reviewers.md`. This includes small or read-only OS/setup
+  requests: ask `os-cfg` rather than investigating or editing them here.
+- Read-only triage/summaries and small operational answers are allowed for
+  other work; if the request changes code/plans, delegate first. If there is
+  no issue, ask whether to open one before creating workers.
 - Keep one manager workspace for all repositories; group tasks by repository.
   Record session references and handoffs in the issue's
   `<!-- agent-manager:sessions -->` comment and in

@@ -1,6 +1,8 @@
-# Tern-delegate roles used by the agent-manager workflow.
-# Installed to ~/.config/tern-delegate/config.toml (mode 600) only when absent.
-# Creating this config replaces automatic role discovery, so keep omp and codex.
+# Portable tern-delegate role config for the personal agent-manager workflow.
+# Installed by scripts/terminal-plugins.sh only when ~/.config/tern-delegate/
+# config.toml does not exist; an existing user config is preserved.
+# Validate with: tern-delegate roles --json
+
 schema_version = 1
 
 [defaults]
@@ -11,6 +13,21 @@ locale = "en"
 driver = "omp"
 label = "OMP"
 scope = "personal"
+
+[roles.coder]
+driver = "omp"
+label = "Coder"
+scope = "personal"
+default_model = "minimax/DeepSeek-Flash:max"
+
+[roles.reviewer]
+driver = "omp"
+label = "Reviewer"
+scope = "personal"
+# Tern-delegate validates only ~/.omp/agent/models.yml providers. Luna (openai-codex)
+# and Muse (opencode-go) are built-in OMP routes absent there, so use the first
+# available reviewer-policy fallback: deepseek-minimax-reviewer.
+default_model = "minimax/DeepSeek-Flash:max"
 
 [roles.codex]
 driver = "codex"

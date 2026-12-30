@@ -37,15 +37,15 @@ Create/continue a worker (same `--name` on later turns keeps its session and
 history):
 
 ```sh
-# coder, harness omp — always pass an explicit working model
-tern-delegate send omp "<task brief>" --name <proj>-<issue>-coder \
+# coder, harness omp — route visible in tern-delegate's models.yml catalog
+tern-delegate send coder "<task brief>" --name <proj>-<issue>-coder \
   --title "<proj>#<issue> · coder" --cwd "<worktree>" \
-  --model opencode-go/muse-ember-1.1 --wait
+  --model minimax/DeepSeek-Flash:max --wait
 
 # reviewer, read-only, first turn is the standby checklist
-tern-delegate send omp "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
+tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
   --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly \
-  --model openai-codex/gpt-6-luna --wait
+  --model minimax/DeepSeek-Flash:max --wait
 
 # follow-up in the same worker session
 tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
@@ -77,7 +77,7 @@ worktree):
 ```sh
 tern-delegate send omp "<brief>" --name os-cfg \
   --cwd "$HOME/ai-environment-portable" \
-  --model opencode-go/muse-ember-1.1 --wait
+  --model minimax/DeepSeek-Flash:max --wait
 
 # follow-up: same worker/session
 tern-delegate send os-cfg "<follow-up>" --wait

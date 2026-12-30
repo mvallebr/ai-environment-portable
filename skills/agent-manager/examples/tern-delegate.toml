@@ -1,33 +1,50 @@
 # Example ~/.config/tern-delegate/config.toml for the agent-manager workflow.
 # Creating a config replaces automatic role discovery: keep every role you
 # need (including omp) in this file. Validate with `tern-delegate roles --json`.
+# scripts/terminal-plugins.sh installs this copy only when no user config exists.
 
 schema_version = 1
 
 [defaults]
 placement = "child_tab"
+locale = "en"
 
+[roles.omp]
+driver = "omp"
+label = "OMP"
+scope = "personal"
+
+# Coder: working default route in the tern-delegate OMP catalog.
 [roles.coder]
 driver = "omp"
 label = "Coder"
+scope = "personal"
+default_model = "minimax/DeepSeek-Flash:max"
 
+# Reviewer: first available reviewer-policy fallback in the tern-delegate OMP
+# catalog (deepseek-minimax-reviewer). Luna (openai-codex) and Muse
+# (opencode-go) are built-in OMP routes but are not in ~/.omp/agent/models.yml,
+# so tern-delegate rejects them; see skills/agent-manager/references/reviewers.md.
 [roles.reviewer]
 driver = "omp"
 label = "Reviewer"
+scope = "personal"
+default_model = "minimax/DeepSeek-Flash:max"
 
 # Optional: a different harness for an explicit user request, e.g.
 # "review with Codex" or "implement this with Codex".
 [roles.codex]
 driver = "codex"
 label = "Codex"
+scope = "personal"
 
 # Optional: a registered ACP agent in Tern (e.g. Claude Code) as a role.
-[roles.claude]
-driver = "acp"
-label = "Claude Code"
-backend_mode = "registered"
-command = ["tern", "acp", "claude"]
-supports_goal = false
+# [roles.claude]
+# driver = "acp"
+# label = "Claude Code"
+# backend_mode = "registered"
+# command = ["tern", "acp", "claude"]
+# supports_goal = false
 
 # Optional: a standalone ACP executable.
 # [roles.custom-agent]

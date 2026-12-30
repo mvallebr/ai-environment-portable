@@ -37,6 +37,27 @@ differ, the agent file and the policy win. A worker role in
 `~/.config/tern-delegate/config.toml` may instead pin the model; declare it
 with `--model` when dispatching.
 
+### Decision: Tern-delegate model catalog route (2026-12-30)
+
+`tern-delegate`'s OMP driver (`drivers/omp.py`) accepts only model routes
+whose provider and model appear under `providers` in
+`~/.omp/agent/models.yml`. OMP's built-in providers `openai-codex` (policy
+default `luna-reviewer` → `openai-codex/gpt-6-luna`) and `opencode-go`
+(first fallback `muse-reviewer` → `opencode-go/muse-ember-1.1`) are absent from
+that file, so `tern-delegate` rejects them before launch even though `omp`
+itself can run them.
+
+**Decision:** do not duplicate the built-in providers in `models.yml` (their
+auth/endpoints are owned by OMP's built-in catalog; duplicating them risks
+route conflicts). For `tern-delegate` in this environment, select the first
+reviewer-policy fallback whose route is declared in `models.yml`:
+`deepseek-minimax-reviewer` → `minimax/DeepSeek-Flash:max`. The Tern
+`coder` and `reviewer` roles default to `minimax/DeepSeek-Flash:max`, and the
+Tern recipe passes it explicitly. `reviewer-policy.yaml` is unchanged: Luna
+remains the policy default wherever the harness exposes it. Revisit this
+decision if `tern-delegate` starts reading OMP's built-in catalog or
+`models.yml` declares `openai-codex`/`opencode-go`.
+
 ## Worker dispatch recipe (Tern / tern-delegate)
 
 Always pass `--model` explicitly when dispatching a worker, including the
@@ -45,19 +66,21 @@ immutable launch overlay; changing `~/.omp/agent/config.yml` later does not
 change an existing warm worker, so never rely on the inherited
 `modelRoles.default` for a task.
 
-Use role `omp` for both workers unless the user explicitly asked for another
-configured role/harness (e.g. `codex`):
+Use the configured role `coder` for the coder and `reviewer` for the reviewer
+(the `omp` role remains available for manual/general workers) unless the user
+explicitly asked for another configured role/harness (e.g. `codex`):
 
 ```sh
-# coder — verified working default coder route
-tern-delegate send omp "<task brief>" \
+# coder — first working route in the tern-delegate OMP catalog
+tern-delegate send coder "<task brief>" \
   --name <project>-<issue>-coder --title "<project>#<issue> · coder" \
-  --cwd "<worktree>" --model opencode-go/muse-ember-1.1 --wait
+  --cwd "<worktree>" --model minimax/DeepSeek-Flash:max --wait
 
-# reviewer — matches reviewer-policy default luna-reviewer
-tern-delegate send omp "<reviewer standby brief>" \
+# reviewer — first available policy fallback in the Tern-delegate catalog
+# (deepseek-minimax-reviewer): luna/muse routes are not in models.yml
+tern-delegate send reviewer "<reviewer standby brief>" \
   --name <project>-<issue>-reviewer --title "<project>#<issue> · reviewer" \
-  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --wait
+  --cwd "<worktree>" --readonly --model minimax/DeepSeek-Flash:max --wait
 ```
 
 For follow-up rounds target the existing worker name and keep its model (do

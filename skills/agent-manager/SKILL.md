@@ -86,7 +86,7 @@ other repositories.
 - **Dispatch**: use the current terminal adapter's worker commands with
   role/harness `omp`, cwd `~/ai-environment-portable` (or the setup-repo
   worktree when working on an issue), and the explicit working coder model from
-  `references/reviewers.md` (Tern: `--model opencode-go/muse-ember-1.1`; see
+  `references/reviewers.md` (Tern: `--model minimax/DeepSeek-Flash:max`; see
   `adapters/tern.md` and `adapters/herdr.md` for the exact command).
 - **Issue and approval policy still applies**: if the setup-repository request
   requires an issue and none exists, ask the user whether to open it before

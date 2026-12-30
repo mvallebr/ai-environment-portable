@@ -4,7 +4,9 @@
 # providers such as openai-codex and opencode-go) in addition to models.yml;
 # 0002 makes concurrent workers safe across Tern plugin reloads and live
 # follow-ups (transient reload retry, stored launch config inheritance,
-# unprintable observed model tolerated) and exposes restore state in ping.
+# unprintable observed model tolerated) and exposes restore state in ping;
+# 0003 reports a silently downgraded --notify-parent and adds live tests for
+# out-of-order, queued (busy parent) and reload-spanning worker completions.
 #
 # Tern watches the plugins folder and reloads every plugin on any change
 # (changes are batched over 300ms). This script validates patches and tests in
@@ -48,6 +50,7 @@ fi
 MARKERS=(
   "0001-omp-native-model-catalog.patch|py/drivers/omp.py|def native_model_routes("
   "0002-concurrent-workers.patch|bin/tern-delegate|TRANSIENT_RETRY_SECONDS ="
+  "0003-concurrent-notifications.patch|bin/tern-delegate|will NOT notify the parent pane"
 )
 marker_for() {
   local name="$1" entry

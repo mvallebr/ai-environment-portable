@@ -30,6 +30,11 @@ history across review rounds.
   anything versioned in the setup repository (`~/ai-environment-portable`) in
   the manager session, and do not route that work through the ordinary
   per-project coder/reviewer workers. See the `os-cfg` section below.
+- **Never fire-and-forget.** A dispatch is not a result. Every worker turn you
+  start must end in a processed completion, an explicit owner decision request,
+  or a recorded handoff. Finished work that is not pushed or merged triggers an
+  owner push/merge approval request in the same turn you learn it finished;
+  never let it sit unreported.
 - Read-only triage and summaries are fine for ordinary project work, but as
   soon as the request asks to change code, fix divergences in a plan, or review
   a plan/diff, create or continue the coder and reviewer workers for that issue
@@ -165,8 +170,10 @@ and for fallback when a model/harness is unavailable or rate-limited.
 
 Each round:
 
-1. Coder implements/fixes and reports back (use the adapter's synchronous or
-   notify mode). Run the repository's checks/tests.
+1. Coder implements/fixes and reports back. Use the adapter's notify mode
+   (`--notify-parent`) for parallel work; a synchronous wait only when no other
+   live worker can finish (see **Parallel orchestration**). Run the
+   repository's checks/tests.
 2. Send the diff/commit and criteria to the **same** reviewer worker
    (`<project>-<issue>-reviewer`), asking for a structured packet
    (`templates/review-packet.md`): score, findings with `file:line`, questions,
@@ -175,8 +182,9 @@ Each round:
    `max_loops`). Score below gate: send findings to the **same** coder worker,
    then re-review with the **same** reviewer worker. Each worker keeps its own
    context across rounds.
-4. Reviewer passes (and checks pass): ask the user for merge/close approval
-   unless they pre-authorized it. Open the PR with `Closes #N` when asked.
+4. Reviewer passes (and checks pass): if commits are still local, ask for push
+   approval; then ask for merge/close approval unless already pre-authorized
+   for that exact commit/action. Open the PR with `Closes #N` when asked.
 5. **Harness/model change or quota fallback**: a live worker's harness cannot be
    changed in place. Select the next reviewer per the policy (or the user's
    explicit harness), write a handoff with `templates/handoff-summary.md`
@@ -191,7 +199,84 @@ Workers that ask questions or approvals: use the adapter's answer/steer path;
 escalate to the user when the decision exceeds the brief. Never ask the user
 about routine implementation details.
 
-## Concurrent tasks and live workers
+## Parallel orchestration
+
+Run one independent loop per issue and keep all of them moving. A worker
+completion belongs to exactly one issue: act on it in the turn you receive it,
+and never wait for unrelated workers before doing so.
+
+### Per-issue state
+
+Keep one record per active issue in the ledger and in memory; the issue's
+`<!-- agent-manager:sessions -->` comment carries the durable version.
+`templates/issue-state.md` has the shape. Record at least:
+
+- workers: coder/reviewer name, harness, policy model route, readonly;
+- branch/worktree, base, current head/commit sha, diff reference;
+- last turn id per worker, marked processed once its completion was acted on;
+- PR number/URL and push status (`local-only`, `pushed <sha>`, `pr-open`,
+  `merged`), plus the merge/close approval;
+- review round, last score, policy gate, reviewer turn id;
+- pending owner decisions, each with its exact ask, issue and commit;
+- next action and who owes it (manager, coder, reviewer, owner).
+
+Update it on dispatch, on every completion, on every approval and at close.
+Never lose the processed turn ids on reload: reconcile them from the terminal
+adapter (see below) instead of assuming.
+
+### Act on every completion immediately
+
+Dispatch asynchronously for parallel work (`--notify-parent` in Tern). Each
+completion message names the worker and turn id and includes the result or a
+result path. While the manager is busy, completions queue and arrive together
+with one section per worker; process each section separately, in delivery
+order. In the same turn that a completion arrives:
+
+- mark that issue's turn id processed;
+- coder done, checks pass: dispatch that issue's reviewer now — do not wait
+  for any other worker or review;
+- coder done with local commits that are not pushed/merged: request the owner's
+  push/merge approval now, and keep the rest moving (the review can proceed in
+  parallel);
+- coder blocked or asking: answer within the brief or escalate that issue only;
+- reviewer below gate: send the findings to the same coder worker now;
+- reviewer at/above gate: request merge/close approval and start the close
+  report and checks;
+- worker error or rate limit: apply the policy fallback/handoff for that issue.
+
+Never park a finished worker "until later" and never require another worker's
+result first. If several owner decisions are pending, report them together as
+a numbered list — each with its issue, commit, exact action and consequence —
+and never bundle distinct approvals into one question or one "ok".
+
+### Awaiting events without blocking others
+
+- Dispatch, record state, end your turn. The next work is driven by completion
+  messages and owner answers, not by sleeping or polling.
+- Use a synchronous wait only for the single turn you cannot proceed without
+  and only when no other live worker can finish meanwhile. In Tern,
+  `tern-delegate wait <name> --turn-id <turn>` waits for that worker/turn only;
+  a plain `send --wait` blocks the manager and is wrong whenever other issues
+  are active.
+- After a reload, restart, or suspicious silence, reconcile before anything
+  else: list workers with `tern-delegate ls --json`; any idle worker whose
+  `turn_id` is missing from or not recorded in the processed set is
+  unprocessed work. Read it (`tern-delegate read <name> --turn-id <turn>`, or
+  `read <name>` if the turn history was lost with a reload), mark it processed
+  and continue. A missed completion that reconciliation catches is an incident
+  to note, not a normal path.
+
+### Finalize each issue
+
+An issue is complete only when all of these hold: the reviewer gate is met with
+the policy's rounds, checks/tests pass, push/merge is approved and executed,
+the PR/issue is updated, the sessions comment and ledger are current, the close
+report is written and follow-ups are listed. If any item waits on the owner,
+mark the issue `waiting-owner` with the exact decision and report it; never
+close around an open approval and never leave finished or unpushed work
+unreported.
+
+### Parallel dispatch hygiene
 
 - **One coder and one reviewer per issue.** Never start a second parallel
   reviewer (or a second coder) for the same issue. To change reviewer, harness
@@ -203,7 +288,8 @@ about routine implementation details.
   another task's coder). Send the review packet to the reviewer worker
   immediately; the separate workers run in parallel.
 - **Follow-ups target the worker name only** (`tern-delegate send <name>
-  "<message>" --wait`). The adapter inherits the stored role, scope, cwd, model,
+  "<message>" --notify-parent`; `--wait` only for the one blocking turn).
+  The adapter inherits the stored role, scope, cwd, model,
   effort, readonly, subagent, preset, placement and pane; do not repeat
   `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating a conflicting
   value is rejected with an actionable error; stop and recreate the worker to
@@ -217,6 +303,11 @@ about routine implementation details.
   waits for readiness); never edit files under the Tern plugins folder by hand
   during a review loop. Verify with `tern-delegate ls` after a reload; do not
   stop or recreate workers just because a plugin/config change happened.
+  Completion delivery can lose a notice only in the narrow reload tick before
+  the notice is queued, and an older already-running CLI can fail once across a
+  reload; reconcile with `ls`/`read` and read
+  `ai-environment-portable/docs/tern-delegate-patches.md` (known limitations)
+  before treating a silence as a failed worker.
 
 ## Spikes
 
@@ -239,8 +330,9 @@ production code. Suggest a spike when the issue has large uncertainty
 ## Close flow (task)
 
 1. Reviewer approves and checks/tests pass; PR body says `Closes #N`.
-2. Ask for explicit approval before merging, closing or publishing unless the
-   user pre-authorized it.
+2. If commits are still local, ask for explicit push approval first; then ask
+   for merge/close/publish approval unless the user already pre-authorized the
+   exact action and commit. Never push autonomously to "unblock" a review.
 3. When the PR is merged (or the user explicitly closes without merge): verify
    the issue closed; otherwise comment the close report and close it.
 4. Write `templates/close-report.md` into the issue comment / final report:

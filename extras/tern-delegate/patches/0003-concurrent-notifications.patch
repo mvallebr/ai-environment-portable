@@ -1,0 +1,173 @@
+diff -r a/bin/tern-delegate b/bin/tern-delegate
+--- a/bin/tern-delegate	2026-12-30 01:42:35.708459696 +0000
++++ b/bin/tern-delegate	2026-12-30 01:42:35.709903196 +0000
+@@ -685,6 +685,13 @@
+     else:
+         action = "Reused warm worker" if response.get("reused") else "Started warm worker"
+         note = ""
++        if args.notify_parent and response.get("notify_parent") is not True:
++            print(
++                f"Warning: worker '{payload['name']}' will NOT notify the parent pane; its result stays in "
++                "the worker. Check with `tern-delegate ls`, read it with `tern-delegate read <name>`, or "
++                "re-dispatch from the manager pane/scope so the notification target is available.",
++                file=sys.stderr,
++            )
+         if response.get("notify_parent"):
+             note += " Will notify parent pane automatically on finish (zero timeout; you may end your turn now)."
+         if payload["readonly"] and response.get("readonly_enforced") is False:
+diff -r a/tests/tern_integration.py b/tests/tern_integration.py
+--- a/tests/tern_integration.py	2026-12-30 01:42:35.709410267 +0000
++++ b/tests/tern_integration.py	2026-12-30 01:42:45.303939510 +0000
+@@ -6,6 +6,7 @@
+ import subprocess
+ import sys
+ import tempfile
++import time
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ 
+@@ -28,6 +29,15 @@
+             with open(log, "a") as output:
+                 print(json.dumps([name, text]), file=output)
+             answer = "parent-background" if name == "main" else "worker-result"
++            if name == "main" and "[[busy-main]]" in text:
++                time.sleep(3.5)
++                answer = "main-busy-result"
++            elif "[[slow-alpha]]" in text:
++                time.sleep(2.0)
++                answer = "slow-alpha-result"
++            elif "[[slow-beta]]" in text:
++                time.sleep(1.0)
++                answer = "beta-result"
+             emit(method="session/update", params={"sessionId": name, "update": {
+                 "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": answer},
+             }})
+@@ -218,11 +228,94 @@
+         assert abs(share("restored-tray", 3) - share("shorter", 3)) < 0.001
+ 
+ 
++def notices(base):
++    """Parent-session prompts tern-delegate delivered, in delivery order."""
++    return [text for who, text in requests(base) if who == "main" and text.startswith("[tern-delegate]")]
++
++
++def two_workers(reload=False, busy=False):
++    """Start two workers that finish out of order; return the scenario prefix."""
++    scenario = lua("local w=cx.session:pane(cx.session:focused()); "
++                   "main=cx.agents:start({prompt="
++                   + ("'source-prompt [[busy-main]]'" if busy else "'source-prompt'")
++                   + ", cwd=w.cwd, command='tern acp main', how='replace_if_alone'})")
++    if not busy:
++        scenario += 'plugins expect "parent-background"\n'
++    else:
++        scenario += "wait 100\n"
++    scenario += lua("local p=plugins['tern-delegate']; "
++                    "local a=await(p.send('editor','ALPHA [[slow-alpha]]',{name='alpha',notify_parent=true})); "
++                    "local b=await(p.send('editor','BETA [[slow-beta]]',{name='beta',notify_parent=true})); "
++                    "assert(a.accepted and b.accepted, tern.json.encode({a, b}))")
++    scenario += "wait 200\n"
++    if reload:
++        scenario += f'plugins load "{ROOT}"\nwait 500\n'
++    scenario += lua("cx.layout:focus(main)") + 'wait 200\nplugins expect "slow-alpha-result"\n'
++    return scenario
++
++
++def assert_separate_completions():
++    return lua(
++        "local ms=cx.agents:transcript(main); local ai,bi=nil,nil; "
++        "for i,x in ipairs(ms) do local t=x.text or ''; "
++        "if not ai and t:find('Worker `alpha`',1,true) then ai=i end; "
++        "if not bi and t:find('Worker `beta`',1,true) then bi=i end end; "
++        "assert(ai and bi, 'missing completion headers, entries='..#ms); "
++        "assert(bi < ai, 'beta must be delivered before alpha: ai='..ai..' bi='..bi); "
++        "assert(ms[ai].text:find('slow-alpha-result',1,true) and ms[bi].text:find('beta-result',1,true), 'previews missing')")
++
++
++def assert_batched_completion():
++    return lua(
++        "local ms=cx.agents:transcript(main); local ai,bi=nil,nil; "
++        "for i,x in ipairs(ms) do local t=x.text or ''; "
++        "if t:find('workers finished while the main session was busy',1,true) then ai,bi=i,i end; "
++        "if not ai and t:find('Worker `alpha`',1,true) then ai=i end; "
++        "if not bi and t:find('Worker `beta`',1,true) then bi=i end end; "
++        "assert(ai and bi and ai == bi, 'expected one batched notice for both workers'); "
++        "local t=ms[ai].text; "
++        "assert(t:find('Worker `alpha`',1,true) and t:find('Worker `beta`',1,true), 'batch lost worker identity'); "
++        "assert(t:find('Worker `beta`',1,true) < t:find('Worker `alpha`',1,true), 'batch order changed'); "
++        "assert(t:find('slow-alpha-result',1,true) and t:find('beta-result',1,true), 'batch previews missing')")
++
++
++def concurrent(base, locale):
++    """Two workers finish out of order; each completion arrives as its own message."""
++    run(base, two_workers() + assert_separate_completions(), locale)
++    calls = notices(base)
++    # tern plugin test runs the scenario once per theme.
++    assert len(calls) == 4, calls
++    for beta, alpha in (calls[:2], calls[2:]):
++        assert "Worker `beta`" in beta and "beta-result" in beta, (beta, alpha)
++        assert "Worker `alpha`" in alpha and "slow-alpha-result" in alpha, (beta, alpha)
++
++
++def concurrent_reload(base, locale):
++    """A plugin reload between dispatch and completion loses neither notification."""
++    run(base, two_workers(reload=True) + assert_separate_completions(), locale)
++    calls = notices(base)
++    assert len(calls) == 4, calls
++    for beta, alpha in (calls[:2], calls[2:]):
++        assert "Worker `beta`" in beta and "beta-result" in beta, (beta, alpha)
++        assert "Worker `alpha`" in alpha and "slow-alpha-result" in alpha, (beta, alpha)
++
++
++def concurrent_busy(base, locale):
++    """Completions queued while the manager works arrive in one batch, per worker."""
++    run(base, two_workers(busy=True) + assert_batched_completion(), locale)
++    calls = notices(base)
++    assert len(calls) == 2, calls
++    for body in calls:
++        assert "2 workers finished" in body, body
++        assert "Worker `beta`" in body and body.find("Worker `beta`") < body.find("Worker `alpha`"), body
++        assert "slow-alpha-result" in body and "beta-result" in body, body
++
++
+ if __name__ == "__main__":
+     if len(sys.argv) == 3:
+         agent(*sys.argv[1:])
+     else:
+-        for test in (scrolling, layout, carly, picker):
++        for test in (scrolling, layout, carly, picker, concurrent, concurrent_reload, concurrent_busy):
+             for locale in ("en", "zh"):
+                 print(f"Testing {test.__name__} ({locale})", flush=True)
+                 with tempfile.TemporaryDirectory(prefix="td-", dir="/tmp") as folder:
+diff -r a/tests/test_cli.py b/tests/test_cli.py
+--- a/tests/test_cli.py	2026-12-30 01:42:35.708981530 +0000
++++ b/tests/test_cli.py	2026-12-30 01:42:35.710352051 +0000
+@@ -239,6 +239,29 @@
+         self.assertEqual(wait["name"], "warm")
+         self.assertEqual(wait["cwd"], str(self.cwd))
+ 
++    def test_notify_parent_downgrade_is_reported(self):
++        cli = runpy.run_path(str(CLI))
++        class FakeEndpoint:
++            def __init__(self, notify):
++                self.notify = notify
++            def call(self, payload, *, bridge_timeout=30):
++                if payload["op"] == "ls":
++                    return {"ok": True, "workers": []}
++                return {"ok": True, "name": "warm", "pane": 9, "turn_id": "t1", "role": "editor",
++                        "scope": "personal", "placement": "child_tab", "notify_parent": self.notify}
++        args = cli["parse_args"](["send", "editor", "next round", "--name", "warm", "--notify-parent"])
++        cfg = self.write_config()
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            cli["cmd_send"](args, cfg, FakeEndpoint(False))
++        self.assertIn("will NOT notify the parent pane", err.getvalue())
++        self.assertIn("Started warm worker", out.getvalue())
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            cli["cmd_send"](args, cfg, FakeEndpoint(True))
++        self.assertNotIn("will NOT notify", err.getvalue())
++        self.assertIn("Will notify parent pane", out.getvalue())
++
+     def test_cli_command_grammar(self):
+         result = self.cli("--help")
+         self.assertEqual(result.returncode, 0, result.stderr)

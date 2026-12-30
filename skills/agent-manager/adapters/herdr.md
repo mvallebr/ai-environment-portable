@@ -68,6 +68,37 @@ hc label <terminal> task=<proj>#<issue> role=reviewer
 - `--on <machine>` runs the worker on another machine; `--outlive-parent` keeps
   it alive if the parent ends; `--cwd` sets the worktree.
 
+## Parallel orchestration in herdr
+
+`hc run --bg` starts a worker without occupying the manager. A child worker's
+completion notes are typed into the parent by default (only `--no-notify` or
+`notes = false` suppresses them), so the manager's event source is the same:
+act on the completion for that worker and issue, never wait for unrelated
+workers before doing so. Use `hc send <worker> "<task>"` without `--wait` when
+several issues are live; `--wait` occupies the manager for that one turn.
+
+If notes are disabled or a note was missed, `hc wait --children any --json`
+(from the manager's herdr terminal, optionally with a timeout) is the fallback
+event source: it returns on the next turn end, blocked, error or exit of *any*
+child, not on one specific worker, so the manager can process that issue and
+loop. `hc wait <terminal>` is the narrower form for the single turn you cannot
+proceed past. `hc events --children-of <parent> --json` streams the same facts
+when a long-lived watcher is preferable.
+
+- `hc ls --json` gives each worker's `state` and `turn` counter; treat a
+  worker whose `turn` advanced past your processed value as news to read with
+  `hc read <terminal>`. There is no turn id string; the per-issue record needs
+  the worker name/label plus the last processed `turn`.
+- Reconcile after a missed event, app restart, or `--no-notify` child with
+  `hc ls --all` + `hc read <terminal>`; a finished worker whose result you have
+  not processed is an incident, not silence to ignore.
+- Never poll single workers with sleeps: completion notes are the primary
+  event source, and each returned note is acted on before anything unrelated;
+  `hc wait --children any` is the loop fallback.
+- Record per-issue state and the finalization gate from the manager skill;
+  unpushed finished work still triggers an owner push/merge request in the
+  same turn.
+
 ### Dedicated OS/setup worker: `os-cfg`
 
 All OS-configuration, harness-configuration and setup-repository work uses the
@@ -76,10 +107,10 @@ worktree):
 
 ```sh
 hc run --bg --name os-cfg --cwd "$HOME/ai-environment-portable" omp
-hc send os-cfg "<brief>" --wait
+hc send os-cfg "<brief>"            # its child notes/events reach the manager
 
-# follow-up: same worker/session
-hc send os-cfg "<follow-up>" --wait
+# follow-up: same worker/session (--wait only when no project loop is live)
+hc send os-cfg "<follow-up>"
 ```
 
 Do not create `<project>-<issue>-coder`/`-reviewer` workers for OS or

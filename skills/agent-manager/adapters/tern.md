@@ -35,7 +35,11 @@ session serves all repositories; do not create a session per repository.
   live follow-ups and concurrent waits safe across Tern plugin reloads. Re-run
   `scripts/tern-delegate-patch.sh --apply` after updating the plugin; the
   script stages/tests the patches outside the watched plugin folder, writes one
-  short batch (one reload), and waits for the bridge to settle.
+  short batch (one reload), and waits for the bridge to settle. Patch `0003`
+  reports a silently downgraded `--notify-parent` and adds live out-of-order,
+  busy-parent and reload-spanning completion tests; see
+  `ai-environment-portable/docs/tern-delegate-patches.md` for the inventory
+  and known limitations.
 - Git Tasks pane (optional) lists issues/PRs of selected repositories and
   creates worktrees/agent tabs; the manager drives workers through
   `tern-delegate` so worker names and history stay predictable.
@@ -49,22 +53,22 @@ history):
 # coder, harness omp — working default route
 tern-delegate send coder "<task brief>" --name <proj>-<issue>-coder \
   --title "<proj>#<issue> · coder" --cwd "<worktree>" \
-  --model minimax/DeepSeek-Flash:max --wait
+  --model minimax/DeepSeek-Flash:max --notify-parent
 
 # reviewer, read-only, first turn is the standby checklist — pass the model
 # route of the reviewer selected by review-loop/reviewer-policy.yaml
 # (table in references/reviewers.md; policy default: luna-reviewer)
 tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
   --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly \
-  --model openai-codex/gpt-6-luna --wait
+  --model openai-codex/gpt-6-luna --notify-parent
 # other policy reviewers use their route instead, e.g.
 #   astra-reviewer -> --model openai-codex/gpt-6.3-astra
 #   muse-reviewer  -> --model opencode-go/muse-ember-1.1
 #   deepseek-minimax-reviewer -> --model minimax/DeepSeek-Flash:max
 
 # follow-up in the same worker session: target the worker name only
-tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --wait
-tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
+tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --notify-parent
+tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-parent
 ```
 
 - **Follow-ups inherit the stored launch configuration.** A send whose target is
@@ -89,8 +93,6 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
   a review loop) and verify with `tern-delegate ls` afterward; do not stop
   workers because of a plugin reload.
 
-- Synchronous for a review loop: `--wait`; asynchronous: `--notify-parent`
-  (result returns to the manager pane when the turned turn finishes).
 - `--return-on-waiting` returns early when the worker asks a question or needs
   approval; answer with `tern-delegate answer ... <name>` or focus its tab.
 - Busy worker: `--on-busy queue` or `--on-busy interrupt`.
@@ -109,6 +111,101 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
   reviewer policy is applied per review via `--model`, never by a hard-coded
   role default.
 
+## Parallel orchestration in Tern
+
+`--notify-parent` is the normal mode when several issues are live. It returns
+immediately; when the manager pane is idle, Tern injects a message of the form
+
+```text
+[tern-delegate] Worker `<name>` finished (result=done, scope=personal, elapsed=..., turn_id=<id>).
+Full output: <path>
+
+Preview:
+<up to 900 chars>
+```
+
+Each completion names its worker and turn id, so it maps to one issue. If the
+manager is busy, completions queue and arrive as one message
+(`[tern-delegate] N workers finished while the main session was busy:`) with a
+`---` section and its own worker header per completion; process every section
+separately, in delivery order. Use `--wait` only for a single blocking turn
+that nothing else can proceed past — a plain `send --wait` occupies the manager
+while other workers finish.
+
+Per-worker, non-blocking primitives:
+
+- `tern-delegate ls --json` — each row has `state` (`working`, `idle`,
+  `waiting_input`, `exited`, `legacy`), `turn_id`, `model`, `queue_len`,
+  `readonly`, `placement`. An idle worker whose `turn_id` is missing from or
+  not recorded in the issue's processed set is finished work you have not
+  handled.
+- `tern-delegate wait <name> --turn-id <turn>` — waits only for that worker's
+  turn (or the current one when `--turn-id` is omitted). Completed-turn history
+  survives the worker's next turns but not a plugin reload; `wait` across a
+  reload is retried by the patched CLI.
+- `tern-delegate read <name>` / `read <name> --turn-id <turn>` — the result;
+  use the no-turn-id form after a reload or when the turn history was lost.
+- `tern-delegate answer ... <name>` — resolve a worker question immediately so
+  that issue can continue.
+
+After a reload or restart, reconcile before dispatching anything new: list the
+workers, compare every idle `turn_id` with the processed set, read and act on
+those you missed. See the manager skill's **Parallel orchestration** section for
+the per-issue state and finalization gate.
+
+## Known limitations (local patches 0001–0003)
+
+These are properties of the current local patch set, not upstream
+tern-delegate guarantees. Full inventory and verification commands:
+`ai-environment-portable/docs/tern-delegate-patches.md`.
+
+- **Tern-wide reload.** Tern watches the whole plugins folder and reloads
+  *every* plugin when any file there changes (changes batched over ~300ms).
+  The patched CLI retries `wait`/`ls`/`read`/`ping` for up to ~15s and waits
+  for worker restore, but an already-running older CLI (started before the
+  reload) can still fail once; rerun the command. Do not hand-edit plugin files
+  during a review loop; use `scripts/tern-delegate-patch.sh --apply`.
+- **Failed restore marks workers legacy.** Workers with a stored fingerprint
+  are re-verified on the next load; a legacy worker without a fingerprint must
+  be stopped and recreated (`tern-delegate stop <name>`, then a new dispatch
+  with the handoff brief).
+- **Plain send is not auto-resent.** A `send --notify-parent` accepted by the
+  bridge and interrupted by a reload is not retried or resent; check
+  `tern-delegate ls`, `wait`/`read` before sending again. Only
+  `send --wait` resumes waiting by turn id.
+- **Retry window ~15s.** A longer reload must be retried manually; the CLI then
+  reports that the plugin did not finish reloading.
+- **Local, not upstreamed.** Updating or reinstalling tern-delegate drops the
+  patches; re-run `scripts/tern-delegate-patch.sh --apply`. `bootstrap.ps1`
+  (Windows) does not apply them. Only the OMP driver is extended; Codex, Pi and
+  ACP behavior is unchanged by the patch set.
+- **Cold route lookup.** When `--model` is absent from `models.yml`, the OMP
+  driver spawns `omp models --json` once, bounded to 5s. That may create OMP's
+  `models.db` cache; if the lookup fails, it falls back to `models.yml`.
+- **Delivery waits for an idle manager.** Completions are injected only when
+  the manager pane is idle (not while working, and not while it waits for tool
+  input); otherwise they queue and arrive as the batch described above. That is
+  a queue, not an interrupt: treat a batch as one turn with several results.
+- **One-tick notice window.** A completion notice is queued one tick after the
+  turn settles. A plugin reload in that same tick can drop it because
+  completed-turn history is not persisted; the result is still recoverable from
+  the worker pane with `ls --json` and `read <name>`. Reconcile after every
+  reload instead of assuming silence means nothing finished.
+- **Pending queue cap.** A manager pane holds at most 16 pending completion
+  notices; beyond that a completion degrades to a `Worker finished · <name>`
+  toast. Recover those workers with `ls` + `read`.
+- **Silent notification downgrade.** If the notification target is
+  unavailable/unauthorized (main pane gone, different session or scope, send
+  issued outside the manager pane), the plugin still dispatches but without
+  notifying. Patch `0003` makes the CLI print
+  `Warning: worker '<name>' will NOT notify the parent pane`; treat it as a
+  failed async dispatch, not a success. Queued (`--on-busy queue`) and
+  interrupted sends have no turn yet and no warning; they keep the target
+  resolved at queue time.
+- **Failed delivery fallback.** If the parent session closed or changed while a
+  notice waited, the notice degrades to a toast; the result never becomes an
+  agent message. `ls`/`read` remain the recovery path.
+
 ### Dedicated OS/setup worker: `os-cfg`
 
 All OS-configuration, harness-configuration and setup-repository work uses the
@@ -118,10 +215,10 @@ worktree):
 ```sh
 tern-delegate send omp "<brief>" --name os-cfg \
   --cwd "$HOME/ai-environment-portable" \
-  --model minimax/DeepSeek-Flash:max --wait
+  --model minimax/DeepSeek-Flash:max --notify-parent
 
-# follow-up: same worker/session
-tern-delegate send os-cfg "<follow-up>" --wait
+# follow-up: same worker/session (use --wait only when no project loop is live)
+tern-delegate send os-cfg "<follow-up>" --notify-parent
 ```
 
 Do not create `<project>-<issue>-coder`/`-reviewer` workers for OS or

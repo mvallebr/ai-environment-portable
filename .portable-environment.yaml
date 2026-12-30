@@ -41,7 +41,7 @@ resources:
       path: skills/agent-manager
       scope: baseline
       targets: all-detected-supported-harnesses
-      purpose: manager playbook that delegates GitHub-issue tasks to persistent coder and reviewer workers, with review-loop policy/handoff, spikes, issue session references and Tern/herdr adapters
+      purpose: manager playbook that delegates GitHub-issue tasks to persistent coder and reviewer workers, orchestrates several issue loops concurrently with per-issue state and no fire-and-forget completion, with review-loop policy/handoff, spikes, issue session references and Tern/herdr adapters
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal
@@ -109,7 +109,7 @@ resources:
         plugin: tern-delegate
         path: extras/tern-delegate/patches/
         script: scripts/tern-delegate-patch.sh
-        purpose: let the OMP driver resolve --model routes from OMP's own catalog (openai-codex, opencode-go, ...), make live follow-ups inherit stored launch settings, and keep concurrent waits/sends safe across Tern plugin reloads
+        purpose: let the OMP driver resolve --model routes from OMP's own catalog (openai-codex, opencode-go, ...), make live follow-ups inherit stored launch settings, keep concurrent waits/sends and completion delivery safe across Tern plugin reloads, and report a downgraded --notify-parent; docs/tern-delegate-patches.md holds the limitations
     trust_note: community plugin code runs as the user with the user's credentials; review each README and source before applying
   entry_document: BOOTSTRAP.md
   plugins: []

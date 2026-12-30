@@ -23,9 +23,13 @@ Scope and non-goals:
 Constraints:
 - Follow the repository's AGENTS.md and review policy.
 - Run <checks/tests command> before reporting done.
-- Do not commit, push, open a PR or close the issue unless the manager asks.
+- Commit your work locally on the task branch; that commit is what gets
+  reviewed. Do **not** push, open a PR, merge or close the issue; the manager
+  asks the owner for push/merge approval.
 - If blocked or a decision exceeds this brief, stop and report the question.
 
 When done, return: summary of changes, files touched, checks/results, open
-questions, and the current commit/diff reference for the reviewer.
+questions, and the current commit sha/diff for the reviewer. Finished local
+commits are reported to the owner for push/merge approval; they must not sit
+unreported.
 ```

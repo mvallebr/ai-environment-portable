@@ -65,7 +65,7 @@ in `reviewer-policy.yaml` by passing its table route via `--model`:
 
 ```sh
 tern-delegate send reviewer "<brief>" --name <project>-<issue>-reviewer \
-  --cwd "<worktree>" --readonly --model <policy model route> --wait
+  --cwd "<worktree>" --readonly --model <policy model route> --notify-parent
 ```
 
 `reviewer-policy.yaml` remains unchanged and authoritative: Luna
@@ -92,13 +92,13 @@ explicitly asked for another configured role/harness (e.g. `codex`):
 # coder — first working route in the tern-delegate OMP catalog
 tern-delegate send coder "<task brief>" \
   --name <project>-<issue>-coder --title "<project>#<issue> · coder" \
-  --cwd "<worktree>" --model minimax/DeepSeek-Flash:max --wait
+  --cwd "<worktree>" --model minimax/DeepSeek-Flash:max --notify-parent
 
 # reviewer — pass the model route of the policy-selected reviewer from the
 # table above (policy default luna-reviewer -> openai-codex/gpt-6-luna)
 tern-delegate send reviewer "<reviewer standby brief>" \
   --name <project>-<issue>-reviewer --title "<project>#<issue> · reviewer" \
-  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --wait
+  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --notify-parent
 
 # opt-in and fallback policy reviewers use their own route, for example:
 #   astra-reviewer             -> --model openai-codex/gpt-6.3-astra
@@ -108,7 +108,8 @@ tern-delegate send reviewer "<reviewer standby brief>" \
 ```
 
 For follow-up rounds target the existing worker name only
-(`tern-delegate send <project>-<issue>-reviewer "Re-review commit abc..." --wait`):
+(`tern-delegate send <project>-<issue>-reviewer "Re-review commit abc..."
+--notify-parent`; use `--wait` only when no other worker is live):
 the CLI inherits the stored role, scope, cwd, model, effort, readonly, preset
 and pane, so do not repeat `--role/--cwd/--model/--readonly`; a conflicting
 explicit flag is rejected with an actionable error instead of changing the
@@ -137,6 +138,22 @@ back, or the user requests a model/harness change:
   resumes an already-running turn). Apply plugin changes only through
   `scripts/tern-delegate-patch.sh --apply`, verify with `tern-delegate ls`
   afterward, and do not stop or duplicate workers because of a reload.
+- **Per-issue review state.** Record the reviewer dispatch turn id, the coder
+  head/commit under review, the round, the score and the policy gate. Mark the
+  turn processed when the packet arrives; never track review state only in your
+  head across a reload or a long queue.
+- **Act on the packet immediately.** Below gate: send the findings to the same
+  coder worker in the same turn. At/above gate: request the owner's merge/close
+  approval and start the close report — don't wait for another issue's review or
+  worker. While the manager was busy, several packets can arrive batched; rate
+  each issue separately.
+- **Never hold a finished coder.** A coder that reports done is either sent to
+  its reviewer (checks pass) or answered for that issue. Unpushed local commits
+  trigger the owner push/merge request immediately, in parallel with the review.
+- **Multiple issues waiting on the owner** are reported as one numbered list,
+  each with issue, commit and exact action; never a single combined approval.
+- Do not push, merge or close on your own initiative; those are owner decisions
+  in this workflow, requested per issue with the commit/PR evidence.
 
 Prerequisites fixed by the portable setup: `omp` must be visible on the Tern
 host's PATH (link `~/.local/bin/omp -> ~/.local/share/tern/omp/bin/omp`;

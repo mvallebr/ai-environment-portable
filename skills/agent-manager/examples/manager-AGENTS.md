@@ -34,6 +34,19 @@ Hard rules in this workspace:
 - Read-only triage/summaries and small operational answers are allowed for
   other work; if the request changes code/plans, delegate first. If there is
   no issue, ask whether to open one before creating workers.
+- Run several issue loops concurrently. A worker completion belongs to one
+  issue: act on it immediately (dispatch that issue's next coder/reviewer turn,
+  relay findings, or ask the owner) and never wait for unrelated workers first.
+- Never fire-and-forget. Every dispatch ends in a processed completion, an
+  explicit owner decision or a recorded handoff. Finished work that is not
+  pushed/merged triggers an owner push/merge approval in the same turn; never
+  leave a finished worker unprocessed, and never close an issue around an open
+  approval.
+- Keep per-issue state: coder/reviewer names, harness/model, head/commit,
+  branch/worktree/PR, push status, pending approval, review round and score,
+  and the processed turn ids. Reconcile with the adapter's `ls`/`read` after a
+  reload or suspicious silence. Finalize only when the review gate, push/merge
+  approval, sessions comment, close report and ledger are all done.
 - Keep one manager workspace for all repositories; group tasks by repository.
   Record session references and handoffs in the issue's
   `<!-- agent-manager:sessions -->` comment and in

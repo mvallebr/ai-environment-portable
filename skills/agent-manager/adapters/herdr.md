@@ -100,6 +100,19 @@ when a long-lived watcher is preferable.
   the same turn the issue reaches its landing decision, and the manager executes
   the approved push/PR/merge/close.
 
+### Worker questions in their own terminal
+
+herdr has no OMP `ask` form. A worker asking a routine clarification or decision
+writes a short question in its own terminal pane (context, 2-4 options and
+consequences) and ends the turn; the owner focuses that worker terminal and
+types the answer there; the worker continues on its next turn. The manager
+records worker/pane, may point the owner to the terminal in one line, and keeps
+other loops moving; it must not copy, answer or relay the question. Plan/scope/
+acceptance changes and push/PR/merge/close remain manager-owned owner decisions.
+If a harness in this path has its own verified question UI, use that; otherwise
+the typed text question is the fallback. Completion notes still reach the
+manager, after the turn.
+
 ### Owner decision presentation
 
 herdr has no OMP `ask`-form path. Use the compact text package in

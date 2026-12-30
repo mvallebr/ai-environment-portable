@@ -8,6 +8,12 @@ worker brief. Routine review findings, implementation details, choices inside
 the task brief, and a one-line permission to open an issue never use this
 package; a permission question follows the manager skill's **Issue policy**.
 
+A worker clarification or routine decision is **not** an owner-decision
+request. The worker asks in its own pane (`templates/worker-question.md`); the
+owner answers there, and the manager records worker/pane without copying,
+asking or answering it. This package is only for manager-owned push/PR/merge/
+close, plan/scope/acceptance changes, setup-issue permission, and similar.
+
 ## Presentation: form first
 
 When the harness has a structured HTML form (omp's `ask` in the manager's main

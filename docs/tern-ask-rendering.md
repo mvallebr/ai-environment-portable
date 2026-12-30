@@ -1,26 +1,39 @@
 # Tern ask-form rendering — verified capabilities, limits and fallbacks
 
-This is the Tern-specific evidence for the manager's form-first owner
-decisions. The shared rule is in `skills/agent-manager/SKILL.md` and
-`templates/owner-decision.md`; Tern details stay here and in
+This is the Tern-specific evidence for owner-decision and worker-question
+ask forms. The shared rules are in `skills/agent-manager/SKILL.md`, the
+templates and `docs/tern-worker-questions.md`; Tern details stay here and in
 `skills/agent-manager/adapters/tern.md`.
 
 Verified on 2026-12-30 against **Tern 1.0.7 (e66a2e0)** and **omp 19.9.0** on
-this workstation. A main OMP session rendered HTML forms with omp's `ask`
-tool; a Tern pane displayed the form in its native surface/dock. All test data
-was synthetic (`owner/repo#123`).
+this workstation. A main OMP session and real `tern-delegate` worker panes
+rendered HTML forms with omp's `ask` tool; Tern displayed the form in the
+session's native surface/dock. All test data was synthetic (`owner/repo#123`/
+`#124`).
 
 ## Where the form runs
 
-- The manager's main OMP session has the `ask` tool. Its HTML form opens in the
-  Tern pane's `tv-dock` as a native surface.
-- Tern-delegate per-issue workers are launched with an explicit
-  `--tools read,edit,write,bash,grep,glob` (read-only workers get
-  `read,grep,glob`). That list **does not include `ask`**. Verified with
-  `tern inspect` and `tern process` for a live worker. Workers cannot put a
-  form in front of the owner; the manager asks from its own main session.
-- The manager must be the one to call `ask`. A worker that needs a decision
-  reports the question in its turn; the manager turns it into the owner form.
+- OMP's `ask` form opens in the pane of whichever OMP session calls it: the
+  manager's main session for manager-owned decisions, or a worker's own
+  child-tab pane for worker questions.
+- `tern-delegate` adds an explicit `--tools` list only for restricted workers
+  (`--readonly` or `--no-subagents`). An **unrestricted OMP worker** gets OMP's
+  default tools, including `ask`. Verified live with a real `tern-delegate`
+  worker (`tern process` showed no `--tools`): its form opened in the worker
+  pane, the owner clicked B + Submit, the worker received `{"path":"b"}` and
+  resumed.
+- Patch `0004-omp-worker-ask.patch` adds `ask` to both restricted lists:
+  `read,grep,glob,ask` for `--readonly`, and
+  `read,edit,write,bash,grep,glob,ask` for `--no-subagents`. Verified live with
+  real workers in both modes.
+- A worker launched before 0004 keeps its frozen launch tool list. A worker
+  launched **before** 0004 with `--no-subagents`/`--readonly` cannot ask until
+  it is stopped and recreated with the handoff. The earlier `ask-render-test`
+  was a real `tern-delegate` worker restricted this way, **not** a subagent;
+  its blocked completion was the old tool list, not a renderer limit.
+- The manager does not relay a worker question. The owner focuses the worker
+  tab and answers there; the manager receives the completion after the turn
+  via `--notify-parent`, not when the form opens.
 
 ## What renders in a Tern form
 
@@ -49,10 +62,12 @@ Observed live in the Tern pane. "Live" means the form was open and
 | `<img>` inside a table cell | Falls back to its `alt` text in the option row; no image node. |
 | `<img>` inside a `<label>` | Documented by `ask` as `alt`-only; not separately exercised because the workflow never puts a preview there. |
 
-The form surface is in the dock. `tern capture <block> --surfaces` can show
-some text but is not the complete form; use `tern ctl tree` (and `dump`) after
-`tern focus <block>` for images, diagrams and controls. Wait for image loading:
-a capture can show `loading…` before the `sf-image` node exists.
+The form surface is in the session's dock. `tern capture <block> --surfaces`
+can show some text but is not the complete form; use `tern ctl tree` (and
+`dump`) after `tern focus <block>` for images, diagrams and controls. For a
+worker question, focus the worker pane; for a manager-owned decision, focus the
+manager pane. Wait for image loading: a capture can show `loading…` before the
+`sf-image` node exists.
 
 ### Image transport
 
@@ -63,11 +78,13 @@ follow the TUI's terminal image protocol (Kitty/sixel/fallback); that path was
 not tested here. No terminal-image configuration is required for the Tern
 manager path.
 
-## Path rules verified in the manager workspace
+## Path rules verified
 
-- `ask` resolves a relative image path against the **ask session's cwd**; the
-  manager runs at `~/git/gestor`. A relative `preview.png` and an absolute
-  `file:///…` URL both rendered.
+- `ask` resolves a relative image path against the **ask session's cwd**. The
+  manager runs at `~/git/gestor`; a worker runs in its own worktree. A relative
+  `preview.png` and an absolute `file:///…` URL both rendered. Put a worker's
+  previews in its worktree (or use an absolute `file://`), not in the manager's
+  path.
 - The helper writes image URLs as absolute `file://` URLs, so a generated form
   does not depend on a cwd. Keep previews under
   `~/git/gestor/decision-previews/<issue>/` and clean them with the issue.
@@ -157,9 +174,10 @@ tern ctl tree | jq '.. | objects | select(.tag? == "svg" or ((.class? // "")|tes
 tern close <block>
 ```
 
-The manager's real form is opened by the manager itself with `ask`; no test tab
-is needed. The form's chat preamble stays one line; the form carries the short
-context and choices, and the issue comment carries the full package.
+Manager-owned owner-decision forms are opened by the manager itself with
+`ask`; worker questions are opened by the worker in its own pane. No test tab
+is needed for either. The manager form's chat preamble stays one line; the
+worker form needs no manager message at all.
 
 ## Observed vs inferred vs not tested
 
@@ -167,12 +185,17 @@ context and choices, and the issue comment carries the full package.
   images outside labels and table cells; a local screenshot block; inline SVG;
   generated composite SVG; Mermaid; booldeck card image and Mermaid;
   `<details>` flattening; table-cell image alt fallback; native
-  `sf-image`/`mfig` nodes; worker `--tools` list excludes ask.
+  `sf-image`/`mfig` nodes; an unrestricted worker form; a `--readonly` worker
+  form after 0004; a `--no-subagents` worker form after 0004; direct owner
+  B+Submit answers returning `{"path":"b"}` to the worker.
+- **Historical:** the pre-0004 `ask-render-test` was a real worker restricted
+  with `--no-subagents`/`--readonly`; its tool list had no ask.
 - **Inferred/documented:** image-in-label alt-only; remote image timeout and
-  formats; fieldsets-to-tabs; non-Tern TUI image protocols.
+  formats; fieldsets-to-tabs; non-Tern TUI image protocols; a fallback typed
+  reply in a worker pane after a non-ask question.
 - **Fetch-only:** `http(s)` image reached the local server but no rendered
   image node was observed; do not present it as a confirmed visual path.
 - **Not tested:** actual PNG capture of the live form (DOM/text only);
   confirmed `http(s)` rendering; a form with two top-level fieldsets;
   Kitty/sixel in a non-Tern TUI; ACP/RPC form rendering; a live-pane
-  screenshot command.
+  screenshot command; `--wait` on a worker question (it blocks the manager).

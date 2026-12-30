@@ -15,10 +15,21 @@ Read the issue and acceptance criteria. Prepare a review checklist covering:
 - each acceptance criterion and how it can be verified;
 - expected tests/checks and edge cases;
 - files/areas most likely to regress;
-- anything ambiguous that should be asked now.
+- anything ambiguous that should be asked now (a review question goes in your
+  packet; an owner clarification/routine product decision is asked directly in
+  this worker tab).
+
+Questions: routine clarifications and product decisions that the owner must
+make are asked in this worker pane with `ask` and a compact form
+(`templates/worker-question-ask.html`), not routed through the manager. If the
+question changes scope/plan/acceptance or needs push/merge/close, stop and
+report it to the manager. The reviewer remains read-only; `ask` is a UI tool,
+not a mutation.
 
 Do not review code yet — the coder has not delivered the first change. Reply
-with the checklist and any blocking question, then wait for the review request.
+with the checklist and any review question that belongs in the packet; if a
+question changes scope/plan/acceptance, report it to the manager, otherwise ask
+the owner directly in this tab. Then wait for the review request.
 On every review round return the structured packet: score 1-10, findings
 labeled by severity with file:line, questions, risks, and verdict
 (approve / changes requested). The manager relays findings to the coder

@@ -32,10 +32,16 @@ history across review rounds.
   per-project coder/reviewer workers. See the `os-cfg` section below.
 - **Never fire-and-forget.** A dispatch is not a result. Every worker turn you
   start must end in a processed completion, an explicit owner decision request,
-  or a recorded handoff. Finished work that is not pushed or merged triggers an
-  owner decision request for that issue alone, in the same turn it reaches its
-  landing decision (review gate and checks met where they apply); never let it
-  sit unreported.
+  a recorded worker question/wait, or a recorded handoff. Finished work that is
+  not pushed or merged triggers an owner decision request for that issue alone,
+  in the same turn it reaches its landing decision (review gate and checks met
+  where they apply); never let it sit unreported.
+- **Worker questions stay in the worker pane.** Routine clarifications and
+  decisions within the worker's task are asked by the worker in its own pane
+  (`ask` form, or a clear typed question and wait as the fallback). The manager
+  records the waiting worker, may point the owner to the tab in one line, and
+  continues other loops; it must not copy, answer or relay the question.
+  Plan/scope/acceptance changes and push/PR/merge/close remain manager-owned.
 - **Owner decisions: one issue per question, complete evidence, manager
   executes.** Ask as soon as each issue reaches its decision point, using
   `templates/owner-decision.md`; when one request is unanswered, queue the new
@@ -205,12 +211,22 @@ Each round:
    ledger (old worker/harness → new worker/harness, reason, session refs).
    The same rule applies when the coder's harness must change.
 
-Workers that ask questions or approvals: use the adapter's answer/steer path;
-escalate to the user when the decision exceeds the brief. A worker question
-that becomes an owner decision follows **Owner decisions**; never ask the user
-about routine implementation details.
+Workers that need a clarification or routine decision ask the owner directly
+in their own worker pane. The manager does not relay the question, the options
+or the answer. Use the adapter's answer/steer path only when the worker cannot
+reach the owner (last-resort fallback), or for technical steering inside the
+brief; never for a routine owner question. A question that changes plan/scope/
+acceptance or needs push/PR/merge/close follows **Owner decisions**. Never ask
+the user about routine implementation details.
 
 ## Owner decisions
+
+Worker clarifications and routine decisions are **not** owner-decision
+requests. They are answered in the worker's own pane
+(`templates/worker-question.md`) and recorded as `worker_questions`; do not put
+them in the owner-decision queue, copy them into chat or relay the answer.
+This package is only for manager-owned push/PR/merge/close, plan/scope/
+acceptance changes, setup-issue permission, and similar.
 
 A decision point is any moment an issue cannot progress without the owner's
 authority: landing finished work (push, PR with `Closes #N`, merge, close,
@@ -294,6 +310,9 @@ Keep one record per active issue in the ledger and in memory; the issue's
 - review round, last score, policy gate, reviewer turn id;
 - owner decisions in queue order: exact action, commit, state
   (`queued`, `asked`, `approved`, `held`, `changes-requested`) and timestamps;
+- worker questions waiting in their own pane: worker, pane, state
+  (`waiting`/`answered`) and a short topic (never the full question/options in
+  the owner-decision queue);
 - next action and who owes it (manager, coder, reviewer, owner).
 
 Update it on dispatch, on every completion, on every owner decision and at
@@ -317,7 +336,10 @@ order. In the same turn that a completion arrives:
   decision before the review gate — the review proceeds on the local commit.
   If remote CI or a PR review is the only way forward, ask that one issue's
   early authorization alone;
-- coder blocked or asking: answer within the brief or escalate that issue only;
+- coder blocked or asking: a routine question stays in the worker pane; record
+  worker/pane, point the owner to the tab in one line, and continue other
+  loops. Do not copy, answer or relay it. If it changes plan/scope/acceptance or
+  needs push/PR/merge/close, stop that issue and use **Owner decisions**;
 - reviewer below gate: send the findings to the same coder worker now;
 - reviewer at/above gate and checks pass: ask that issue's landing decision now
   (alone, with `templates/owner-decision.md`) and prepare the close report and
@@ -337,7 +359,9 @@ approvals list, numbered or otherwise.
   and only when no other live worker can finish meanwhile. In Tern,
   `tern-delegate wait <name> --turn-id <turn>` waits for that worker/turn only;
   a plain `send --wait` blocks the manager and is wrong whenever other issues
-  are active.
+  are active. Do not wait for a worker question: the owner answers in the
+  worker pane; dispatch with `--notify-parent` and let the completion arrive
+  after the turn.
 - After a reload, restart, or suspicious silence, reconcile before anything
   else: list workers with `tern-delegate ls --json`; any idle worker whose
   `turn_id` is missing from or not recorded in the processed set is
@@ -352,9 +376,11 @@ An issue is complete only when all of these hold: the reviewer gate is met with
 the policy's rounds, checks/tests pass, the owner decision is approved and the
 approved push/PR/merge/close is executed, the PR/issue is updated, the sessions
 comment and ledger are current, the close report is written and follow-ups are
-listed. If any item waits on the owner, mark the issue `waiting-owner` with the
-exact decision and report it; never close around an open decision and never
-leave finished or unpushed work unreported.
+listed. If a manager-owned decision waits, mark the issue `waiting-owner` with the
+exact decision and report it. If a worker waits for an owner answer in its own
+pane, record it under `worker_questions` and point the owner to the tab; do not
+put it in the owner-decision queue. Never close around an open manager decision
+and never leave finished or unpushed work unreported.
 
 ### Parallel dispatch hygiene
 
@@ -453,10 +479,12 @@ harness transcripts.
 More lifecycle detail and templates live beside this file:
 `templates/task-brief.md`, `reviewer-standby.md`, `review-packet.md`,
 `owner-decision.md`, `owner-decision-ask.html`, `owner-decision-deck.html`,
-`issue-state.md`, `handoff-summary.md`, `spike-brief.md`, `decision-report.md`,
-`close-report.md`, `examples/manager-AGENTS.md`,
-`examples/owner-decision.spec.json`, `examples/owner-decision-deck.spec.json`, `examples/owner-decision-before-after.md`,
-`examples/tern-delegate.toml`. The optional form/preview helper is
+`worker-question.md`, `worker-question-ask.html`, `issue-state.md`,
+`handoff-summary.md`, `spike-brief.md`, `decision-report.md`, `close-report.md`,
+`examples/manager-AGENTS.md`, `examples/owner-decision.spec.json`,
+`examples/owner-decision-deck.spec.json`,
+`examples/owner-decision-before-after.md`,
+`examples/worker-question-before-after.md`, `examples/tern-delegate.toml`. The optional form/preview helper is
 `scripts/owner-decision-preview.py`; the Tern adapter links its verified
 renderer guide.
 

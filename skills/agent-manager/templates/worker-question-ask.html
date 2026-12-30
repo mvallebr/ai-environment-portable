@@ -1,0 +1,37 @@
+<!--
+Worker question form. One question, one worker pane, owner answers here.
+Use `ask` once with this form. Keep the manager out of the loop.
+Prefer a code snippet or Mermaid/local image only when it helps compare options.
+Do not use <details> (it does not collapse in Tern); do not put images in labels
+or table cells. The answer resumes this worker in the same turn; no push/merge.
+-->
+<form>
+  <h1>{{short_question}}</h1>
+  <p><strong>Contexto:</strong> {{one_or_two_lines_context}}</p>
+
+  <!-- Optional, after the context: a short code snippet the owner needs.
+  <pre><code>{{escaped_code_snippet}}</code></pre>
+  -->
+
+  <!-- Optional visual: put it in its own block, never inside a label/table cell.
+  <p><img src="{{local_file_or_data_uri}}" alt="{{preview_alt}}"></p>
+  <pre class="mermaid">{{mermaid_source}}</pre>
+  -->
+
+  <p><strong>Escolha:</strong></p>
+  <p><label><input type="radio" name="answer" value="a" checked>
+    <strong>A — {{option_a}}</strong> → {{consequence_a}}</label></p>
+  <p><label><input type="radio" name="answer" value="b">
+    <strong>B — {{option_b}}</strong> → {{consequence_b}}</label></p>
+  <p><label><input type="radio" name="answer" value="c">
+    <strong>C — {{option_c}}</strong> → {{consequence_c}}</label></p>
+  <p>Use + Add note para registrar uma observação em qualquer opção.</p>
+
+  <p><strong>Se A:</strong> {{if_a}}</p>
+  <p><strong>Se B:</strong> {{if_b}}</p>
+  <p><strong>Se C:</strong> {{if_c}}</p>
+
+  <p>Sua resposta retoma este worker no mesmo turno. Nenhuma ação de push,
+  PR, merge, close ou cleanup será executada; se a resposta mudar plano/escopo,
+  o manager conduz a decisão.</p>
+</form>

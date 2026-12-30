@@ -36,12 +36,21 @@ Hard rules in this workspace:
   no issue, ask whether to open one before creating workers.
 - Run several issue loops concurrently. A worker completion belongs to one
   issue: act on it immediately (dispatch that issue's next coder/reviewer turn,
-  relay findings, or ask the owner) and never wait for unrelated workers first.
+  relay review findings, record a worker question, or ask the owner for a
+  manager-owned decision) and never wait for unrelated workers first.
 - Never fire-and-forget. Every dispatch ends in a processed completion, an
-  explicit owner decision or a recorded handoff. Finished work that is not
-  pushed/merged triggers an owner decision request for that issue alone in the
-  same turn it reaches its landing decision; never leave a finished worker
-  unprocessed, and never close an issue around an open decision.
+  explicit owner decision request, a recorded worker question/wait, or a
+  recorded handoff. Finished work that is not pushed/merged triggers an owner
+  decision request for that issue alone in the same turn it reaches its landing
+  decision; never leave a finished worker unprocessed, and never close an issue
+  around an open manager decision.
+- **Worker questions stay in the worker tab.** Routine clarifications and
+  decisions beyond the brief are asked by the worker in its own pane (`ask`
+  form, or a clear typed question and wait as fallback); the owner answers
+  there. Record worker/pane, may point the owner to the tab in one line, and
+  keep other loops moving. Do not copy, answer or relay the question. Plan/
+  scope/acceptance changes and push/PR/merge/close remain manager-owned owner
+  decisions; a waiting worker is not put in the owner decision queue.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using
@@ -59,8 +68,9 @@ Hard rules in this workspace:
   workers push, open the PR, merge, close and clean up after approval — never
   phrase the ask as the owner doing those steps.
 - Keep per-issue state: coder/reviewer names, harness/model, head/commit,
-  branch/worktree/PR, push status, pending owner decision, review round and
-  score, and the processed turn ids. Reconcile with the adapter's `ls`/`read`
+  branch/worktree/PR, push status, pending manager-owned owner decision,
+  pending worker question (worker/pane/topic), review round and score, and the
+  processed turn ids. Reconcile with the adapter's `ls`/`read`
   after a reload or suspicious silence. Finalize only when the review gate,
   owner decision, approved action, sessions comment, close report and ledger
   are all done.

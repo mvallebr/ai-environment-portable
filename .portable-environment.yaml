@@ -41,7 +41,7 @@ resources:
       path: skills/agent-manager
       scope: baseline
       targets: all-detected-supported-harnesses
-      purpose: manager playbook that delegates GitHub-issue tasks to persistent coder and reviewer workers, orchestrates several issue loops concurrently with per-issue state and no fire-and-forget completion, with one-issue-at-a-time form-first owner decisions (visual previews and an optional SVG/form helper), review-loop policy/handoff, spikes, issue session references and Tern/herdr adapters
+      purpose: manager playbook that delegates GitHub-issue tasks to persistent coder and reviewer workers, orchestrates several issue loops concurrently with per-issue state and no fire-and-forget completion, with one-issue-at-a-time form-first owner decisions (visual previews and an optional SVG/form helper), direct worker questions in the worker's own pane (managed-owner approvals stay with the manager), review-loop policy/handoff, spikes, issue session references and Tern/herdr adapters
   personal_omp_agents:
     path: extras/omp-agents
     scope: personal

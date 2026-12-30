@@ -51,6 +51,16 @@ one JSON object per update. This is a cache: rebuild it from the issue and
       "answered_at": "<iso or null>"
     }
   ],
+  "worker_questions": [
+    {
+      "worker": "<worker name>",
+      "pane": "<pane id or null>",
+      "topic": "<short topic; never the full question/options>",
+      "state": "waiting | answered",
+      "asked_at": "<iso>",
+      "answered_at": "<iso or null>"
+    }
+  ],
   "status": "active | waiting-owner | waiting-worker | closing | done",
   "next_action": "who owes the next step and what it is",
   "updated_at": "<iso>"
@@ -63,6 +73,15 @@ with a turn id outside this set is finished work you have not processed.
 
 For herdr, replace `turn_id`/`processed_turns` with the terminal's numeric
 `turn` counter from `hc ls --json`; the worker identity is its name/label.
+
+## Worker questions (direct in the worker pane)
+
+A worker clarification is not an owner decision. Record the worker, pane, short
+topic and `waiting|answered`; do not copy the question/options into chat, do not
+add it to the owner-decision queue, and do not answer it for the owner. The
+owner answers in the worker pane; the manager receives the completion after the
+turn. A manager-owned plan/scope/acceptance or push/PR/merge/close decision
+still uses the owner-decision queue below.
 
 ## Owner decision queue
 

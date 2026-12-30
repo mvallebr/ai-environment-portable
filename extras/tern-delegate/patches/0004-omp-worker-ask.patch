@@ -1,0 +1,33 @@
+--- a/py/drivers/omp.py
++++ b/py/drivers/omp.py
+@@ -14,8 +14,8 @@
+                      write_immutable_overlay)
+ from guards import classify, strict
+ 
+-READ_TOOLS = "read,grep,glob"
+-NO_AGENT_TOOLS = "read,edit,write,bash,grep,glob"
++READ_TOOLS = "read,grep,glob,ask"
++NO_AGENT_TOOLS = "read,edit,write,bash,grep,glob,ask"
+ NATIVE_CATALOG_TIMEOUT_SECONDS = 5
+ # OMP 19.1.1 discovers these MCP sources independently of the built-in --tools list.
+ OMP_MCP_PROVIDERS = [
+--- a/tests/test_drivers.py
++++ b/tests/test_drivers.py
+@@ -187,7 +187,7 @@
+         self.assertEqual(environment(cmd)["PI_CODING_AGENT_DIR"], str(self.profile))
+         args = shlex.split(cmd)
+         self.assertIn("--no-lsp", args)
+-        self.assertIn("read,grep,glob,goal", args)
++        self.assertIn("read,grep,glob,ask,goal", args)
+         path = Path(args[-1])
+         self.assertEqual(path.stat().st_mode & 0o777, 0o400)
+         content = json.loads(path.read_text())
+@@ -198,6 +198,8 @@
+         self.assertIn("--no-extensions", other)
+         self.assertIn("--no-skills", other)
+         self.assertNotIn("--no-lsp", other)
++        self.assertIn("read,edit,write,bash,grep,glob,ask", other)
++        self.assertNotIn("--tools", shlex.split(self.request(role="review")["command"]))
+         path.chmod(0o600)
+         with self.assertRaises(PolicyError):
+             self.request(role="review", readonly=True, goal=True, effort="low")

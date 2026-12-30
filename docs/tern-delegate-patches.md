@@ -12,6 +12,7 @@ release; they exist only where `scripts/tern-delegate-patch.sh --apply` ran.
 | `0001-omp-native-model-catalog.patch` | `py/drivers/omp.py`, tests | The OMP driver validates `--model` against OMP's own resolved catalog (`omp models --json`) in addition to `models.yml`, so built-in routes (`openai-codex/...`, `opencode-go/...`) work for workers while configured routes avoid the extra lookup. Untrusted PATH-shadowed `omp` binaries are skipped. |
 | `0002-concurrent-workers.patch` | `bin/tern-delegate`, `py/guards.py`, `window.luau`, tests | CLI retries `wait`/`ls`/`read`/`ping` across a Tern plugin unload (bounded ~15s), waits for worker restore, resumes `send --wait` by turn id after an unload, rejects a plain resent send with an in-flight error, and inherits the stored launch config on by-name follow-ups (conflicting `--cwd`/`--model`/`--readonly` are rejected). Tolerates empty/unprintable OMP display labels as an unobserved model. Exposes `restoring` in `ping`, retries a fingerprint-backed legacy restore on load, and keeps concurrent waits safe. |
 | `0003-concurrent-notifications.patch` | `bin/tern-delegate`, `tests/test_cli.py`, `tests/tern_integration.py` | Reports a silently downgraded `--notify-parent` (`Warning: worker '<name>' will NOT notify the parent pane`) instead of letting the manager believe it will be notified. Adds live integration scenarios: two workers finishing out of order, both active across `plugins load`, and completions queued while the manager is busy. |
+| `0004-omp-worker-ask.patch` | `py/drivers/omp.py`, `tests/test_drivers.py` | Adds `ask` to the restricted OMP tool lists: read-only workers get `read,grep,glob,ask`; `--no-subagents` workers get `read,edit,write,bash,grep,glob,ask`. Unrestricted workers already inherited OMP's default tools (including `ask`); this closes the two restricted paths. The tests assert the restricted lists and that the unrestricted command has no `--tools`. The worker's form opens in its own Tern pane; the owner answers there and the manager only receives the completion. |
 
 The patch script stages every unapplied patch in a temp copy **outside** the
 watched plugins folder, runs the plugin's Python tests there, installs all
@@ -76,6 +77,10 @@ are version-sensitive; on a newer Tern than the plugin's release they can fail
 for unrelated UI assertions. Run the three concurrent scenarios when checking
 the patch set.
 
+The 0004 unit assertions cover the restricted and unrestricted OMP tool lists;
+the live worker test and its limits are in
+[`tern-worker-questions.md`](tern-worker-questions.md).
+
 ## Known limitations and unresolved behavior
 
 1. **Tern-wide reload on any plugins-folder change.** Tern watches the whole
@@ -99,7 +104,9 @@ the patch set.
 5. **Patches are local and not upstreamed.** A tern-delegate update/reinstall
    drops them: re-run `scripts/tern-delegate-patch.sh --apply`. `bootstrap.ps1`
    (Windows) does not apply patches. Only the OMP driver is extended; Codex, Pi
-   and ACP driver behavior is unchanged.
+   and ACP driver behavior is unchanged. Patch 0004 is **launch-time only**: a
+   live worker keeps the tool list it started with, so a pre-0004 read-only or
+   no-subagent worker needs stop + handoff + recreate to gain `ask`.
 6. **Cold route lookup.** When `--model` is not in `models.yml`, the OMP driver
    spawns `omp models --json` once, bounded to 5s. That may create OMP's
    `models.db` cache; if the lookup fails it falls back to `models.yml` and the

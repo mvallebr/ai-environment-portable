@@ -93,8 +93,11 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-pa
   a review loop) and verify with `tern-delegate ls` afterward; do not stop
   workers because of a plugin reload.
 
-- `--return-on-waiting` returns early when the worker asks a question or needs
-  approval; answer with `tern-delegate answer ... <name>` or focus its tab.
+- `--return-on-waiting` (only with `--wait` and without `--notify-parent`)
+  returns early when the worker enters `waiting_input`. For a routine worker
+  question, do not answer it from the manager: point the owner to the worker
+  tab and continue. `tern-delegate answer` is a technical fallback, not the
+  normal path for worker questions.
 - Busy worker: `--on-busy queue` or `--on-busy interrupt`.
 - Retry/failure: `tern-delegate read <name>` then `tern-delegate retry <name>`.
 - Inspect/control: `ls`, `read <name>`, `show <name>` (right split),
@@ -113,12 +116,10 @@ tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-pa
 
 ## Ask forms in the manager pane
 
-The manager's **main OMP session** is the only place that can put an HTML
-`ask` form in front of the owner. Per-issue coder/reviewer workers launched by
-`tern-delegate` get an explicit `--tools read,edit,write,bash,grep,glob` (or
-`read,grep,glob` when read-only); `ask` is not in that list. Verified with
-`tern inspect`/`tern process` on a live worker. A worker that needs a decision
-reports the question in its turn; the manager turns it into the owner form.
+The manager's **main OMP session** presents manager-owned owner-decision forms
+(push/PR/merge/close, plan/scope/acceptance, setup-issue permission). It uses
+one chat line and the compact form; worker clarifications belong in the worker
+pane below, not here.
 
 - Build the compact form with `templates/owner-decision-ask.html` or
   `scripts/owner-decision-preview.py`; use `owner-decision-deck.html` or the
@@ -132,8 +133,7 @@ reports the question in its turn; the manager turns it into the owner form.
 - The form renders in the pane's `tv-dock`. `tern capture <block> --surfaces`
   may show text but is not proof of images or controls. For a live test form:
   `tern focus <block>`, then `tern ctl tree`/`tern ctl dump`; close the test
-  block with `tern close <block>`. Do not use a tern-delegate worker for the
-  test—it has no `ask`.
+  block with `tern close <block>`.
 - Paths: the manager runs at `~/git/gestor`; put previews under
   `decision-previews/<issue>/`. Relative paths and absolute `file://` URLs
   were verified; `data:` SVGs too. Keep images outside labels/table cells and
@@ -141,6 +141,46 @@ reports the question in its turn; the manager turns it into the owner form.
   Kitty/sixel setup is needed for this path.
 - Full verified matrix, limits and reproduction commands:
   `ai-environment-portable/docs/tern-ask-rendering.md`.
+
+## Worker questions in the worker pane
+
+Routine clarification and decision questions belong to the **worker's own tab**;
+the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
+
+- **Unrestricted OMP worker** (no `--readonly`/`--no-subagents`): the driver
+  adds no `--tools`; OMP's default tools include `ask`. Verified live: real
+  worker, form in its child tab, owner B + Submit, worker received
+  `{"path":"b"}`.
+- **Restricted worker**: patch `0004-omp-worker-ask.patch` adds `ask`:
+  `--readonly` gets `read,grep,glob,ask`; `--no-subagents` gets
+  `read,edit,write,bash,grep,glob,ask`. Verified live in both modes.
+- **Frozen launch**: a worker started before 0004 keeps its old tool list. A
+  pre-0004 `--readonly`/`--no-subagents` worker has no ask until stopped and
+  recreated with a handoff. The earlier `ask-render-test` was a real
+  `tern-delegate` worker restricted this way, not a subagent.
+- **Owner answer**: focus the worker's child tab (Rail, `tern-delegate show
+  <name>`, or `tern focus <pane>`) and submit/cancel in the native form; use
+  `+ Add note` per option. The worker receives the form data in the same turn
+  and resumes. `--notify-parent` delivers the completion after the turn; the
+  manager gets no notification when the form opens. Do not use `--wait` for a
+  worker that may ask; it blocks the manager.
+- **Manager's role**: a waiting worker is recorded as a worker question, not an
+  owner-decision request. The manager may point the owner to the tab in one
+  line and keep other loops moving; it must not paste the question/options or
+  answer it. Plan/scope/acceptance and push/PR/merge/close stay manager-owned.
+- **Fallback**: if ask is unavailable (subagent, other harness, or form render
+  failure), the worker writes a clear question in its pane and ends the turn;
+  the owner focuses the worker and types the answer there; the worker continues
+  on the next turn. Manager relay is the last resort and only when the worker
+  pane cannot be reached.
+- The worker question template is `templates/worker-question.md`; start from
+  `worker-question-ask.html` for a radio question, or reuse
+  `owner-decision-deck.html` for independent yes/no triage. Keep it short:
+  context first, options with consequences, notes; visuals only when verified.
+- Verify a live worker form: dispatch the worker with `--notify-parent` (not
+  `--wait`), `tern focus <pane>`, `tern ctl tree`/`dump`; the form is in the
+  worker's `tv-dock`. `tern capture --surfaces` is not the form. Full worker
+  evidence and reproduction: `ai-environment-portable/docs/tern-worker-questions.md`.
 
 ## Parallel orchestration in Tern
 
@@ -185,7 +225,7 @@ those you missed. See the manager skill's **Parallel orchestration** section for
 the per-issue state and finalization gate, and its **Owner decisions** section
 for how a finished issue is put to the owner.
 
-## Known limitations (local patches 0001–0003)
+## Known limitations (local patches 0001–0004)
 
 These are properties of the current local patch set, not upstream
 tern-delegate guarantees. Full inventory and verification commands:
@@ -210,7 +250,11 @@ tern-delegate guarantees. Full inventory and verification commands:
 - **Local, not upstreamed.** Updating or reinstalling tern-delegate drops the
   patches; re-run `scripts/tern-delegate-patch.sh --apply`. `bootstrap.ps1`
   (Windows) does not apply them. Only the OMP driver is extended; Codex, Pi and
-  ACP behavior is unchanged by the patch set.
+  ACP behavior is unchanged.
+- **0004 is launch-time only.** An already-running worker keeps the tool list it
+  was launched with; a pre-0004 read-only/no-subagent worker cannot use `ask`
+  until stopped and recreated with a handoff. The patch adds ask to new
+  restricted workers; unrestricted workers already had OMP defaults.
 - **Cold route lookup.** When `--model` is absent from `models.yml`, the OMP
   driver spawns `omp models --json` once, bounded to 5s. That may create OMP's
   `models.db` cache; if the lookup fails, it falls back to `models.yml`.

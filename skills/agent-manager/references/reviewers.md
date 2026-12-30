@@ -143,17 +143,24 @@ back, or the user requests a model/harness change:
   turn processed when the packet arrives; never track review state only in your
   head across a reload or a long queue.
 - **Act on the packet immediately.** Below gate: send the findings to the same
-  coder worker in the same turn. At/above gate: request the owner's merge/close
-  approval and start the close report — don't wait for another issue's review or
-  worker. While the manager was busy, several packets can arrive batched; rate
-  each issue separately.
+  coder worker in the same turn. At/above gate and checks passing: this issue
+  has reached its landing decision — ask the owner about that issue alone with
+  `templates/owner-decision.md` (evidence, exact action, consequences) and
+  prepare the close report; don't wait for another issue's review. While the
+  manager was busy, several packets can arrive batched; rate each issue
+  separately.
 - **Never hold a finished coder.** A coder that reports done is either sent to
-  its reviewer (checks pass) or answered for that issue. Unpushed local commits
-  trigger the owner push/merge request immediately, in parallel with the review.
-- **Multiple issues waiting on the owner** are reported as one numbered list,
-  each with issue, commit and exact action; never a single combined approval.
+  its reviewer (checks pass) or answered for that issue. Record finished local
+  commits in that issue's state and report its status; do not push or ask the
+  landing decision before the gate. Early push is its own decision, asked alone
+  and only when the issue cannot progress without it.
+- **One owner decision at a time.** If a request is unanswered and another
+  issue reaches its decision point, queue it and name only the queued issue
+  ids; ask the oldest next. Never send a numbered approvals list or a single
+  yes/no covering several issues.
 - Do not push, merge or close on your own initiative; those are owner decisions
-  in this workflow, requested per issue with the commit/PR evidence.
+  in this workflow, requested per issue with the commit/PR evidence. After
+  approval the manager and workers execute them and report the result.
 
 Prerequisites fixed by the portable setup: `omp` must be visible on the Tern
 host's PATH (link `~/.local/bin/omp -> ~/.local/share/tern/omp/bin/omp`;

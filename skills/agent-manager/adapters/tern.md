@@ -151,7 +151,8 @@ Per-worker, non-blocking primitives:
 After a reload or restart, reconcile before dispatching anything new: list the
 workers, compare every idle `turn_id` with the processed set, read and act on
 those you missed. See the manager skill's **Parallel orchestration** section for
-the per-issue state and finalization gate.
+the per-issue state and finalization gate, and its **Owner decisions** section
+for how a finished issue is put to the owner.
 
 ## Known limitations (local patches 0001–0003)
 

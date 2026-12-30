@@ -39,14 +39,25 @@ Hard rules in this workspace:
   relay findings, or ask the owner) and never wait for unrelated workers first.
 - Never fire-and-forget. Every dispatch ends in a processed completion, an
   explicit owner decision or a recorded handoff. Finished work that is not
-  pushed/merged triggers an owner push/merge approval in the same turn; never
-  leave a finished worker unprocessed, and never close an issue around an open
-  approval.
+  pushed/merged triggers an owner decision request for that issue alone in the
+  same turn the review gate is met; never leave a finished worker unprocessed,
+  and never close an issue around an open decision.
+- **Owner decisions: one issue at a time, complete evidence, manager
+  executes.** When an issue reaches a decision point, ask about that issue
+  alone (or queue it behind the one pending question) using
+  `templates/owner-decision.md`: summary by area, branch/HEAD/commits, diff
+  stat and files, checks and results, review rounds and scores, remaining
+  findings by severity with `file:line`, risks/limitations, decisions already
+  taken, exact action and what approval, hold or changes cause. Never combine
+  several issues into a numbered approvals list or one question. The owner
+  decides; the manager and workers push, open the PR, merge, close and clean up
+  after approval — never phrase the ask as the owner doing those steps.
 - Keep per-issue state: coder/reviewer names, harness/model, head/commit,
-  branch/worktree/PR, push status, pending approval, review round and score,
-  and the processed turn ids. Reconcile with the adapter's `ls`/`read` after a
-  reload or suspicious silence. Finalize only when the review gate, push/merge
-  approval, sessions comment, close report and ledger are all done.
+  branch/worktree/PR, push status, pending owner decision, review round and
+  score, and the processed turn ids. Reconcile with the adapter's `ls`/`read`
+  after a reload or suspicious silence. Finalize only when the review gate,
+  owner decision, approved action, sessions comment, close report and ledger
+  are all done.
 - Keep one manager workspace for all repositories; group tasks by repository.
   Record session references and handoffs in the issue's
   `<!-- agent-manager:sessions -->` comment and in

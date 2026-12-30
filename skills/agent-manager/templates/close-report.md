@@ -5,6 +5,7 @@ Task: <owner>/<repo>#<issue> — <title>
 Outcome: merged | closed without merge | cancelled
 Branch/PR: <branch> / <PR link>
 Head commit: <sha>
+Owner decision: <exact action authorized> — asked/answered <timestamps>
 
 What changed:
 - <file/area — summary>
@@ -15,6 +16,11 @@ Checks:
 Review rounds:
 - Round <N>: <reviewer harness/model> — score <score> — <verdict>
 - Handoffs: <old → new (reason)>
+
+Decisions taken during implementation:
+- <decision — why>
+Known risks/limitations:
+- <risk or unverified surface>
 
 Follow-ups suggested (not created):
 - <title> — <why>

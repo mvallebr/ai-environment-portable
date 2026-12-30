@@ -21,5 +21,8 @@ Proposed follow-up issues (not created):
 ```
 
 The reviewer of a spike checks evidence, alternatives and decision-readiness
-(not a code diff). The spike closes when the user accepts or rejects the
-recommendation; derived implementation issues need approval.
+(not a code diff). The manager puts the accept/reject decision to the owner for
+this spike alone, using `templates/owner-decision.md` with this report as the
+evidence. On acceptance it closes the spike, stops the workers and discards the
+throwaway branch; derived implementation issues need their own permission
+question, under Issue policy.

@@ -96,8 +96,9 @@ when a long-lived watcher is preferable.
   event source, and each returned note is acted on before anything unrelated;
   `hc wait --children any` is the loop fallback.
 - Record per-issue state and the finalization gate from the manager skill;
-  unpushed finished work still triggers an owner push/merge request in the
-  same turn.
+  unpushed finished work still triggers a one-issue owner decision request in
+  the same turn the review gate is met, and the manager executes the approved
+  push/PR/merge/close.
 
 ### Dedicated OS/setup worker: `os-cfg`
 
@@ -123,8 +124,10 @@ the replacement rule above with a handoff.
 - `herdr-kanban` board (plugin action/board in herdr-app or TUI, configured in
   `.herdr-kanban.toml`): GitHub Projects v2 + Issues columns Triage / Ready /
   In Progress / Review / Done; claiming a ticket creates an ephemeral worktree
-  and opens a herdr tab for the agent; `herdr-kanban done <issue>` rebases,
-  runs checks, pushes/opens review, moves the card and closes the issue.
+  and opens a herdr tab for the agent. `herdr-kanban done <issue>` rebases,
+  runs checks, pushes/opens review, moves the card and closes the issue; run it
+  only after the owner has approved that exact landing action for the issue,
+  and the manager executes it then.
 - Without herdr-kanban, the manager creates worktrees with
   `git worktree add ... -b task/<issue>-<slug>` and uses `gh` for issue
   comments/labels/PRs.

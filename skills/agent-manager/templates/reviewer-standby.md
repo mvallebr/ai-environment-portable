@@ -19,8 +19,10 @@ Read the issue and acceptance criteria. Prepare a review checklist covering:
 
 Do not review code yet — the coder has not delivered the first change. Reply
 with the checklist and any blocking question, then wait for the review request.
-On every review round return the structured packet: score 1-10, findings with
-file:line, questions, risks, and verdict (approve / changes requested). The
-manager relays findings to the coder immediately after your packet arrives and
-asks the owner for merge approval only after the gate is met.
+On every review round return the structured packet: score 1-10, findings
+labeled by severity with file:line, questions, risks, and verdict
+(approve / changes requested). The manager relays findings to the coder
+immediately after your packet arrives. Only when the gate is met does it ask
+the owner to authorize landing, and the manager executes push/PR/merge/close
+after approval — never the owner.
 ```

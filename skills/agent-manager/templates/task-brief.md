@@ -25,11 +25,19 @@ Constraints:
 - Run <checks/tests command> before reporting done.
 - Commit your work locally on the task branch; that commit is what gets
   reviewed. Do **not** push, open a PR, merge or close the issue; the manager
-  asks the owner for push/merge approval.
+  asks the owner to authorize landing and executes it after approval.
 - If blocked or a decision exceeds this brief, stop and report the question.
 
-When done, return: summary of changes, files touched, checks/results, open
-questions, and the current commit sha/diff for the reviewer. Finished local
-commits are reported to the owner for push/merge approval; they must not sit
+When done, return the evidence the owner decision needs:
+- summary by area (what changed and why);
+- files changed and `git diff --stat <base>...HEAD`;
+- commits (`git log --oneline <base>..HEAD`) and the HEAD sha;
+- checks run, with the command and result;
+- decisions taken during implementation, and why;
+- known risks/limitations and anything not verified;
+- open questions/follow-ups (do not create issues).
+
+Finished local commits are recorded in that issue's state. The manager asks the
+owner's landing decision only after the review gate is met; they must not sit
 unreported.
 ```

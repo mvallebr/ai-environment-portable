@@ -33,8 +33,15 @@ history across review rounds.
 - **Never fire-and-forget.** A dispatch is not a result. Every worker turn you
   start must end in a processed completion, an explicit owner decision request,
   or a recorded handoff. Finished work that is not pushed or merged triggers an
-  owner push/merge approval request in the same turn you learn it finished;
-  never let it sit unreported.
+  owner decision request for that issue alone, in the same turn the review gate
+  is met; never let it sit unreported.
+- **Owner decisions: one issue per question, complete evidence, manager
+  executes.** Ask as soon as each issue reaches its decision point, using
+  `templates/owner-decision.md`; when one request is unanswered, queue the new
+  issue behind it. Never combine several issues' approvals into a numbered list
+  or one question. The owner decides; the manager and workers perform the
+  approved push, PR, merge, close and cleanup. Never phrase the ask as the owner
+  doing those operations. See **Owner decisions**.
 - Read-only triage and summaries are fine for ordinary project work, but as
   soon as the request asks to change code, fix divergences in a plan, or review
   a plan/diff, create or continue the coder and reviewer workers for that issue
@@ -182,9 +189,11 @@ Each round:
    `max_loops`). Score below gate: send findings to the **same** coder worker,
    then re-review with the **same** reviewer worker. Each worker keeps its own
    context across rounds.
-4. Reviewer passes (and checks pass): if commits are still local, ask for push
-   approval; then ask for merge/close approval unless already pre-authorized
-   for that exact commit/action. Open the PR with `Closes #N` when asked.
+4. Reviewer passes (and checks pass): this issue has reached its landing
+   decision. Ask the owner to authorize the exact action (push, PR with
+   `Closes #N`, merge/close, cleanup) for this issue alone with
+   `templates/owner-decision.md`; execute only after approval. If the owner
+   already pre-authorized that exact commit and action, execute and report it.
 5. **Harness/model change or quota fallback**: a live worker's harness cannot be
    changed in place. Select the next reviewer per the policy (or the user's
    explicit harness), write a handoff with `templates/handoff-summary.md`
@@ -196,8 +205,58 @@ Each round:
    The same rule applies when the coder's harness must change.
 
 Workers that ask questions or approvals: use the adapter's answer/steer path;
-escalate to the user when the decision exceeds the brief. Never ask the user
+escalate to the user when the decision exceeds the brief. A worker question
+that becomes an owner decision follows **Owner decisions**; never ask the user
 about routine implementation details.
+
+## Owner decisions
+
+A decision point is any moment an issue cannot progress without the owner's
+authority: landing finished work (push, PR with `Closes #N`, merge, close,
+worktree cleanup, publish), choosing between landing options, accepting
+remaining findings or risks, closing without merge, or a scope change beyond
+the worker brief. Coder completion before the review gate is not a decision
+point: dispatch the reviewer and keep the issue moving. If remote CI or a PR
+review is the only way forward, ask for that early authorization alone; never
+fold the later landing actions into it.
+
+- **Ask with the complete request.** When no other request is pending, use
+  `templates/owner-decision.md` in the same turn the issue reaches its decision
+  point. Include the summary by area, branch, HEAD, commits, diff stat/files,
+  checks and results, review rounds and scores, remaining findings by severity
+  with `file:line`, known risks/limitations, decisions already taken, the exact
+  action requested, and what approval, hold or a change request causes.
+- **One issue, one question, one at a time.** Never group approvals for several
+  issues into a numbered list, a combined question or a single "ok". If a
+  request is still unanswered when another issue reaches a decision point,
+  queue the new one; name the queued issue ids as a status, never their asks,
+  and ask next (oldest first) as soon as the previous one is resolved. Other
+  issues keep working while one decision waits.
+- **The owner decides; the manager and workers execute.** Phrase the request as
+  authorization for the manager to push, open the PR, merge, close, clean up or
+  publish. Never say the owner "needs to push", "has push/PR/merge pending", or
+  otherwise imply the owner performs those operational steps. After approval,
+  execute the approved action, verify it, update the issue comment and ledger,
+  and report the result; write the close report only when the issue lands
+  (merge or close).
+- **Hold and changes are decisions.** A hold leaves the branch and commits
+  untouched, marks the issue `waiting-owner`, and blocks push/merge/close; a
+  change request returns the findings to the coder, then re-reviews, and asks
+  the landing question again with the new evidence. Never execute on an
+  ambiguous answer; restate the exact action first.
+- **No missing evidence, no ask.** If the coder report, reviewer packet,
+  checks or diff is incomplete, ask the responsible worker for it and wait;
+  do not send the owner a placeholder or a question whose outcome cannot be
+  decided from the evidence.
+
+A routine permission question such as "may I open an issue?" (including in the
+setup repository) still follows **Issue policy** and is asked directly, without
+this package. This package is for a decision on work already done or on a real
+scope/blocked choice.
+
+Record each request in `templates/issue-state.md` (`owner_decisions`) with the
+exact action, commit, queue time, ask time and answer. One unanswered request
+per issue at a time; a resolved decision opens the next queued one.
 
 ## Parallel orchestration
 
@@ -215,12 +274,14 @@ Keep one record per active issue in the ledger and in memory; the issue's
 - branch/worktree, base, current head/commit sha, diff reference;
 - last turn id per worker, marked processed once its completion was acted on;
 - PR number/URL and push status (`local-only`, `pushed <sha>`, `pr-open`,
-  `merged`), plus the merge/close approval;
+  `merged`), plus the owner decision and its execution;
 - review round, last score, policy gate, reviewer turn id;
-- pending owner decisions, each with its exact ask, issue and commit;
+- owner decisions in queue order: exact action, commit, state
+  (`queued`, `asked`, `approved`, `held`, `changes-requested`) and timestamps;
 - next action and who owes it (manager, coder, reviewer, owner).
 
-Update it on dispatch, on every completion, on every approval and at close.
+Update it on dispatch, on every completion, on every owner decision and at
+close.
 Never lose the processed turn ids on reload: reconcile them from the terminal
 adapter (see below) instead of assuming.
 
@@ -235,19 +296,22 @@ order. In the same turn that a completion arrives:
 - mark that issue's turn id processed;
 - coder done, checks pass: dispatch that issue's reviewer now — do not wait
   for any other worker or review;
-- coder done with local commits that are not pushed/merged: request the owner's
-  push/merge approval now, and keep the rest moving (the review can proceed in
-  parallel);
+- coder done with local commits that are not pushed/merged: record them in
+  that issue's state and report its status; do not push or ask for the landing
+  decision before the review gate — the review proceeds on the local commit.
+  If remote CI or a PR review is the only way forward, ask that one issue's
+  early authorization alone;
 - coder blocked or asking: answer within the brief or escalate that issue only;
 - reviewer below gate: send the findings to the same coder worker now;
-- reviewer at/above gate: request merge/close approval and start the close
-  report and checks;
+- reviewer at/above gate and checks pass: ask that issue's landing decision now
+  (alone, with `templates/owner-decision.md`) and prepare the close report and
+  checks; execute push/PR/merge/close only after approval;
 - worker error or rate limit: apply the policy fallback/handoff for that issue.
 
 Never park a finished worker "until later" and never require another worker's
-result first. If several owner decisions are pending, report them together as
-a numbered list — each with its issue, commit, exact action and consequence —
-and never bundle distinct approvals into one question or one "ok".
+result first. If several owner decisions are pending, follow **Owner decisions**:
+ask the oldest one alone and queue the rest; never report them as a combined
+approvals list, numbered or otherwise.
 
 ### Awaiting events without blocking others
 
@@ -269,12 +333,12 @@ and never bundle distinct approvals into one question or one "ok".
 ### Finalize each issue
 
 An issue is complete only when all of these hold: the reviewer gate is met with
-the policy's rounds, checks/tests pass, push/merge is approved and executed,
-the PR/issue is updated, the sessions comment and ledger are current, the close
-report is written and follow-ups are listed. If any item waits on the owner,
-mark the issue `waiting-owner` with the exact decision and report it; never
-close around an open approval and never leave finished or unpushed work
-unreported.
+the policy's rounds, checks/tests pass, the owner decision is approved and the
+approved push/PR/merge/close is executed, the PR/issue is updated, the sessions
+comment and ledger are current, the close report is written and follow-ups are
+listed. If any item waits on the owner, mark the issue `waiting-owner` with the
+exact decision and report it; never close around an open decision and never
+leave finished or unpushed work unreported.
 
 ### Parallel dispatch hygiene
 
@@ -323,23 +387,30 @@ production code. Suggest a spike when the issue has large uncertainty
 - Deliverable: `templates/decision-report.md` — findings, options,
   recommendation, cost/risks, next steps — in the issue comment and/or a
   `docs/spikes/<slug>.md` PR.
-- Close the spike when the user accepts or rejects the recommendation; create
-  derived implementation issues only with approval; stop workers and discard
-  the throwaway branch/worktree.
+- Close the spike when the user accepts or rejects the recommendation; put that
+  decision to the owner for this spike alone using
+  `templates/owner-decision.md` with the report as evidence. Create derived
+  implementation issues only with their own permission question; stop workers
+  and discard the throwaway branch/worktree.
 
 ## Close flow (task)
 
-1. Reviewer approves and checks/tests pass; PR body says `Closes #N`.
-2. If commits are still local, ask for explicit push approval first; then ask
-   for merge/close/publish approval unless the user already pre-authorized the
-   exact action and commit. Never push autonomously to "unblock" a review.
+1. Reviewer approves and checks/tests pass: this issue has reached its landing
+   decision. Unless the owner already pre-authorized that exact commit and
+   action, ask for this issue alone with `templates/owner-decision.md`; the PR
+   body says `Closes #N`.
+2. Execute only the approved action: push, open the PR with `Closes #N`,
+   merge/close, clean up. Never push autonomously to "unblock" a review. If the
+   owner holds, leave the branch and commits intact and mark `waiting-owner`; if
+   changes are requested, return to the review loop.
 3. When the PR is merged (or the user explicitly closes without merge): verify
    the issue closed; otherwise comment the close report and close it.
 4. Write `templates/close-report.md` into the issue comment / final report:
-   what changed, checks, PR, handoff history, follow-ups, session refs.
+   what changed, checks, PR, owner decision, risks/decisions, handoff history,
+   follow-ups, session refs.
 5. Update the ledger to done. By default stop both workers
    (`stop`); keep them warm only if the user wants follow-ups. Remove the
-   worktree/branch only after merge (or user approval); git history/PRs remain.
+   worktree/branch only after merge (or owner approval); git history/PRs remain.
 
 ## History and session references
 
@@ -365,8 +436,9 @@ harness transcripts.
 
 More lifecycle detail and templates live beside this file:
 `templates/task-brief.md`, `reviewer-standby.md`, `review-packet.md`,
-`handoff-summary.md`, `spike-brief.md`, `decision-report.md`,
-`close-report.md`, `examples/manager-AGENTS.md`, `examples/tern-delegate.toml`.
+`owner-decision.md`, `issue-state.md`, `handoff-summary.md`, `spike-brief.md`,
+`decision-report.md`, `close-report.md`, `examples/manager-AGENTS.md`,
+`examples/tern-delegate.toml`.
 
 ## Safety
 

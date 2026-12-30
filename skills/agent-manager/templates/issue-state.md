@@ -40,8 +40,16 @@ one JSON object per update. This is a cache: rebuild it from the issue and
     "gate": 8,
     "policy_reviewer": "luna-reviewer"
   },
-  "approvals": [
-    {"kind": "push-merge", "commit": "<sha>", "state": "pending | approved | rejected", "asked_at": "<iso>"}
+  "owner_decisions": [
+    {
+      "kind": "landing | push | pr | merge | close | cleanup | scope | publish",
+      "commit": "<sha>",
+      "action": "<exact action requested for this issue>",
+      "state": "queued | asked | approved | held | changes-requested",
+      "queued_at": "<iso>",
+      "asked_at": "<iso or null>",
+      "answered_at": "<iso or null>"
+    }
   ],
   "status": "active | waiting-owner | waiting-worker | closing | done",
   "next_action": "who owes the next step and what it is",
@@ -56,14 +64,17 @@ with a turn id outside this set is finished work you have not processed.
 For herdr, replace `turn_id`/`processed_turns` with the terminal's numeric
 `turn` counter from `hc ls --json`; the worker identity is its name/label.
 
-## Owner status block
+## Owner decision queue
 
-When several issues wait on the owner, report them as one numbered list:
+One issue per request, asked one at a time; `templates/owner-decision.md`
+defines the request shape. Keep one `owner_decisions` entry per ask and never
+present several issues' approvals as one list or one question.
 
-| # | Issue | Worker | Commit | Decision needed | Consequence |
-| --- | --- | --- | --- | --- | --- |
-| 1 | owner/repo#42 | repo-42-coder | `<sha>` | push `task/42-slug` + open PR | review can start on remote commit |
-| 2 | owner/repo#43 | repo-43-reviewer | `<sha>` | merge PR #17 / close | close report and cleanup |
-| 3 | owner/repo#44 | repo-44-coder | `<sha>` | decide scope change | worker stays blocked |
-
-Each row is a separate approval; never ask a single yes/no for all of them.
+- If no request is unanswered, ask the issue that just reached its decision
+  point.
+- If one is unanswered, queue the new issue and do not ask it yet; keep its
+  issue id visible in the queued-decision status.
+- When the pending answer arrives, execute only the approved action for that
+  issue, record it, then ask the oldest queued issue alone.
+- A status report may summarize several issues; it must not present a combined
+  approvals list.

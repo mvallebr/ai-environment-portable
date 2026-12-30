@@ -97,8 +97,8 @@ when a long-lived watcher is preferable.
   `hc wait --children any` is the loop fallback.
 - Record per-issue state and the finalization gate from the manager skill;
   unpushed finished work still triggers a one-issue owner decision request in
-  the same turn the review gate is met, and the manager executes the approved
-  push/PR/merge/close.
+  the same turn the issue reaches its landing decision, and the manager executes
+  the approved push/PR/merge/close.
 
 ### Dedicated OS/setup worker: `os-cfg`
 

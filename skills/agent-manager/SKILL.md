@@ -33,8 +33,9 @@ history across review rounds.
 - **Never fire-and-forget.** A dispatch is not a result. Every worker turn you
   start must end in a processed completion, an explicit owner decision request,
   or a recorded handoff. Finished work that is not pushed or merged triggers an
-  owner decision request for that issue alone, in the same turn the review gate
-  is met; never let it sit unreported.
+  owner decision request for that issue alone, in the same turn it reaches its
+  landing decision (review gate and checks met where they apply); never let it
+  sit unreported.
 - **Owner decisions: one issue per question, complete evidence, manager
   executes.** Ask as soon as each issue reaches its decision point, using
   `templates/owner-decision.md`; when one request is unanswered, queue the new
@@ -216,9 +217,11 @@ authority: landing finished work (push, PR with `Closes #N`, merge, close,
 worktree cleanup, publish), choosing between landing options, accepting
 remaining findings or risks, closing without merge, or a scope change beyond
 the worker brief. Coder completion before the review gate is not a decision
-point: dispatch the reviewer and keep the issue moving. If remote CI or a PR
-review is the only way forward, ask for that early authorization alone; never
-fold the later landing actions into it.
+point: dispatch the reviewer and keep the issue moving. Work without a reviewer
+gate (for example an `os-cfg` setup change) reaches its decision point when its
+checks pass and it is ready to land. If remote CI or a PR review is the only way
+forward, ask for that early authorization alone; never fold the later landing
+actions into it.
 
 - **Ask with the complete request.** When no other request is pending, use
   `templates/owner-decision.md` in the same turn the issue reaches its decision

@@ -40,8 +40,8 @@ Hard rules in this workspace:
 - Never fire-and-forget. Every dispatch ends in a processed completion, an
   explicit owner decision or a recorded handoff. Finished work that is not
   pushed/merged triggers an owner decision request for that issue alone in the
-  same turn the review gate is met; never leave a finished worker unprocessed,
-  and never close an issue around an open decision.
+  same turn it reaches its landing decision; never leave a finished worker
+  unprocessed, and never close an issue around an open decision.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using

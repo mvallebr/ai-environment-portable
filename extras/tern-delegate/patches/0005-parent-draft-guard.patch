@@ -1,0 +1,171 @@
+--- a/tsp.luau
++++ b/tsp.luau
+@@ -171,6 +171,21 @@
+ 	return nil
+ end
+ 
++local function composer_has_draft(cx: WindowCx, pane_id: number): boolean
++	local dock = read_root_node(cx, pane_id, "dock", { depth = 4, nodes = 384 })
++	if type(dock) ~= "table" then return false end
++	local draft = false
++	walk_nodes(dock, 0, function(n: any): boolean
++		if type(n) ~= "table" or n.k ~= "editor" then return false end
++		local p = n.p
++		if type(p) ~= "table" or p.sendable ~= true then return false end
++		local text = spans_to_text(p.text)
++		if string.match(text, "%S") ~= nil then draft = true end
++		return false
++	end)
++	return draft
++end
++
+ local function read_composer_telemetry(cx: WindowCx, pane_id: number): (string?, string?, string?)
+ 	local meter, control = read_composer_nodes(cx, pane_id, "j")
+ 	if meter == nil and control == nil then
+@@ -1314,6 +1329,7 @@
+ 	clip_utf8_bytes = clip_utf8_bytes,
+ 	utf16_len = utf16_len,
+ 	read_composer_telemetry = read_composer_telemetry,
++	composer_has_draft = composer_has_draft,
+ 	waiting_summary = waiting_summary,
+ 	interactive_card = function(cx: WindowCx, pane: number): InteractiveCard?
+ 		local node, id, role = resolve_interactive_surface(cx, pane)
+--- a/window.luau
++++ b/window.luau
+@@ -103,6 +103,8 @@
+ local completed: { [number]: { Turn } } = {}
+ local pending_notices: { [number]: { ParentNotice }? } = {}
+ local notice_retry_timers: { [number]: TimerHandle } = {}
++local draft_retry_timers: { [number]: TimerHandle } = {}
++local retry_parent_prompts: ((WindowCx, number) -> ())? = nil
+ local unbound_notices: { Result } = {}
+ local restoring: { [number]: boolean } = {}
+ local restore_checks: { [Worker]: string } = {}
+@@ -1157,10 +1159,19 @@
+ 	end
+ end
+ 
++local function clear_draft_retry(parent_pane: number)
++	local timer = draft_retry_timers[parent_pane]
++	if timer then
++		timer:cancel()
++		draft_retry_timers[parent_pane] = nil
++	end
++end
++
+ local function clear_parent_notices(parent_pane: number?, closed_session: number?)
+ 	local changed = false
+ 	if parent_pane ~= nil then
+ 		clear_notice_retry(parent_pane)
++		clear_draft_retry(parent_pane)
+ 		if pending_notices[parent_pane] ~= nil then
+ 			pending_notices[parent_pane] = nil
+ 			changed = true
+@@ -1194,6 +1205,26 @@
+ 	return flushing_parent[parent_pane] == true or (list ~= nil and #list > 0)
+ end
+ 
++local function parent_has_composer_draft(cx: WindowCx, parent_pane: number): boolean
++	local ok, draft = pcall(function()
++		return tsp.composer_has_draft(cx, parent_pane)
++	end)
++	return ok and draft == true
++end
++
++local function defer_parent_prompt(cx: WindowCx, parent_pane: number): boolean
++	if not parent_has_composer_draft(cx, parent_pane) then return false end
++	if not draft_retry_timers[parent_pane] then
++		draft_retry_timers[parent_pane] = tern.timer(500, function(next_cx)
++			draft_retry_timers[parent_pane] = nil
++			if next_cx and not unloading and retry_parent_prompts then
++				retry_parent_prompts(next_cx, parent_pane)
++			end
++		end)
++	end
++	return true
++end
++
+ local function notice_fallback(cx: WindowCx, notice: ParentNotice, reason: string?)
+ 	tern.log.warn("tern-delegate notice fallback:", notice.kind, notice.worker, reason or "unknown", notice.result_path or "")
+ 	if notice.kind == "completion" then
+@@ -1217,6 +1248,7 @@
+ 	local agent = agent_at(cx, parent_pane)
+ 	if not agent and current_host(cx) ~= target.host then return false end
+ 	if agent and agent.state ~= "exited" and agent.state ~= "idle" then return false end
++	if defer_parent_prompt(cx, parent_pane) then return false end
+ 
+ 	local batch: { ParentNotice } = { head }
+ 	if head.kind == "completion" then
+@@ -4942,6 +4974,7 @@
+ 	if not episode.parent_message or episode.sending or has_pending_notices(worker.parent) then return end
+ 	local parent = agent_at(cx, worker.parent)
+ 	if not parent or parent.state ~= "idle" then return end
++	if defer_parent_prompt(cx, worker.parent) then return end
+ 	episode.sending = true
+ 	tern.timer(0, function(next_cx)
+ 		if not next_cx or not still_waiting(next_cx, worker, episode) then return end
+@@ -5016,6 +5049,7 @@
+ 	if not fault.parent_message or fault.sending or has_pending_notices(worker.parent) then return end
+ 	local owner = agent_at(cx, worker.parent)
+ 	if not owner or owner.state ~= "idle" then return end
++	if defer_parent_prompt(cx, worker.parent) then return end
+ 	fault.sending = true
+ 	authorize_parent(cx, worker, function(later)
+ 		fault.sending = nil
+@@ -5032,6 +5066,16 @@
+ 	end)
+ end
+ 
++retry_parent_prompts = function(cx: WindowCx, parent: number)
++	flush_parent_notices(cx, parent)
++	for _, worker in pairs(workers) do
++		if worker.parent ~= parent then continue end
++		local state = runtime[worker.pane]
++		if state and state.waiting then flush_waiting(cx, worker, state.waiting) end
++		if state and state.fault then flush_fault(cx, worker, state.fault) end
++	end
++end
++
+ local function probe_fault(worker: Worker, turn: Turn?, finished: "done" | "failed" | "idle")
+ 	local state = worker_runtime(worker)
+ 	if state.fault_timer then state.fault_timer:cancel() end
+--- a/tests/tern_integration.py
++++ b/tests/tern_integration.py
+@@ -254,6 +254,28 @@
+     return scenario
+ 
+ 
++def parent_draft(base, locale):
++    """A completion waits while the parent composer holds a non-empty draft."""
++    tick = lua("for n=1,4 do pcall(function() await(plugins['tern-delegate'].list()) end) end")
++    scenario = lua("local w=cx.session:pane(cx.session:focused()); "
++                   "main=cx.agents:start({prompt='IDLE-PROMPT', cwd=w.cwd, command='tern acp main', "
++                   "how='replace_if_alone'})")
++    scenario += "wait 1200\nexpect-node .sf-editor\nclick \".sf-editor\"\ntype \"DRAFT-KEEP\"\nwait 300\n"
++    scenario += lua("local p=plugins['tern-delegate']; "
++                    "local a=await(p.send('editor','WORKER-PROMPT',{name='draft-guard',notify_parent=true})); "
++                    "assert(a.accepted, tern.json.encode(a))")
++    scenario += (tick + "wait 500\n") * 5
++    scenario += lua("cx.layout:focus(main)") + "key Enter\n" + (tick + "wait 500\n") * 5
++    run(base, scenario, locale)
++    main = [text for who, text in requests(base) if who == "main"]
++    assert len(main) % 3 == 0 and len(main) >= 6, main
++    for i in range(0, len(main), 3):
++        assert main[i] == "IDLE-PROMPT", main
++        assert main[i + 1] == "DRAFT-KEEP", main
++        assert main[i + 2].startswith("[tern-delegate]"), main
++        assert "Worker `draft-guard`" in main[i + 2], main
++
++
+ def assert_separate_completions():
+     return lua(
+         "local ms=cx.agents:transcript(main); local ai,bi=nil,nil; "
+@@ -315,7 +337,7 @@
+     if len(sys.argv) == 3:
+         agent(*sys.argv[1:])
+     else:
+-        for test in (scrolling, layout, carly, picker, concurrent, concurrent_reload, concurrent_busy):
++        for test in (scrolling, layout, carly, picker, concurrent, concurrent_reload, concurrent_busy, parent_draft):
+             for locale in ("en", "zh"):
+                 print(f"Testing {test.__name__} ({locale})", flush=True)
+                 with tempfile.TemporaryDirectory(prefix="td-", dir="/tmp") as folder:

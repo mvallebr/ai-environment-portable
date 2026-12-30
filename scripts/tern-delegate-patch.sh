@@ -9,6 +9,9 @@
 # out-of-order, queued (busy parent) and reload-spanning worker completions.
 # 0004 adds `ask` to the restricted OMP worker tool lists (read-only and
 # no-subagent), so a worker can put its question in its own Tern pane.
+# 0005 waits for a non-empty parent composer draft before delivering
+# completion, waiting or fault prompts, so notifications cannot overwrite the
+# owner's in-progress input.
 #
 # Tern watches the plugins folder and reloads every plugin on any change
 # (changes are batched over 300ms). This script validates patches and tests in
@@ -54,6 +57,7 @@ MARKERS=(
   "0002-concurrent-workers.patch|bin/tern-delegate|TRANSIENT_RETRY_SECONDS ="
   "0003-concurrent-notifications.patch|bin/tern-delegate|will NOT notify the parent pane"
   "0004-omp-worker-ask.patch|py/drivers/omp.py|READ_TOOLS = \"read,grep,glob,ask\""
+  "0005-parent-draft-guard.patch|window.luau|local function defer_parent_prompt"
 )
 marker_for() {
   local name="$1" entry
@@ -124,6 +128,9 @@ fi
 staging="$(mktemp -d "${TMPDIR:-/tmp}/tern-delegate-patch.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 cp -a "$PLUGIN_DIR/." "$staging/"
+# The installed package can carry runtime bytecode caches. The plugin tests
+# assert a clean package, so strip them from the staging copy only.
+find "$staging" -type d -name '__pycache__' -prune -exec rm -rf {} +
 
 CHANGED=()
 for patch_file in "${NEEDS[@]}"; do

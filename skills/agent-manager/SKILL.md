@@ -62,6 +62,18 @@ history across review rounds.
   feasible and the relevant viewports/themes/states. Prose alone is not
   evidence. If no runnable surface exists, state that limitation explicitly.
   Design Grill mockups are design proposals, not implemented-change evidence.
+- **Periodic worker reconciliation.** In a Tern manager workspace, the
+  setup-owned `agent-manager-check` plugin must ask you to reconcile all open
+  workers every 30 minutes while the manager window is active, immediately on
+  plugin reload or manager restart, and on actionable `agent_state` hints. The
+  reminder only says that a check is due and names states, never full worker
+  questions; run the read-only helper and re-query live adapter state. Record
+  waiting/input workers as worker questions and point the owner to their tab
+  in one line, process unprocessed idle turns immediately, ignore healthy
+  working workers, and never answer, focus or mutate a worker during the
+  check. Defer while you are waiting on an owner form; Herdr has no verified
+  scheduler in this setup and uses the manual/external fallback in its
+  adapter. See **Periodic worker check**.
 - Read-only triage and summaries are fine for ordinary project work, but as
   soon as the request asks to change code, fix divergences in a plan, or review
   a plan/diff, create or continue the coder and reviewer workers for that issue
@@ -530,6 +542,87 @@ Never park a finished worker "until later" and never require another worker's
 result first. If several owner decisions are pending, follow **Owner decisions**:
 ask the oldest one alone and queue the rest; never report them as a combined
 approvals list, numbered or otherwise.
+
+### Periodic worker check
+
+The setup-owned Tern plugin `agent-manager-check` is the real 30-minute
+trigger, not a prompt-only convention. It is linked from
+`extras/agent-manager-check` by `scripts/terminal-plugins.sh --apply`; it asks
+the manager's main agent to reconcile **all open workers**, not just the
+current issue. The manager still owns every action; the plugin and helper are
+read-only.
+
+- **Trigger:** while the manager Tern window is active, the plugin runs a
+  timer every 30 minutes, an immediate sweep about 1.5 s after load/reload or a
+  manager restart, and a debounced hint on actionable `agent_state` changes.
+  A plugin reload or Tern restart re-arms the timer because the window entry
+  runs again. The reminder is one OMP prompt listing state categories and
+  worker names only; it is not evidence and never contains the full question,
+  options or transcript. The manager must re-query live state.
+- **Manual path:** the palette command **Check workers now** (or the helper
+  below) runs the same read-only inventory. Use it for validation or when a
+  timer is not available:
+  ```sh
+  python3 "$HOME/ai-environment-portable/extras/agent-manager-check/check.py" \
+    --json --dry-run --manager-cwd "$HOME/git/gestor"
+  ```
+  If the plugin was installed as a copy instead of linked, use
+  `python3 "$(tern plugin dir)/agent-manager-check/check.py"`.
+- **Inventory:** run the helper and read its `workers` and `actionable`
+  arrays. It runs `tern-delegate ls --json` (all accessible warm workers,
+  including parked workers) and `tern agents --json --all-windows` (native
+  agent state), and excludes the manager pane. Pass
+  `--processed-turn WORKER=TURN` for every turn already in that issue's
+  `processed_turns`; an idle worker whose turn is not in the set is
+  unprocessed work. Record the helper's `manager` pane and `summary` in the
+  local `worker_check` state. Never trust the reminder's embedded names after
+  the helper finishes; state moves.
+- **Classify every worker:**
+  - `waiting_input` in native Tern state: waiting for the owner, even if
+    `tern-delegate ls` still says `working`/`idle`. A native `waiting_input`
+    wins. This includes a pending form or a question typed in the pane.
+  - `idle` with a turn outside the issue's processed set: unprocessed
+    completion; read it with `tern-delegate read <name>` (and the turn id when
+    available) and process it immediately, exactly as **Act on every
+    completion immediately** requires.
+  - `working`: healthy; leave it completely alone. Do not read, message,
+    focus or interrupt it during the check.
+  - `fault`/`delivery_error`, `exited`, `legacy`, or an actionable stale
+    state: record it and handle per this skill. Quota/429 still goes through
+    **Quota/429 worker recovery** and the owner choice; the check never
+    retries, stops or recreates automatically.
+  - `parked`: include it in inventory, but never unpark, message or focus it.
+    Surface it only when it is `waiting_input` or has an actionable stale
+    condition.
+- **Act without crossing the worker boundary:** a waiting worker is a
+  **worker question**. Record `worker_questions` (worker, pane, short topic,
+  `waiting|answered`), point the owner to the worker tab in one line, and
+  continue other loops. Never copy, answer, relay, submit or extract the
+  question/options, and never add it to a manager owner-decision form/queue.
+  Plan/scope/acceptance and push/PR/merge/close remain manager-owned, but a
+  waiting worker alone does not trigger an owner-decision request.
+- **Reconcile manager state:** compare live workers with the ledger and the
+  issue's sessions comment. A waiting worker absent from `worker_questions`
+  gets recorded; one recorded as waiting after it resumed/completed becomes
+  `answered` or its turn marked processed. Never leave a stale waiting record.
+  Mark `processed_turns` only after acting on the completion.
+- **Busy and restart:** the plugin asks only when the manager is `idle`. It
+  never interrupts a working turn or disturbs a `waiting_input` owner form;
+  new conditions remain pending and are consolidated into one reminder at the
+  next idle `agent_state`/timer. The plugin's dedupe state lives in its Tern
+  plugin KV, so unchanged conditions are not re-asked every 30 minutes; state
+  changes or a new turn produce a new condition. On reload/restart it re-arms
+  and sweeps immediately. The manager still re-queries before acting, so the
+  reminder is only a tick.
+- **No manager pane:** if the manager window is closed or its pane is not in
+  the manager workspace, skip safely; the plugin does not target `os-cfg` or
+  any unrelated agent. The owner can run the manual helper. In Herdr there is
+  no verified scheduler in this setup; use the manual/external fallback and
+  `hc ls`/`hc read` reconciliation in `adapters/herdr.md`.
+- **Never mutate in a check:** no `answer`, `send`, `retry`, `interrupt`,
+  `stop`, `park`, `--fresh`, focus, pane writes or form submission. Worker
+  mutations happen only through the normal manager flow after the relevant
+  owner/worker decision.
 
 ### Awaiting events without blocking others
 

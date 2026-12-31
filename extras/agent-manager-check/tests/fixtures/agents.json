@@ -1,0 +1,13 @@
+[
+  {"pane": 100, "cwd": "/home/manager", "state": "idle", "busy": false, "at_prompt": true, "title": "manager", "pid": 1000, "omp_session_file": "/tmp/manager-session.jsonl"},
+  {"pane": 11, "cwd": "/home/work/1", "state": "waiting_input", "busy": true, "at_prompt": true, "title": "proj#1 coder", "last_message": "PRIVATE QUESTION TEXT THAT MUST NOT BE COPIED"},
+  {"pane": 12, "cwd": "/home/work/1", "state": "idle", "busy": false, "at_prompt": true, "title": "proj#1 reviewer"},
+  {"pane": 13, "cwd": "/home/work/2", "state": "working", "busy": true, "at_prompt": true, "title": "proj#2 coder"},
+  {"pane": 14, "cwd": "/home/work/2", "state": "waiting_input", "busy": true, "at_prompt": true, "title": "proj#2 reviewer", "last_message": "PRIVATE PARKED QUESTION"},
+  {"pane": 15, "cwd": "/home/work/3", "state": "idle", "busy": false, "at_prompt": true, "title": "proj#3 coder", "delivery_error": "PRIVATE DELIVERY DETAIL"},
+  {"pane": 16, "cwd": "/home/work/3", "state": "exited", "busy": false, "at_prompt": false, "title": "proj#3 reviewer"},
+  {"pane": 17, "cwd": "/home/work/4", "state": "idle", "busy": false, "at_prompt": true, "title": "legacy worker"},
+  {"pane": 18, "cwd": "/home/work/4", "state": "idle", "busy": false, "at_prompt": true, "title": "proj#4 coder"},
+  {"pane": 19, "cwd": "/home/work/2", "state": "working", "busy": true, "at_prompt": true, "title": "proj#2 coder 2"},
+  {"pane": 20, "cwd": "/tmp/unrelated", "state": "idle", "busy": false, "at_prompt": true, "title": "unrelated agent", "last_message": "UNRELATED PRIVATE TEXT"}
+]

@@ -34,6 +34,20 @@ evidence and the reviewer to verify it against the diff before the manager asks
 landing. Design Grill mockups are design proposals, not implemented-change
 evidence. Details and templates live in the `agent-manager` skill.
 
+In a Tern manager workspace, run the periodic worker reconciliation from the
+setup-owned read-only trigger and helper (`agent-manager-check`): every 30
+minutes while the manager window is active, immediately after a plugin reload
+or manager restart, on an actionable `agent_state` hint, and whenever the
+owner runs **Check workers now**. Re-query `tern-delegate ls --json` and
+`tern agents --json --all-windows`; do not trust a stale reminder. Record
+waiting/input workers as worker questions and point the owner to their tab in
+one line; process unprocessed idle turns immediately; ignore healthy working
+workers; never answer, focus or mutate a worker during the check. If the
+manager is itself waiting on an owner form, defer the reminder. Herdr has no
+verified scheduler in this setup: use the manual/external fallback in
+`adapters/herdr.md`. Details and commands live in the `agent-manager` skill and
+its Tern adapter.
+
 For under-defined planning, run the Design Grill phase before implementation:
 the worker explores and builds concrete mockups, iterates with the owner in its
 own tab until explicit satisfaction, then the reviewer validates the spec/plan

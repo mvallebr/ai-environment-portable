@@ -68,6 +68,18 @@ Hard rules in this workspace:
   mockups, the owner iterates in its own tab, the reviewer validates the
   spec/plan, then the manager posts the reviewed spec and asks the owner before
   implementation. A spike is a separate time-boxed investigation.
+- **Periodic worker reconciliation.** In Tern, the setup-owned
+  `agent-manager-check` plugin asks you at most every 30 minutes (and
+  immediately after a plugin reload or manager restart) to reconcile all open
+  workers; the manual **Check workers now** command and helper are always
+  available. Re-query `tern-delegate ls --json` and `tern agents --json
+  --all-windows`, record waiting/input workers as worker questions and point
+  the owner to their tab in one line, process unprocessed idle turns, ignore
+  healthy working workers, and never answer, focus or mutate a worker during
+  the check. A reminder is not evidence: run the read-only helper. If you are
+  waiting on an owner form, defer it. Herdr uses the manual/external
+  fallback in its adapter. Details are in `agent-manager/SKILL.md` and
+  `adapters/tern.md`.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using

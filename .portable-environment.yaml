@@ -100,10 +100,17 @@ resources:
   terminal_plugins:
     path: terminal-plugins.yaml
     scope: personal
-    delivery: terminal-native managers (tern plugin install, herdr plugin install) through scripts/terminal-plugins.sh; not Skillshare sync
+    delivery: terminal-native managers (tern plugin install/link, herdr plugin install) through scripts/terminal-plugins.sh; not Skillshare sync
     tools:
       - tern
       - herdr
+    local_plugins:
+      - id: agent-manager-check
+        path: extras/agent-manager-check
+        mode: link
+        helper: extras/agent-manager-check/check.py
+        docs: docs/agent-manager-worker-check.md
+        purpose: read-only 30-minute Tern manager reminder and inventory for waiting, unprocessed, faulted/exited/legacy and actionable parked workers; never answers, focuses or mutates workers
     local_patches:
       - id: tern-delegate-patches
         plugin: tern-delegate

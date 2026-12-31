@@ -1,0 +1,8 @@
+schema = 1
+id = "agent-manager-check"
+name = "Agent Manager Check"
+version = "0.1.0"
+description = "Periodic, read-only reconciliation reminder for the agent-manager workspace."
+icon = "list"
+window = "window.luau"
+min_tern_version = "1.0.8"

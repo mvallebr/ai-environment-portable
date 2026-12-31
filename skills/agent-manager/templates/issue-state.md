@@ -71,10 +71,20 @@ one JSON object per update. This is a cache: rebuild it from the issue and
       "pane": "<pane id or null>",
       "topic": "<short topic; never the full question/options>",
       "state": "waiting | answered",
+      "condition_key": "<helper condition key>",
+      "turn_id": "<turn id or null>",
+      "stale_ls": true,
       "asked_at": "<iso>",
       "answered_at": "<iso or null>"
     }
   ],
+  "worker_check": {
+    "last_run_at": "<iso or null>",
+    "source": "timer | event | manual | completion | null",
+    "manager_pane": "<pane id or null>",
+    "actionable": ["<worker>:<reason>", "..."],
+    "last_admitted_at": "<iso or null>"
+  },
   "status": "active | waiting-owner | waiting-worker | closing | done",
   "next_action": "who owes the next step and what it is",
   "updated_at": "<iso>"
@@ -87,6 +97,12 @@ with a turn id outside this set is finished work you have not processed.
 
 For herdr, replace `turn_id`/`processed_turns` with the terminal's numeric
 `turn` counter from `hc ls --json`; the worker identity is its name/label.
+
+The Tern periodic check records `worker_check` and the helper's
+`condition_key`/`turn_id` per worker question. Reconcile `worker_questions`
+against the latest inventory on every timer/event/manual check: add a waiting
+worker not recorded, mark an answered/resumed one answered, and mark the turn
+processed only after acting on it. Healthy `working` workers stay inventory-only.
 
 ## Worker questions (direct in the worker pane)
 

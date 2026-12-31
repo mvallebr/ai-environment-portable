@@ -1,0 +1,3 @@
+# The plugin arms its initial timer on load; a headless wait lets it fire.
+# No manager pane exists here, so the timer must skip safely.
+wait 2500

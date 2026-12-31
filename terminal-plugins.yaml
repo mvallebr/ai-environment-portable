@@ -17,6 +17,10 @@ tern:
   - id: tern-delegate
     source: github.com/puppyapple/tern-delegate
     purpose: delegate tasks from a main session to persistent warm workers with a live panel and completion notices
+  - id: agent-manager-check
+    source: extras/agent-manager-check
+    link: true
+    purpose: periodic 30-minute read-only manager reminder for waiting, unprocessed, faulted and parked workers; it never answers, focuses or mutates a worker
 herdr:
   - id: herdr-kanban
     source: jellespijker/herdr-kanban

@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "parent_pane": 100,
+  "parent_cwd": "/home/manager",
+  "workers": [
+    {"name": "proj-1-coder", "role": "coder", "state": "working", "turn_id": "turn-wait", "pane": 11, "queue_len": 0, "parked": false, "readonly": false, "title": "proj#1 coder"},
+    {"name": "proj-1-reviewer", "role": "reviewer", "state": "idle", "turn_id": "turn-idle", "pane": 12, "queue_len": 0, "parked": false, "readonly": true, "title": "proj#1 reviewer"},
+    {"name": "proj-2-coder", "role": "coder", "state": "working", "turn_id": "turn-work", "pane": 13, "queue_len": 0, "parked": false, "readonly": false, "title": "proj#2 coder"},
+    {"name": "proj-2-reviewer", "role": "reviewer", "state": "idle", "turn_id": "turn-parked-wait", "pane": 14, "queue_len": 0, "parked": true, "readonly": true, "title": "proj#2 reviewer"},
+    {"name": "proj-2-coder-2", "role": "coder", "state": "working", "turn_id": "turn-parked-work", "pane": 19, "queue_len": 0, "parked": true, "readonly": false, "title": "proj#2 coder 2"},
+    {"name": "proj-3-coder", "role": "coder", "state": "idle", "turn_id": "turn-delivery", "pane": 15, "queue_len": 0, "parked": false, "readonly": false, "title": "proj#3 coder"},
+    {"name": "proj-3-reviewer", "role": "reviewer", "state": "idle", "turn_id": "turn-exit", "pane": 16, "queue_len": 0, "parked": false, "readonly": true, "title": "proj#3 reviewer"},
+    {"name": "legacy-worker", "role": "legacy", "state": "legacy", "turn_id": "", "pane": 17, "queue_len": 0, "parked": false, "readonly": false, "title": "legacy worker", "legacy": true},
+    {"name": "proj-4-coder", "role": "coder", "state": "idle", "turn_id": "turn-processed", "pane": 18, "queue_len": 0, "parked": false, "readonly": false, "title": "proj#4 coder"}
+  ]
+}

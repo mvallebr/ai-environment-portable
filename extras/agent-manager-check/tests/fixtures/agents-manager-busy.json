@@ -1,0 +1,4 @@
+[
+  {"pane": 100, "cwd": "/home/manager", "state": "waiting_input", "busy": true, "at_prompt": true, "title": "manager", "pid": 1000, "omp_session_file": "/tmp/manager-session.jsonl"},
+  {"pane": 11, "cwd": "/home/work/1", "state": "waiting_input", "busy": true, "at_prompt": true, "title": "proj#1 coder"}
+]

@@ -1,0 +1,5 @@
+# Load the window half, register the manual read-only command, and execute it.
+# A headless run has no manager pane, so this also checks the safe no-manager path.
+palette "Check workers now"
+key Enter
+wait 100

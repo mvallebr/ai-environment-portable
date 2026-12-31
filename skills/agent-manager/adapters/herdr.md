@@ -100,6 +100,36 @@ when a long-lived watcher is preferable.
   the same turn the issue reaches its landing decision, and the manager executes
   the approved push/PR/merge/close.
 
+### Periodic worker check
+
+Herdr has **no verified periodic plugin/timer trigger** in this setup, so do
+not claim one. Completion notes and `hc wait --children any --json` remain the
+primary event source. Reconcile after every completion, owner return or
+suspicious silence, and before any long idle period:
+
+```sh
+hc ls --json
+hc ls --all --json       # finished terminals too
+hc read <terminal>       # the changed worker, read-only
+```
+
+Classify and record exactly as in the Tern periodic check: a blocked/asking
+worker is a worker question (record worker/pane/topic, point the owner in one
+line, never copy/answer/relay); a finished turn beyond the per-issue processed
+counter is unprocessed work to read and process now; healthy working workers
+are left alone. Use `hc get` for metadata and `hc read` only when the live
+state/result is needed. Never use `hc send`, interrupt, kill or any pane write
+during the check.
+
+Safe fallback: run the inventory manually at least every 30 minutes while the
+workspace is active, or configure an **external** timer (for example a
+user-level systemd timer) whose action is a read-only inventory and a
+notification to the owner. A timer that sends a prompt into the manager's
+terminal would itself be a supported-path dependency; verify it on this
+machine before relying on it, and never make it send to, answer or mutate a
+worker. This limitation is documented rather than simulated with an assumed
+Herdr API.
+
 ### Worker questions in their own terminal
 
 herdr has no OMP `ask` form. A worker asking a routine clarification or decision

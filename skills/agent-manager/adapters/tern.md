@@ -180,6 +180,65 @@ Workers not on OMP (Codex/Pi/ACP) have no verified in-place model switch; offer
 A only. If the owner chooses A for any worker, use the normal handoff and
 replacement procedure.
 
+## Periodic worker check
+
+The portable setup links the read-only `agent-manager-check` Tern plugin from
+`extras/agent-manager-check`; it is the real periodic trigger for this skill:
+
+```sh
+# from the setup repository; links the tracked package (no copy)
+./scripts/terminal-plugins.sh --apply
+tern plugin list --json          # agent-manager-check should be ready
+```
+
+The plugin is loaded in every Tern window and acts only where an agent's cwd
+matches the manager workspace. It defaults to `$HOME/git/gestor` and can be
+overridden with `AGENT_MANAGER_CWD`; set `AGENT_MANAGER_PANE` when more than
+one agent shares that workspace. `AGENT_MANAGER_CHECK_INTERVAL_MS` exists for
+local testing; the default is 1800000 (30 minutes), with a 5-second floor. Do
+not lower it in normal use.
+
+- It runs an immediate read-only sweep about 1.5 seconds after plugin load or
+  reload/Tern restart, then every 30 minutes. It also schedules a debounced
+  hint on actionable `agent_state` changes.
+- It asks **only the manager's main OMP agent** (`cx.agents:try_ask`), never a
+  worker, `os-cfg` or an unrelated agent, and only while that agent is `idle`.
+  If the manager is `waiting_input` (an open owner form) or working, it defers;
+  pending conditions are consolidated into one reminder at the next idle
+  event/timer. It never interrupts or queues over a working turn.
+- It asks only for **new actionable conditions**, using dedupe state in the
+  plugin's Tern KV. Unchanged waiting/parked/working state is not asked again
+  every half hour. A turn/state/manager identity change is a new condition;
+  resolved conditions are pruned. On reload/restart the timer is re-armed and
+  the sweep re-checks against persisted dedupe.
+- The helper is `extras/agent-manager-check/check.py` (linked package path
+  when used by the plugin). It runs `tern-delegate ls --json` and `tern agents
+  --json --all-windows`, combines native `waiting_input`/`idle`/`working`/
+  `exited` state with delegate `turn_id`, `queue_len`, `parked`, `readonly`
+  and stale state, and reports only names/states — never question text or
+  transcripts. It is read-only in every mode.
+- Run it by hand for validation or when the plugin is unavailable:
+  ```sh
+  python3 "$HOME/ai-environment-portable/extras/agent-manager-check/check.py" \
+    --json --dry-run --manager-cwd "$HOME/git/gestor"
+  ```
+  The palette command **Check workers now** runs the same helper without
+  asking the manager. Pass `--processed-turn WORKER=TURN` (repeatable) for
+  every turn already in that issue's `processed_turns`; an idle turn outside
+  that set is unprocessed completion.
+- If a plugin was installed as a copy rather than linked, the helper is at
+  `"$(tern plugin dir)/agent-manager-check/check.py"`. If the manager window
+  has no manager agent, the plugin skips; manual checking is the fallback.
+  The plugin's 30-minute timer is Tern-specific; do not claim a scheduler in
+  another harness.
+
+Limits: the plugin is a manager reminder, not authorization to act on a
+worker. The manager must re-query live state, record `worker_questions`,
+point the owner to the worker tab in one line, process unprocessed turns, and
+never answer, focus, interrupt, retry or stop a worker during the check. The
+manager must remain in the Tern window where it can receive the prompt; a
+window with no manager agent does not get one.
+
 ## Ask forms in the manager pane
 
 The manager's **main OMP session** presents manager-owned owner-decision forms

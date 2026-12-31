@@ -12,10 +12,11 @@ while (($#)); do
     --help|-h)
       cat <<'EOF'
 Usage: scripts/terminal-plugins.sh [--apply]
-Reads terminal-plugins.yaml and installs missing plugins through the manager of
-each terminal (tern plugin install, herdr plugin install). Without --apply it
-only previews. Already installed plugin ids are skipped; existing plugins are
-never updated or forced.
+Reads terminal-plugins.yaml and installs or links missing plugins through the
+manager of each terminal (tern plugin install/link, herdr plugin install).
+Without --apply it only previews. Already installed plugin ids are skipped;
+existing plugins are never updated or forced. `link: true` entries link a
+package directory from this repository instead of copying it.
 EOF
       exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 64 ;;
@@ -31,11 +32,12 @@ MANIFEST="$ROOT/terminal-plugins.yaml"
 #     - id: NAME
 #       source: SOURCE
 #       ref: REF        (optional)
+#       link: true      (optional; source is a package directory in this repo)
 manifest_rows() {
   awk '
     function flush() {
-      if (tool != "" && id != "") print tool "\t" id "\t" source "\t" ref
-      id = ""; source = ""; ref = ""
+      if (tool != "" && id != "") print tool "|" id "|" source "|" link "|" ref
+      id = ""; source = ""; ref = ""; link = ""
     }
     /^[A-Za-z0-9_-]+:[[:space:]]*$/ { flush(); tool = $0; sub(/:.*/, "", tool); next }
     /^[[:space:]]*-[[:space:]]+id:/ {
@@ -45,12 +47,22 @@ manifest_rows() {
     }
     /^[[:space:]]+source:/ { source = $0; sub(/^[[:space:]]+source:[[:space:]]*/, "", source); next }
     /^[[:space:]]+ref:/ { ref = $0; sub(/^[[:space:]]+ref:[[:space:]]*/, "", ref); next }
+    /^[[:space:]]+link:/ { link = $0; sub(/^[[:space:]]+link:[[:space:]]*/, "", link); next }
     END { flush() }
   ' "$MANIFEST"
 }
 
+local_link_path() {
+  local source="$1"
+  case "$source" in
+    /*) printf '%s\n' "$source" ;;
+    "~/"*) printf '%s\n' "$HOME/${source:2}" ;;
+    *) printf '%s\n' "$ROOT/$source" ;;
+  esac
+}
+
 FAILURES=0
-while IFS=$'\t' read -r tool id source ref; do
+while IFS='|' read -r tool id source link ref; do
   [[ -n "$tool" && -n "$id" && -n "$source" ]] || continue
   case "$tool" in
     tern)
@@ -60,6 +72,24 @@ while IFS=$'\t' read -r tool id source ref; do
       fi
       if tern plugin list --json 2>/dev/null | grep -Eq "\"id\"[[:space:]]*:[[:space:]]*\"${id}\""; then
         printf 'Tern plugin %s is already installed; leaving it as is.\n' "$id"
+        continue
+      fi
+      if [[ "$link" == "true" ]]; then
+        link_dir=
+        link_dir="$(local_link_path "$source")"
+        if [[ ! -d "$link_dir" ]]; then
+          printf 'ERROR: Tern plugin %s local link target is missing: %s\n' "$id" "$link_dir" >&2
+          FAILURES=$((FAILURES + 1))
+          continue
+        fi
+        if ((APPLY)); then
+          if ! tern plugin link "$link_dir"; then
+            printf 'ERROR: Tern plugin %s failed to link from %s.\n' "$id" "$link_dir" >&2
+            FAILURES=$((FAILURES + 1))
+          fi
+        else
+          printf 'Would link Tern plugin %s: tern plugin link %s\n' "$id" "$link_dir"
+        fi
         continue
       fi
       if ((APPLY)); then

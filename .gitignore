@@ -27,3 +27,7 @@
 *.local.*
 .DS_Store
 Thumbs.db
+
+# Python bytecode (plugin/test helpers).
+__pycache__/
+*.py[cod]

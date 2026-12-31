@@ -9,6 +9,10 @@ Design Grill choice); the responsible worker asks those in its own pane.
 The preview image is block-level: never put it inside a <label> or table cell.
 Do not use <details> on Tern: it does not collapse there; keep the full record
 in the issue comment and only the essential evidence here.
+For a visual change, actual post-change screenshots are required test evidence:
+replace the optional visual-evidence slots below with block-level before/after
+images (relevant viewport/theme/state), or use the explicit limitation line.
+Do not use the composite option preview or a Design Grill mockup in their place.
 -->
 <form>
   <h1>{{title}}</h1>
@@ -16,6 +20,12 @@ in the issue comment and only the essential evidence here.
   <p>{{one_line_context}}</p>
 
   <p><img src="{{preview_svg}}" alt="Comparação visual das opções"></p>
+
+  <p><strong>Evidência visual do que mudou</strong>
+  {{visual_evidence_label}}</p>
+  <p><img src="{{visual_before}}" alt="{{visual_before_alt}}"></p>
+  <p><img src="{{visual_after}}" alt="{{visual_after_alt}}"></p>
+  <p><small>{{visual_evidence_note}}</small></p>
 
   <table>
     <tr><th>Fato</th><th>{{option_a_label}}</th><th>{{option_b_label}}</th></tr>

@@ -196,6 +196,12 @@ clarifications belong in the worker pane below, not here.
   the worker's pane (`worker-question.md`). Keep the pre-form context concise;
   never paste the full text package before the form. See the shared
   context-first rule.
+- For a visual change, the manager form and issue evidence must include actual
+  post-change screenshots as test evidence (block-level local images, before/
+  after where feasible, relevant viewports/themes/states). The composite
+  preview or Design Grill mockups do not replace implemented-change screenshots.
+  Verified Tern supports local PNG/SVG/file images outside labels/tables; fill
+  `visual_evidence` in the helper or the form's visual-evidence block.
 - Verified in Tern 1.0.7 / omp 19.9.0: radio + `+ Add note` + `Other…`,
   tables, block-level `<img>` (PNG/SVG/file/data), inline SVG, Mermaid, and
   booldeck cards with images/Mermaid. The booldeck applies to the worker

@@ -23,6 +23,15 @@ Scope and non-goals:
 Constraints:
 - Follow the repository's AGENTS.md and review policy.
 - Run <checks/tests command> before reporting done.
+- If this task changes a rendered surface (UI, layout, rendered copy, visual
+  affordance or state), capture post-change screenshots as test evidence with
+  the project's browser/Playwright or equivalent flow. Cover the changed
+  surfaces, before/after where feasible, and the relevant viewports/themes/
+  states. Store them under
+  `~/.local/state/agent-manager/research/<issue>/visual-evidence/` unless the
+  project has a documented evidence location; keep them out of the commit
+  unless the project requires checked-in artifacts. Include paths in the
+  completion. If no runnable surface exists, state that limitation explicitly.
 - Commit your work locally on the task branch; that commit is what gets
   reviewed. Do **not** push, open a PR, merge or close the issue; the manager
   asks the owner to authorize landing and executes it after approval.
@@ -54,6 +63,9 @@ When done, return the evidence the owner decision needs:
 - files changed and `git diff --stat <base>...HEAD`;
 - commits (`git log --oneline <base>..HEAD`) and the HEAD sha;
 - checks run, with the command and result;
+- for a visual change: screenshot evidence paths, viewport/theme/state coverage,
+  before/after mapping to the diff, and the browser/Playwright command used;
+  or an explicit no-runnable-surface limitation;
 - decisions taken during implementation, and why;
 - known risks/limitations and anything not verified;
 - open questions/follow-ups (do not create issues).

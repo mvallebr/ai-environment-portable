@@ -126,7 +126,35 @@ The picture is at the top of the decision path; the facts table is next; the
 evidence and findings are below and can be scrolled. The full record (all
 commits, file list, full findings, follow-ups, handoff history) is in the issue
 comment; the form's last line points there. A screenshot may be added as a
-block-level `<img>` per option, but it is optional.
+block-level `<img>` per option, but it is optional for a non-visual decision.
+
+### Visual change: screenshots are required test evidence
+
+When this decision lands a **visual change**, the generated form must include
+the actual modified surface, not only the composite option preview or a prose
+description. Use `visual_required: true` and a `visual_evidence` entry per
+changed surface/viewport/theme:
+
+```json
+{
+  "visual_required": true,
+  "visual_evidence": [
+    {
+      "label": "After — 390px dark",
+      "before": "<path>/before-390-dark.png",
+      "after": "<path>/after-390-dark.png",
+      "viewport": "390x844",
+      "theme": "dark",
+      "state": "empty error"
+    }
+  ]
+}
+```
+
+The helper renders each path as a block-level `<img>`; put the same paths/links
+in the issue comment. The reviewer must have checked the screenshots against
+the diff before this form is asked. If the change is non-visual or has no
+runnable surface, use `visual_evidence_note` with that explicit limitation.
 
 ### Booldeck is a worker question, not this manager form
 
@@ -144,6 +172,7 @@ offers a fix-or-accept finding option. See
 | Title and exact action | `<h1>` and the bold exact-action line |
 | Summary of what changed | "O que mudou" list |
 | Branch, HEAD, commits, diff, checks, review | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |
+| Visual-change screenshots and limitation | block-level before/after `<img>` blocks near the top of the form; paths/links in the issue comment; or explicit non-visual/no-surface note |
 | Resolved findings and severity/file:line (evidence only) | "Findings restantes" list; no fix/accept option |
 | Risks/limitations | "Riscos/limitações" line |
 | Decisions already taken | "Decisões já tomadas" line |

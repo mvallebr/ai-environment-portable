@@ -58,6 +58,8 @@ one JSON object per update. This is a cache: rebuild it from the issue and
       "commit": "<sha>",
       "action": "<exact action requested for this issue>",
       "state": "queued | asked | approved | held | changes-requested",
+      "visual_evidence": ["<screenshot path or link>", "..."],
+      "visual_evidence_note": "<non-visual or no-runnable-surface reason; null when evidence applies>",
       "queued_at": "<iso>",
       "asked_at": "<iso or null>",
       "answered_at": "<iso or null>"

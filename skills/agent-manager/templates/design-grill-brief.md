@@ -161,6 +161,9 @@ any overflow before asking the owner.
 - Explore code instead of asking the owner what the code answers. Ask only
   product/experience decisions; plan/scope/acceptance changes go to the
   manager.
+- Mockups are design evidence for this phase. They do not replace the
+  post-implementation screenshots required before landing a visual change; the
+  later code loop captures actual changed surfaces.
 - The final spec must have no open owner decisions and no unimplementable
   assumptions.
 

@@ -121,9 +121,12 @@ images, SVG, Mermaid or collapsible details render). Before the compact package
 or any owner-facing question, state concise context in chat first; the required
 fields and context-first rule are in the shared steering. A bare package/
 question or only a one-line preamble is not acceptable. Keep the pre-form
-context concise; keep the full package in the issue comment. If a visual
-artifact is useful, give its path or link in the issue instead of claiming it
-renders. The one-issue, complete-evidence and manager-executes rules are
+context concise; keep the full package in the issue comment. For a visual
+change, the compact package must still carry post-change screenshots as test
+evidence (before/after where feasible, relevant viewports/themes/states) via
+paths/links in the issue; do not replace them with prose and do not claim they
+render in herdr. If there is no runnable surface, state that limitation
+explicitly. The one-issue, complete-evidence and manager-executes rules are
 unchanged.
 
 ### Dedicated OS/setup worker: `os-cfg`

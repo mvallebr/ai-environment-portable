@@ -17,6 +17,10 @@ Spec fields (all strings unless noted):
   options: [{value, label, summary, recommended?, screenshot?,
              facts?: {label: value}, effect?, tone?}, ...]
   findings: [{severity, location, note}, ...]    # form mode
+  visual_required?: boolean          # true for a rendered change
+  visual_evidence?: [{label?, path?, before?, after?, viewport?, theme?,
+                      state?, note?}, ...]
+  visual_evidence_note?: string      # explicit non-visual/no-surface reason
   risks: [string, ...]
   decisions: [string, ...]
   if_hold, if_changes, execution_note?, notes_instruction?
@@ -225,6 +229,36 @@ def evidence_table(rows: list[dict[str, Any]]) -> str:
     return f"<table>{body}</table>"
 
 
+def visual_evidence_block(items: list[dict[str, Any]], note: str, cwd: Path) -> str:
+    if not items and not note:
+        return ""
+    parts: list[str] = []
+    if note:
+        parts.append(f"<p><strong>Evidência visual:</strong> {esc(note)}</p>")
+    for item in items:
+        label = str(item.get("label") or "Evidência visual")
+        meta = " · ".join(
+            str(item[key]) for key in ("viewport", "theme", "state") if item.get(key)
+        )
+        parts.append(f"<p><strong>{esc(label)}</strong>{(' — ' + esc(meta)) if meta else ''}</p>")
+        has_before = item.get("before")
+        for key, caption in (
+            ("before", "Antes"),
+            ("after", "Depois"),
+            ("path", "Depois" if has_before else "Evidência"),
+        ):
+            value = item.get(key)
+            if not value:
+                continue
+            uri = asset_uri(str(value), cwd)
+            alt = str(item.get("alt") or f"{label} — {caption}")
+            parts.append(f"<p><strong>{esc(caption)}</strong></p>")
+            parts.append(f'<p><img src="{esc(uri)}" alt="{esc(alt)}"></p>')
+        if item.get("note"):
+            parts.append(f"<p>{esc(item['note'])}</p>")
+    return "\n".join(parts)
+
+
 def findings_block(findings: list[dict[str, Any]]) -> str:
     if not findings:
         return "<p><strong>Findings restantes:</strong> nenhum.</p>"
@@ -268,6 +302,12 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
     )
     areas = [str(x) for x in (spec.get("areas") or [])]
     evidence_rows = list(spec.get("evidence") or [])
+    visual_required = bool(spec.get("visual_required"))
+    visual_items = list(spec.get("visual_evidence") or [])
+    visual_note = str(spec.get("visual_evidence_note") or "")
+    if visual_required and not visual_items and not visual_note:
+        raise ValueError("visual_required needs visual_evidence or visual_evidence_note")
+    visual_block = visual_evidence_block(visual_items, visual_note, cwd)
     findings = list(spec.get("findings") or [])
     risks = [str(x) for x in (spec.get("risks") or [])]
     decisions = [str(x) for x in (spec.get("decisions") or [])]
@@ -299,9 +339,10 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
         f"<h1>{esc(title)}</h1>",
         f"<p><strong>{esc(ask)}</strong></p>" if ask else "",
         f"<p>{esc(context)}</p>" if context else "",
-        "<!-- The composite SVG is a preview; screenshots below are optional. -->",
+        "<!-- The composite SVG is a preview; the actual visual evidence below is required for a rendered change. -->",
         f'<p><img src="{esc(preview_uri)}" alt="Comparação visual das opções"></p>',
         *screenshot_blocks,
+        visual_block,
         option_table(options),
         "<p><strong>Escolha uma opção:</strong></p>",
         radios,

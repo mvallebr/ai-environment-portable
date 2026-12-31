@@ -24,6 +24,15 @@ in its own pane. The manager may record the worker/pane/topic and point the
 owner to the tab, but must not ask, relay, copy or fold those choices into an
 owner-decision form or queue. A fix-or-accept finding choice never belongs in a
 manager landing form. Details and templates live in the `agent-manager` skill.
+For a landing/merge approval of a **visual change** (UI, layout, rendered
+copy, visual affordance or other rendered surface), include post-change
+screenshots as test evidence in the owner decision: before/after where
+feasible, relevant viewports/themes/states, with paths/links in the form and
+issue evidence. Prose alone is not enough. If no runnable surface exists, state
+that limitation explicitly. Worker briefs require the coder to capture this
+evidence and the reviewer to verify it against the diff before the manager asks
+landing. Design Grill mockups are design proposals, not implemented-change
+evidence. Details and templates live in the `agent-manager` skill.
 
 For under-defined planning, run the Design Grill phase before implementation:
 the worker explores and builds concrete mockups, iterates with the owner in its

@@ -54,6 +54,14 @@ history across review rounds.
   or one question. The owner decides; the manager and workers perform the
   approved push, PR, merge, close and cleanup. Never phrase the ask as the owner
   doing those operations. See **Owner decisions**.
+- **Visual landing evidence.** For a visual change (UI, layout, rendered copy,
+  visible affordance, or any rendered surface), do not ask landing until the
+  coder has supplied post-change screenshots as test evidence and the reviewer
+  has checked them against the diff. Put them in the owner form (block-level
+  local images) and the issue evidence with paths/links: before/after where
+  feasible and the relevant viewports/themes/states. Prose alone is not
+  evidence. If no runnable surface exists, state that limitation explicitly.
+  Design Grill mockups are design proposals, not implemented-change evidence.
 - Read-only triage and summaries are fine for ordinary project work, but as
   soon as the request asks to change code, fix divergences in a plan, or review
   a plan/diff, create or continue the coder and reviewer workers for that issue
@@ -262,6 +270,8 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
   are updated, and the owner implementation decision is recorded. Design Grill
   choices are worker-level and asked in the coder's tab; only plan/scope/
   acceptance changes and the implementation authorization are manager-owned.
+  Design Grill mockups are design evidence; they do not satisfy the later
+  post-change screenshot requirement for landing a visual implementation.
 
 ## Review loop and harness selection
 
@@ -280,18 +290,20 @@ Each round:
 2. Send the diff/commit and criteria to the **same** reviewer worker
    (`<project>-<issue>-reviewer`), asking for a structured packet
    (`templates/review-packet.md`): score, findings with `file:line`, questions,
-   risks, verdict.
+   risks, verdict. For a visual change, also send the coder's post-change
+   screenshot paths and ask the reviewer to verify them against the diff.
 3. Apply the review-loop gate from the policy (`quality_gate`, `min_loops`,
    `max_loops`). Score below gate: send findings to the **same** coder worker,
    then re-review with the **same** reviewer worker. Each worker keeps its own
    context across rounds.
 4. Reviewer passes (and checks pass) **with no open worker-level finding or
-   tradeoff**: this issue has reached its landing decision. If the packet has a
-   finding that needs accept/fix or an implementation/UX choice, send it to the
-   responsible worker to ask the owner in its pane and record the worker
-   question; do not ask landing until the worker reports the answer/resolution.
-   Then ask the owner to authorize the exact action (push, PR with `Closes #N`,
-   merge/close, cleanup) for this issue alone with
+   tradeoff**, and for a visual change the coder's post-change screenshots are
+   present and reviewer-verified: this issue has reached its landing decision.
+   If the packet has a finding that needs accept/fix or an implementation/UX
+   choice, send it to the responsible worker to ask the owner in its pane and
+   record the worker question; do not ask landing until the worker reports the
+   answer/resolution. Then ask the owner to authorize the exact action (push,
+   PR with `Closes #N`, merge/close, cleanup) for this issue alone with
    `templates/owner-decision.md`; execute only after approval. If the owner
    already pre-authorized that exact commit and action, execute and report it.
 5. **Harness/model change or quota fallback**: a live worker's **launch**
@@ -392,7 +404,10 @@ authorization alone; never fold the later landing actions into it.
   action requested, and what approval, hold or a change request causes. The
   findings line is evidence; never add a fix-or-accept option. If a worker-level
   finding or tradeoff is still open, the issue is not at the manager decision
-  point; route it to the responsible worker and wait before asking.
+  point; route it to the responsible worker and wait before asking. For a
+  visual change, include the verified post-change screenshots (paths/links and
+  block-level images in the form); no visual landing ask without them unless a
+  no-runnable-surface limitation is explicit.
 - **Context, then form.** Before any form or owner-facing question, state
   concise context in chat first in the owner's language; the required fields
   and the context-first rule are in the manager shared steering. A bare form/
@@ -428,9 +443,9 @@ authorization alone; never fold the later landing actions into it.
   the landing question again with the new evidence. Never execute on an
   ambiguous answer; restate the exact action first.
 - **No missing evidence, no ask.** If the coder report, reviewer packet,
-  checks or diff is incomplete, ask the responsible worker for it and wait;
-  do not send the owner a placeholder or a question whose outcome cannot be
-  decided from the evidence.
+  checks, diff or visual-change screenshot evidence is incomplete, ask the
+  responsible worker for it and wait; do not send the owner a placeholder or
+  a question whose outcome cannot be decided from the evidence.
 
 A routine permission question such as "may I open an issue?" (including in the
 setup repository) still follows **Issue policy** and is asked directly, without
@@ -501,12 +516,12 @@ order. In the same turn that a completion arrives:
   issue and use **Owner decisions**;
 - reviewer below gate: send the findings to the same coder worker now;
 - reviewer at/above gate and checks pass: if the packet has an open worker-level
-  finding or tradeoff, route it to the responsible worker to ask the owner in
-  its pane and record the worker question; do not ask landing yet. Once the
-  worker reports the resolution, ask that issue's landing decision now (alone,
-  with `templates/owner-decision.md`) and prepare the close report and checks;
-  execute push/PR/merge/close only after approval; the landing form carries
-  only the manager-owned action;
+  finding or tradeoff or a visual change lacks verified post-change screenshots,
+  route it to the responsible worker and record the wait; do not ask landing
+  yet. Once the worker reports the resolution/evidence, ask that issue's landing
+  decision now (alone, with `templates/owner-decision.md`) and prepare the close
+  report and checks; execute push/PR/merge/close only after approval; the
+  landing form carries only the manager-owned action;
 - worker error or rate limit: read the result; for quota/429 use **Quota/429
   worker recovery** before any handoff/stop; for other policy fallback apply
   the fallback/handoff.

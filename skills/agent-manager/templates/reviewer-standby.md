@@ -15,6 +15,9 @@ Read the issue and acceptance criteria. Prepare a review checklist covering:
 - each acceptance criterion and how it can be verified;
 - expected tests/checks and edge cases;
 - files/areas most likely to regress;
+- for a visual change: the post-change screenshot paths, viewports/themes/
+  states, before/after coverage and how they map to the diff; the coder owns
+  capture, you verify against the diff in your packet;
 - anything ambiguous that should be asked now (a review question goes in your
   packet; an owner clarification/routine product decision is asked directly in
   this worker tab).

@@ -77,8 +77,12 @@ Hard rules in this workspace:
   taken, exact action and what approval, hold or changes cause. The form
   carries only the manager-owned action; a finding's accept/fix,
   implementation/UX/wording tradeoff or Design Grill choice is a worker
-  question, resolved in its pane and shown here as evidence. Never combine
-  several issues into a numbered approvals list or one question.
+  question, resolved in its pane and shown here as evidence. For a visual
+  change, the request must carry post-change screenshots as test evidence
+  (before/after where feasible, relevant viewports/themes/states) in the form
+  and issue evidence with paths/links; prose alone is not enough. If there is
+  no runnable surface, state that limitation explicitly. Never combine several
+  issues into a numbered approvals list or one question.
   Before showing the form or asking any owner-facing question, state concise
   context in chat first in the owner's language; the required fields and the
   context-first rule are in the shared steering. A bare form or

@@ -64,6 +64,11 @@ the accepted design are asked by the coder in its own tab; plan/scope/
 acceptance changes go through the manager. A finding that needs an owner
 accept/fix choice is a worker question, not a manager landing-form option.
 
+The mockups reviewed here are **design evidence**. They do not satisfy the
+post-implementation visual evidence required for landing a visual change; the
+later code loop must capture actual changed-surface screenshots and the code
+reviewer must verify them against the diff.
+
 ## Output packet
 
 Return exactly this shape:

@@ -13,6 +13,11 @@ Verdict: approve | changes requested | blocked
 Acceptance criteria:
 - [pass|fail|unverified] <criterion> — evidence
 
+Visual evidence (required for rendered changes; test evidence, not mockups):
+- [pass|fail|unverified] <path> — <viewport/theme/state> — before <path>
+  / after <path> — covers <changed file/area>
+- none: <non-visual change or no runnable surface: why>
+
 Findings (highest severity first; label each):
 1. [blocker|major|minor|nit] <file:line> — <problem> — <why it matters> —
    <suggested fix/status>
@@ -32,12 +37,18 @@ Risks / not verified:
 
 What I verified:
 - <commands/tests read or run (read-only)>
+- visual evidence: <screenshot paths checked against the diff; mismatch/missing
+  detail>
 ```
 
 Score below the policy gate means changes requested: the manager sends the
 findings to the same coder worker, then requests a re-review from the same
 reviewer worker with the new commit.
 
+For a visual change, the reviewer must confirm the post-change screenshots
+exist and match the diff (changed surface, viewport/theme/state, before/after
+where applicable). Missing or mismatched visual evidence is a major/blocker
+finding and blocks landing approval; a Design Grill mockup does not satisfy it.
 This packet feeds the responsible worker's owner question for a finding's
 accept/fix, implementation/UX or wording choice, and the manager's landing form
 only after that is resolved. Keep severity, `file:line` and risks exact; the

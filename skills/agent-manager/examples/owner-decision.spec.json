@@ -96,5 +96,7 @@
   "if_hold": "nada é publicado; branch fica local",
   "if_changes": "findings voltam ao coder; novo review antes de novo pedido",
   "full_evidence": "Evidência completa: issue comment #123",
-  "mermaid": "graph LR; C[commit] --> P[PR]; P --> M[merge]"
+  "mermaid": "graph LR; C[commit] --> P[PR]; P --> M[merge]",
+  "visual_required": false,
+  "visual_evidence_note": "Non-visual change (policy/docs); no rendered surface."
 }

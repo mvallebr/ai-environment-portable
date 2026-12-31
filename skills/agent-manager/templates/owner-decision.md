@@ -19,6 +19,14 @@ route it to the responsible worker first. A finding choice that would change
 plan/scope/acceptance is a manager-owned exception, asked explicitly - never
 smuggled in as finding triage.
 
+For a **visual change** (UI, layout, rendered copy, a visible affordance or
+any rendered surface), this request must carry post-change screenshots as
+**test evidence**: ideally before/after, plus the relevant viewports, themes and
+states, with paths/links in the form and in the issue comment. Prose alone is
+not acceptable. A composite preview or a Design Grill mockup does not replace
+the implemented-change screenshots. If no runnable surface exists, state that
+limitation explicitly instead of silently omitting the visual evidence.
+
 ## Presentation: context, then form
 
 Before showing the form, state concise context in chat in the owner's
@@ -38,6 +46,12 @@ full text package below into chat before the form.
   facts table, radio options with `+ Add note`, and the hold/change
   consequences. Each option's preview must be understandable without reading
   the full package.
+- **Visual change evidence**: use block-level `<img>` elements (never inside a
+  `<label>` or table cell) for the actual modified surfaces. Pair before/after
+  where feasible, label viewport/theme/state, keep the local paths/links in the
+  issue comment, and do not substitute the composite option preview or a mockup
+  for this. Fill `visual_required`, `visual_evidence` or the explicit
+  `visual_evidence_note` in the helper/form.
 - **Booldeck is a worker-question format, not this manager form.** Findings,
   implementation/UX choices, and independent triage are asked by the
   responsible worker in its pane (`templates/worker-question.md`,
@@ -59,11 +73,12 @@ full text package below into chat before the form.
 
 The form may compress the presentation, but it must still carry the exact
 action, checks and review evidence, remaining findings by severity with
-`file:line`, known risks, decisions already taken, and what approval, hold or
-changes cause. If a field cannot fit, the issue comment must carry it and the
-form must point there. The findings list is evidence, not a choice: an
-unresolved worker-level finding or tradeoff must be resolved by the responsible
-worker before this form; never add fix-or-accept radio/deck options.
+`file:line`, visual-change evidence (screenshots/paths or the explicit
+no-runnable-surface limitation), known risks, decisions already taken, and what
+approval, hold or changes cause. If a field cannot fit, the issue comment must
+carry it and the form must point there. The findings list is evidence, not a
+choice: an unresolved worker-level finding or tradeoff must be resolved by the
+responsible worker before this form; never add fix-or-accept radio/deck options.
 
 ### Form helper
 
@@ -79,10 +94,13 @@ prove the form rendered. Read `form.html` and pass it as `ask`'s `html`. Spec
 fields: `issue`, `title`, `ask`, `context`, `areas`, `evidence`, `options`
 (`value`, `label`, `summary`, `recommended`, `screenshot`, `facts`, `effect`,
 `tone`), `findings`, `risks`, `decisions`, `if_hold`, `if_changes`, `mermaid`,
-`full_evidence`. The `findings` list is evidence only. For a worker question
-deck use `"mode":"deck"` with `templates/worker-question-deck.html`; do not use
-that mode for this manager form. See `examples/owner-decision.spec.json` and
-the manager before/after example; the worker deck spec/example are
+`full_evidence`, `visual_required` (boolean), `visual_evidence` (a list of
+`{label, path, before, after, viewport, theme, state, note}` entries) and
+`visual_evidence_note` (the explicit non-visual/no-runnable-surface reason).
+The `findings` list is evidence only. For a worker question deck use
+`"mode":"deck"` with `templates/worker-question-deck.html`; do not use that
+mode for this manager form. See `examples/owner-decision.spec.json` and the
+manager before/after example; the worker deck spec/example are
 `examples/worker-question-deck.spec.json` and
 `examples/worker-question-before-after.md`.
 
@@ -99,9 +117,12 @@ the manager before/after example; the worker deck spec/example are
   decision requests may not.
 - Collect the evidence first: the coder completion report, the reviewer packet,
   the commit/diff, check output and known risks. Never ask with placeholders
-  (`<sha>`, "checks passed") or missing findings. If an unresolved worker-level
-  finding or tradeoff remains, do not ask this form; route it to the
-  responsible worker first.
+  (`<sha>`, "checks passed") or missing findings. For a visual change, require
+  the coder's post-change screenshots, the reviewer's verification against the
+  diff, paths/links, viewport/theme/state coverage, and before/after where
+  feasible; if no runnable surface, require the explicit limitation. If an
+  unresolved worker-level finding or tradeoff remains, do not ask this form;
+  route it to the responsible worker first.
 - The decision is the owner's; execution belongs to the manager and workers
   after approval. Never phrase the ask as the owner pushing, opening or
   merging the PR, closing the issue, cleaning the worktree or publishing.
@@ -129,6 +150,9 @@ Evidence:
 - Commits: `<sha>` <subject>; ...
 - Diff: <N files, +A/−D>; files: <path>, <path>, ...
 - Checks: `<command>` — <result and evidence>; not run: <why>
+- Visual evidence: <for a visual change: paths/links, before/after,
+  viewport/theme/state, reviewer verified against `<sha>` | not applicable:
+  non-visual/no runnable surface — reason>
 - Review rounds: R<N> <reviewer/model> score <x>/<gate> <verdict>; ...
 - Findings remaining (evidence; no fix/accept option): [blocker|major|minor|
   nit] `<file:line>` — <problem> — <status: fixed | accepted by owner in
@@ -162,4 +186,6 @@ Scale the evidence to the issue, but never omit a field that could change the
 decision. Put the concise context and then the form in the manager chat; keep
 the durable copy in the issue state. The findings line is evidence; if an
 accept/fix finding choice is still open, the responsible worker asks it in its
-pane before this package is used. A hold is a decision and is recorded like one.
+pane before this package is used. For a visual change, attach the actual
+post-change screenshots or an explicit no-runnable-surface limitation; never
+replace them with prose. A hold is a decision and is recorded like one.

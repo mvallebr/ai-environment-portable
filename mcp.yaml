@@ -74,6 +74,11 @@ servers:
     args:
       - -y
       - search-console-mcp@2.1.4
+    env:
+      # Bing Webmaster Tools uses this optional engine key. The value stays
+      # in the local Skillshare credential file, never in this repository.
+      BING_API_KEY:
+        fromEnv: BING_API_KEY
   stripe:
     url: https://mcp.stripe.com
   wasabi-s3:

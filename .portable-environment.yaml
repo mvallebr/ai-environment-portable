@@ -97,6 +97,14 @@ resources:
       scope: baseline
       installed_to: ~/.local/bin/skillshare-chrome-devtools-mcp
       purpose: keep the machine-specific Chrome path out of the shared MCP source
+    - id: set-search-console-bing-key
+      path: scripts/set-search-console-bing-key.sh
+      scope: baseline
+      purpose: hidden-input setup of the local BING_API_KEY in ~/.config/skillshare/mcp.env; never prints or commits the value
+    - id: check-search-console-bing
+      path: scripts/check-search-console-bing.sh
+      scope: baseline
+      purpose: read-only validation of the portable search-console Bing mapping, local secret health, Skillshare dry-run and no-key/dummy-key package path
   terminal_plugins:
     path: terminal-plugins.yaml
     scope: personal

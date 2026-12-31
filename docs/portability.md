@@ -32,6 +32,7 @@ Official references:
 ## Credentials for systemd-launched services
 
 - `~/.config/skillshare/mcp.env` is read by shell profiles and Skillshare wrappers. Every assignment must use `export`; otherwise a shell variable is not inherited by a child harness.
+  The optional `search-console` Bing engine uses `BING_API_KEY`; the tracked `mcp.yaml` maps it via `fromEnv`, and `scripts/set-search-console-bing-key.sh` writes the local secret without echoing it. `scripts/check-search-console-bing.sh` checks the mapping, secret presence/mode, Skillshare dry-run and the no-key/dummy-key package path. See `docs/search-console-bing.md`.
 - Systemd user services such as `herdr.service` do not read shell profiles. Keep `~/.config/environment.d/99-skillshare-mcp.conf` synchronized as plain `KEY=value` entries (mode 600). After changing a credential, refresh the user manager (`systemctl --user import-environment VAR` from a shell that has it, or log out/in or reboot) and restart the service so it picks up the updated environment.
 - To make one service load the file explicitly, add a systemd user drop-in, for example `~/.config/systemd/user/herdr.service.d/10-skillshare-env.conf`:
 

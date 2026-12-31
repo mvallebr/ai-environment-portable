@@ -31,6 +31,8 @@ one JSON object per update. This is a cache: rebuild it from the issue and
     "harness": "omp",
     "model": "openai-codex/gpt-6-luna",
     "readonly": true,
+    "created_at": "<iso when created>",
+    "state": "active | stopped",
     "turn_id": "<last completed turn>",
     "processed_turns": ["<turn id>", "..."]
   },
@@ -92,8 +94,15 @@ one JSON object per update. This is a cache: rebuild it from the issue and
 ```
 
 `processed_turns` is the set of completion turn ids you already acted on.
-`ls --json` gives each worker's current `state` and `turn_id`; an idle worker
-with a turn id outside this set is finished work you have not processed.
+`ls --json` gives each created worker's current `state` and `turn_id`; an idle
+worker with a turn id outside this set is finished work you have not processed.
+
+At task start `reviewer` is `null`: the coder starts alone and the reviewer is
+created lazily at the first actual review need. When created, replace the null
+with its object (`name`, `harness`, `model`, `readonly`, `created_at`, `state`
+(`active|stopped`), `turn_id`, `processed_turns`) and add its row to the issue
+sessions comment. The `review` round/score object exists only after the
+reviewer returns a packet; never create an empty reviewer/standby row.
 
 For herdr, replace `turn_id`/`processed_turns` with the terminal's numeric
 `turn` counter from `hc ls --json`; the worker identity is its name/label.

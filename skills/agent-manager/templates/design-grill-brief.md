@@ -3,8 +3,10 @@
 Use this brief when a task is under-defined or the issue asks for a design
 spec first. The worker is the **coder** in Design Grill mode: writable omp
 worker, own Tern tab, cwd in the task worktree, but **no tracked edits and no
-commits**. The manager keeps the same coder/reviewer pair; implementation
-starts only after the owner approves the reviewed spec.
+commits**. The manager keeps the same coder; the reviewer is created lazily at
+the first design-review need (not at task start) and stays the same for later
+code rounds. Implementation starts only after the owner approves the reviewed
+spec.
 
 Prefix the first prompt with `[agent-manager <owner>/<repo>#<issue>]`.
 

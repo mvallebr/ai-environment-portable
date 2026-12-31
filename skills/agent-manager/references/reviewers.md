@@ -94,9 +94,11 @@ tern-delegate send coder "<task brief>" \
   --name <project>-<issue>-coder --title "<project>#<issue> · coder" \
   --cwd "<worktree>" --model minimax/DeepSeek-Flash:max --notify-parent
 
-# reviewer — pass the model route of the policy-selected reviewer from the
-# table above (policy default luna-reviewer -> openai-codex/gpt-6-luna)
-tern-delegate send reviewer "<reviewer standby brief>" \
+# reviewer — create only when the first review is actually due (after the
+# coder reports review-ready work/commit or a design review is due), not at
+# task start. First prompt = templates/reviewer-brief.md + review packet/diff;
+# no standby checklist turn. Pass the policy-selected route from the table.
+tern-delegate send reviewer "<reviewer brief + review packet/diff>" \
   --name <project>-<issue>-reviewer --title "<project>#<issue> · reviewer" \
   --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --notify-parent
 
@@ -126,12 +128,17 @@ back, or the user requests a model/harness change:
 
 ### One reviewer per issue and parallel dispatch
 
-- Keep **exactly one reviewer worker per issue** (and one coder). Never spawn a
-  second parallel reviewer for the same issue; replacing the reviewer is a
-  stop + handoff + replacement, never two reviewers working the same diff.
-- **Send the review as soon as the commit lands.** Do not wait for unrelated
-  workers (for example an `os-cfg` plugin/config patch, another task's coder,
-  or another repository's review) before dispatching the review; the distinct
+- Keep **one coder** and **at most one reviewer** per issue. The coder starts at
+  task creation; the reviewer is created at the first review need, never as an
+  idle standby. Once created, keep exactly one; never spawn a second parallel
+  reviewer for the same issue. Replacing the reviewer is a stop + handoff +
+  replacement, never two reviewers working the same diff. If the reviewer has
+  not been created yet, the first creation uses the selected policy route with
+  `templates/reviewer-brief.md` + the packet; there is no old worker to stop.
+- **Send the review as soon as the commit lands.** If the reviewer does not
+  exist yet, create it now with the packet; do not wait for unrelated workers
+  (for example an `os-cfg` plugin/config patch, another task's coder, or
+  another repository's review) before dispatching the review; the distinct
   workers run concurrently.
 - A Tern plugin/config reload does not end workers: panes survive and are
   restored while the CLI retries transient unloads (waits resume; `send --wait`
@@ -211,19 +218,24 @@ owner chooses A (or B's retry fails):
    unavailable model, explicit user request). For quota/429, follow
    **Quota/429 before switching** first; do not stop/handoff until the owner
    chooses A or B's retry fails.
-2. Ask the previous reviewer for a concise final packet (score, findings,
+2. If a reviewer exists, ask it for a concise final packet (score, findings,
    open questions, verdict) if it has not already delivered one.
-3. Write `templates/handoff-summary.md` in the manager: task + acceptance
-   criteria, branch/worktree and current commit/diff, prior findings and
-   decisions, rounds already done, what the new reviewer must verify, and the
-   policy reason for the switch.
-4. Replace the reviewer worker: stop the old one and create
+3. If a reviewer exists, write `templates/handoff-summary.md` in the manager:
+   task + acceptance criteria, branch/worktree and current commit/diff, prior
+   findings and decisions, rounds already done, what the new reviewer must
+   verify, and the policy reason for the switch. If it was never created, skip
+   this handoff.
+4. If a reviewer exists, replace it: stop the old one and create
    `<project>-<issue>-reviewer-2` with the new harness role/model and the
    handoff as its first prompt, or use `--fresh` on the same name when idle
-   and the adapter supports it. Keep the coder worker whenever possible.
+   and the adapter supports it. If it was never created yet, do not stop or
+   hand off; create the first reviewer with the selected route and
+   `templates/reviewer-brief.md` + the current packet when review is due.
+   Keep the coder worker whenever possible.
 5. Update the issue's `<!-- agent-manager:sessions -->` comment and the local
-   ledger with the handoff row (old worker/harness → new worker/harness,
-   reason, session refs).
+   ledger: add the reviewer row when it is first created, or the handoff row
+   (old worker/harness → new worker/harness, reason, session refs) when an
+   existing reviewer was replaced. Do not create a standby row before then.
 
 The same handoff procedure applies when the coder changes harness/model: keep
 the branch/worktree, carry the task brief and current diff, and continue the

@@ -3,7 +3,10 @@
 Use this checklist for the reviewer's **design round** after the coder's
 Design Grill completion. The deliverable is a spec/plan, not a code diff. The
 reviewer stays read-only: read files, specs, mockups and repository history;
-run no mutating command, edit, commit, push or issue action.
+run no mutating command, edit, commit, push or issue action. The reviewer is
+created **now** if it does not exist yet (not at task start, no standby turn),
+using `templates/reviewer-brief.md` plus this checklist; once created, the same
+reviewer does the later code rounds.
 
 The manager sends the reviewer:
 - the issue and acceptance criteria;
@@ -12,7 +15,9 @@ The manager sends the reviewer:
 - the repository worktree and the design constraints.
 
 The same reviewer worker does later code rounds with `templates/review-packet.md`;
-keep this design round separate and do not ask for a code review yet.
+keep this design round separate and do not ask for a code review yet. If the
+reviewer was just created for this design round, its first prompt is the
+reviewer brief + this checklist, not a standby checklist.
 
 ## Checklist
 

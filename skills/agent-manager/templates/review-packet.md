@@ -1,5 +1,10 @@
 # Review packet — reviewer output
 
+The manager creates the reviewer at the **first actual review need** using
+`templates/reviewer-brief.md` plus this packet; it does not create the
+reviewer at task start or run a standby checklist. If the reviewer exists from
+a design/code round, send the new packet/commit to the same worker.
+
 For a Design Grill spec/plan round, use `templates/design-review.md`; the
 score/finding/verdict shape here still applies, with the design-specific
 validation fields.
@@ -43,7 +48,8 @@ What I verified:
 
 Score below the policy gate means changes requested: the manager sends the
 findings to the same coder worker, then requests a re-review from the same
-reviewer worker with the new commit.
+reviewer worker with the new commit. The reviewer is persistent once created;
+do not start a fresh standby reviewer for a later round.
 
 For a visual change, the reviewer must confirm the post-change screenshots
 exist and match the diff (changed surface, viewport/theme/state, before/after

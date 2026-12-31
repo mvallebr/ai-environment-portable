@@ -15,6 +15,7 @@ Checks:
 
 Review rounds:
 - Round <N>: <reviewer harness/model> — score <score> — <verdict>
+- Reviewer created lazily at: <first code/design review timestamp or n/a>
 - Handoffs: <old → new (reason)>
 
 Decisions taken during implementation:
@@ -30,6 +31,8 @@ Sessions:
 |---|---|---|---|---|
 | coder | ... | ... | ... | ... |
 | reviewer | ... | ... | ... | ... |
+
+- Reviewer was not created for this issue: <yes/no and why>
 
 Workers stopped: yes/no
 Worktree/branch cleaned: yes/no

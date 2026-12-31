@@ -4,7 +4,13 @@ This is the common baseline for supported harnesses. Follow it **in addition to*
 
 ## Review workflow
 
-For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. **In the manager workspace** (a workspace following the portable `agent-manager` skill, including the `gestor` workspace), `agent-manager` takes precedence: do not edit code or run `review-loop` as native subagents in the manager session; delegate the loop to the coder and reviewer workers.  Follow the `reviewer-policy.yaml` bundled with that skill as the sole source for reviewer selection. `luna-reviewer` (GPT-6 Luna at max reasoning) is the default regardless of active model. If unavailable or rate-limited, use the first available fallback in order: Muse on OpenCode Go; DeepSeek via MiniMax; DeepSeek via OpenCode Go; DeepSeek via OpenDesign; Kimi via OpenDesign; MiniMax 3.1. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 or Astra because a task is complex.
+For substantive code, design, specification, or review work, use the portable `review-loop` skill when the user asks for it or quality matters more than speed. **In the manager workspace** (a workspace following the portable `agent-manager` skill, including the `gestor` workspace), `agent-manager` takes precedence: do not edit code or run `review-loop` as native subagents in the manager session; delegate the loop to the coder and reviewer workers. Start the coder at task
+creation; create the reviewer only at the first actual review need (after the
+coder reports review-ready work/commit or a design review is due), then seed it
+with the review packet/diff and issue/acceptance context. Once created, the
+same reviewer persists across rounds. Do not create an idle reviewer standby or
+run a standby first turn. Follow the `reviewer-policy.yaml` bundled with that
+skill as the sole source for reviewer selection. `luna-reviewer` (GPT-6 Luna at max reasoning) is the default regardless of active model. If unavailable or rate-limited, use the first available fallback in order: Muse on OpenCode Go; DeepSeek via MiniMax; DeepSeek via OpenCode Go; DeepSeek via OpenDesign; Kimi via OpenDesign; MiniMax 3.1. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 or Astra because a task is complex.
 
 In the manager workspace, before any `ask` form, owner-decision request, or
 question to the owner about a worker, state concise context in chat first, in
@@ -50,10 +56,11 @@ its Tern adapter.
 
 For under-defined planning, run the Design Grill phase before implementation:
 the worker explores and builds concrete mockups, iterates with the owner in its
-own tab until explicit satisfaction, then the reviewer validates the spec/plan
-and the manager posts the approved spec. Implementation starts only after the
-owner approves the reviewed spec. A spike is a time-boxed investigation, not
-this phase. Details and templates live in the `agent-manager` skill.
+own tab until explicit satisfaction, then the reviewer (created at the
+design-review need, not at task start) validates the spec/plan and the manager
+posts the approved spec. Implementation starts only after the owner approves
+the reviewed spec. A spike is a time-boxed investigation, not this phase.
+Details and templates live in the `agent-manager` skill.
 
 ## Task management
 

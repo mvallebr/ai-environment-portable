@@ -1,6 +1,8 @@
 # Handoff summary — harness/model change
 
-Seed the replacement worker's first prompt with this summary.
+Seed the replacement worker's first prompt with this summary. For a
+reviewer that was never created (the normal task start), use the new policy
+route on the first review turn instead of a handoff.
 
 ```text
 [agent-manager <owner>/<repo>#<issue>] You are replacing <old-worker>

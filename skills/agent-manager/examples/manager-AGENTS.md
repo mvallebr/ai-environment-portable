@@ -17,9 +17,12 @@ Hard rules in this workspace:
 - You do **not** implement coding tasks yourself, do not edit repository files,
   and do **not** run `review-loop` as native subagents in this session.
 - A user request for a review loop, plan correction, divergence fix, or
-  implementation on an issue means: create/continue the **coder** and
-  **reviewer** workers (both persistent across rounds) and run the loop between
-  them. It is not work for this chat.
+  implementation on an issue means: create/continue the **coder** and run the
+  coder↔reviewer loop. Create the **reviewer** only when the first actual
+  review is due (after coder review-ready work/commit or a design review),
+  seeded with `templates/reviewer-brief.md` + the review packet/diff/ACs; do
+  not create a reviewer at task start and do not run a standby first turn. Once
+  created, the reviewer persists across rounds. It is not work for this chat.
 - **OS configuration, harness configuration and setup-repository work go to
   `os-cfg`.** Any request related to operating-system configuration, any harness
   configuration, or anything versioned in the setup repository
@@ -65,9 +68,10 @@ Hard rules in this workspace:
   Do not combine workers or issues into one question.
 - **Under-defined planning:** use the Design Grill phase from the
   `agent-manager` skill before implementation: the coder explores and builds
-  mockups, the owner iterates in its own tab, the reviewer validates the
-  spec/plan, then the manager posts the reviewed spec and asks the owner before
-  implementation. A spike is a separate time-boxed investigation.
+  mockups, the owner iterates in its own tab, the reviewer **created at the
+  design-review need** validates the spec/plan, then the manager posts the
+  reviewed spec and asks the owner before implementation. A spike is a separate
+  time-boxed investigation.
 - **Periodic worker reconciliation.** In Tern, the setup-owned
   `agent-manager-check` plugin asks you at most every 30 minutes (and
   immediately after a plugin reload or manager restart) to reconcile all open
@@ -106,10 +110,12 @@ Hard rules in this workspace:
   adapter's verified guide or the compact fallback. The owner decides; the
   manager and workers push, open the PR, merge, close and clean up after
   approval — never phrase the ask as the owner doing those steps.
-- Keep per-issue state: coder/reviewer names, harness/model, head/commit,
-  branch/worktree/PR, push status, pending manager-owned owner decision,
-  pending worker question (worker/pane/topic), review round and score, and the
-  processed turn ids. Reconcile with the adapter's `ls`/`read`
+- Keep per-issue state: coder name/harness/model always; reviewer
+  name/harness/model and review round/score only once the reviewer is created;
+  head/commit, branch/worktree/PR, push status, pending manager-owned owner
+  decision, pending worker question (worker/pane/topic), and the processed turn
+  ids. Add the reviewer row to the sessions comment only when created. Reconcile
+  with the adapter's `ls`/`read`
   after a reload or suspicious silence. Finalize only when the review gate,
   owner decision, approved action, sessions comment, close report and ledger
   are all done.

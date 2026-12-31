@@ -40,13 +40,17 @@ not create a workspace per repository.
 ## Worker commands
 
 ```sh
-# start a warm worker (non-blocking), named and labelled for the task
+# start the coder (non-blocking), named and labelled for the task
 hc run --bg --name <proj>-<issue>-coder --cwd "<worktree>" \
   --label "task=<proj>#<issue>" --label "role=coder" omp
-
-# first turn / follow-ups: type into that terminal and wait for the turn
 hc send <proj>-<issue>-coder "<task brief>" --wait
-hc send <proj>-<issue>-reviewer "Re-review commit abc..." --wait
+
+# create the reviewer ONLY when the first actual review is due, not at task
+# start and not as an idle standby. Seed it with templates/reviewer-brief.md
+# plus the review packet/diff/ACs:
+hc run --bg --name <proj>-<issue>-reviewer --cwd "<worktree>" \
+  --label "task=<proj>#<issue>" --label "role=reviewer" omp
+hc send <proj>-<issue>-reviewer "<reviewer brief + packet/diff>" --wait
 
 # inspect / control
 hc ls                      # live terminals
@@ -60,11 +64,21 @@ hc kill <terminal>         # end program
 hc label <terminal> task=<proj>#<issue> role=reviewer
 ```
 
+- **Lazy reviewer creation.** Start only the coder at task creation. Create the
+  reviewer after the coder reports review-ready work/commit or when a Design
+  Grill design review is due, using `templates/reviewer-brief.md` plus the
+  applicable packet/diff and issue/ACs; do not run an empty standby turn. Once
+  created, keep the same reviewer and use `hc send` follow-ups by name. Add the
+  reviewer row to the sessions comment only when created. Choose the reviewer
+  harness/model from `references/reviewers.md`; the `omp` launch above is the
+  generic command when OMP is the selected reviewer harness.
 - `hc send --wait` waits for the turn that send started; `--if idle|working`
   guards delivery; `--timeout` bounds the wait.
 - Replace a harness/model: cannot change a live terminal's program; kill or
   leave the old worker and `hc run --bg --name <proj>-<issue>-reviewer-2 ...`
   with a different command, seeding the handoff summary as its first `hc send`.
+  If the reviewer was never created, there is no old worker to replace: use the
+  selected policy route when creating the first reviewer at the review need.
 - `--on <machine>` runs the worker on another machine; `--outlive-parent` keeps
   it alive if the parent ends; `--cwd` sets the worktree.
 

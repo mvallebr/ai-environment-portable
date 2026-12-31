@@ -2,9 +2,10 @@
 name: agent-manager
 description: >-
   Act as a task manager that delegates work from GitHub issues or a kanban
-  board to persistent coder and reviewer workers. Use when the user asks to
-  manage or delegate tasks, work a task queue across repositories, run
-  coder/reviewer loops with handoff between harnesses, or handle spikes.
+  board to a persistent coder and a reviewer created at the first review need.
+  Use when the user asks to manage or delegate tasks, work a task queue across
+  repositories, run coder/reviewer loops with handoff between harnesses, or
+  handle spikes.
   Supports Tern (tern-delegate + Git Tasks) and herdr (hc + herdr-kanban)
   through adapters.
 ---
@@ -12,9 +13,10 @@ description: >-
 # Agent Manager
 
 You are the manager (steward). You own the plan, task state, delegation and
-escalation; you do **not** implement coding tasks yourself. A task gets a
-**coder** worker and a **reviewer** worker; they keep their own sessions and
-history across review rounds.
+escalation; you do **not** implement coding tasks yourself. A task starts with
+one **coder** worker; the **reviewer** worker is created at the first actual
+review need, then both keep their own sessions/history across rounds. Do not
+create an idle reviewer standby.
 
 ## Hard rules in the manager workspace
 
@@ -76,9 +78,10 @@ history across review rounds.
   adapter. See **Periodic worker check**.
 - Read-only triage and summaries are fine for ordinary project work, but as
   soon as the request asks to change code, fix divergences in a plan, or review
-  a plan/diff, create or continue the coder and reviewer workers for that issue
-  first. OS/harness/setup requests are always delegated to `os-cfg`, even when
-  they are small or read-only.
+  a plan/diff, create or continue the coder for that issue first. The reviewer
+  is created only when the first review is due, with `templates/reviewer-brief.md`
+  and the packet/diff/ACs. OS/harness/setup requests are always delegated to
+  `os-cfg`, even when they are small or read-only.
 - If there is no issue for the request, follow the Issue policy below: small
   operational requests for ordinary projects may be answered directly;
   otherwise ask whether to open an issue before creating workers. For
@@ -173,7 +176,7 @@ repository; never create one workspace per repository.
 | User names an existing issue (`#N`, URL) | Use it; do not create another |
 | New code work requested without an issue | **Ask** "open an issue for this?" before creating one with the issue template |
 | User already said to open an issue / do the task | Create the issue and start the task |
-| Planning/design work that is under-defined (issue says design spec first, the owner asks to grill/plan, product/UX/architecture decisions are unresolved, or mockups/owner iteration are needed) | Run the **Design Grill** phase before implementation (`templates/design-grill-brief.md`); no production code. Same coder/reviewer; design review (`templates/design-review.md`); manager posts the approved spec; ask the owner before implementation. |
+| Planning/design work that is under-defined (issue says design spec first, the owner asks to grill/plan, product/UX/architecture decisions are unresolved, or mockups/owner iteration are needed) | Run the **Design Grill** phase before implementation (`templates/design-grill-brief.md`); no production code. Same coder; reviewer created at the design-review need; design review (`templates/design-review.md`); manager posts the approved spec; ask the owner before implementation. |
 | Small operational request (question, log check, one-line tweak) about ordinary project work | Do it yourself; no issue, no workers |
 | Any OS, harness or setup-repository request (including small tweaks and read-only triage) | Delegate to `os-cfg`; ask before opening an issue if none exists |
 | Follow-up bug/refactor discovered while working | Do not create silently; list it in the close report and ask |
@@ -187,25 +190,32 @@ the task. Record the issue number in the ledger at once.
 2. Create or reuse a worktree on branch `task/<issue>-<slug>` off the project's
    base branch (adapter explains how to open it).
 3. Write the canonical issue comment `<!-- agent-manager:sessions -->` (see
-   History) with the task, branch/worktree and both workers.
-4. Create **both** workers immediately, unless the user opted out:
+   History) with the task, branch/worktree and the **coder** row. Add the
+   reviewer row only when the reviewer worker is created.
+4. Create **only the coder** immediately, unless the user opted out:
    - **coder**: role/harness `omp` by default, writable, brief from
      `templates/task-brief.md`, with an explicit working `--model` (see
      `references/reviewers.md`; never rely on the inherited omp default).
-   - **reviewer**: role/harness `omp` by default, `--readonly`, explicit
-     `--model` set to the policy-selected reviewer's route from
-     `references/reviewers.md` (for example policy default `luna-reviewer` →
+   - **reviewer**: do **not** create it at task start and do not run a standby
+     checklist turn. Reserve the name `<project>-<issue>-reviewer`; create it
+     at the first actual review need (after the coder reports review-ready
+     work/commit, or when a Design Grill design review is due) using
+     `templates/reviewer-brief.md` plus the applicable review packet/diff and
+     issue/acceptance context, `--readonly`, and the policy-selected reviewer
+     route (for example policy default `luna-reviewer` →
      `openai-codex/gpt-6-luna`; opt-in `astra-reviewer` →
-     `openai-codex/gpt-6.3-astra`), first turn from
-     `templates/reviewer-standby.md` (reads the issue and acceptance criteria,
-     prepares a checklist; does not review code yet).
-   Worker names: `<project>-<issue>-coder` and `<project>-<issue>-reviewer`.
+     `openai-codex/gpt-6.3-astra`). If the reviewer already exists from a
+     prior design/code round, send the next packet to that same worker.
+   Worker name: `<project>-<issue>-coder` at start; the reviewer name is
+   reserved and added to the sessions comment/ledger when created.
    For a Design Grill issue, use `templates/design-grill-brief.md` for the
-   coder and point the reviewer standby at `templates/design-review.md`; do not
-   seed implementation. The design phase ends with a reviewed spec and the
-   owner's implementation decision before code.
+   coder; do not create the reviewer until the design-review step, then seed
+   it with `templates/reviewer-brief.md` and
+   `templates/design-review.md`. The design phase ends with a reviewed spec and
+   the owner's implementation decision before code.
 5. Update the ledger (`~/.local/state/agent-manager/ledger.jsonl`, outside any
-   repository) and tell the user the task is active with the two workers.
+   repository) and tell the user the task is active with the coder; the
+   reviewer is created at the first review need, not as an idle standby.
 
 ## Design Grill (under-defined planning)
 
@@ -221,12 +231,14 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
   the issue/state; use the `design-grill` label when the repository has it,
   never invent a label. The phase produces no production code and no tracked
   edits/commits.
-- **Workers**: the same persistent `<project>-<issue>-coder` and
-  `<project>-<issue>-reviewer` pair. The coder is the designer in its own
-  writable OMP tab; give it `templates/design-grill-brief.md`. The reviewer
-  stays `--readonly`; prepare it with `templates/reviewer-standby.md` and point
-  it at `templates/design-review.md`. One coder/reviewer pair per issue; no
-  parallel design worker.
+- **Workers**: the persistent `<project>-<issue>-coder` is the designer in its
+  own writable OMP tab; give it `templates/design-grill-brief.md`. Do not
+  create the reviewer at Design Grill start. At the first design-review need,
+  create `<project>-<issue>-reviewer` with `--readonly`, the policy-selected
+  reviewer route, and `templates/reviewer-brief.md` +
+  `templates/design-review.md` as its first real review turn. Once created,
+  the same reviewer does the later code rounds. No standby checklist and no
+  parallel design reviewer.
 - **Owner iteration**: the coder explores first and proposes concrete mockups
   and recommendations, then asks one decision at a time through `ask` in its
   own Tern tab (owner language; context first; block-level local images).
@@ -243,8 +255,10 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
   1. The coder's design completion reports the explicit owner satisfaction,
      spec path, mockups path, closed decisions, no open owner decisions and no
      tracked changes/commits.
-  2. Mark the coder turn processed; dispatch the **same reviewer** for the
-     **design round** with `templates/design-review.md`, the issue/ACs, spec
+  2. Mark the coder turn processed; create the reviewer now if it does not
+     exist (do not create it at task start) with
+     `templates/reviewer-brief.md` + `templates/design-review.md`, or send the
+     same design packet to the existing reviewer. Include the issue/ACs, spec
      and mockups paths. This is a read-only review of the spec/plan, not a
      code review; no code diff exists yet.
   3. The reviewer returns the structured design packet: score/gate, findings
@@ -299,7 +313,11 @@ Each round:
    (`--notify-parent`) for parallel work; a synchronous wait only when no other
    live worker can finish (see **Parallel orchestration**). Run the
    repository's checks/tests.
-2. Send the diff/commit and criteria to the **same** reviewer worker
+2. If the issue has no reviewer yet, create it **now** — not at task start,
+   and not as an idle standby — with `--readonly`, the policy-selected reviewer
+   route, and `templates/reviewer-brief.md` + `templates/review-packet.md`, the
+   issue/ACs, current worktree/commit/diff and visual evidence paths. Then send
+   the diff/commit and criteria to the **same** reviewer worker
    (`<project>-<issue>-reviewer`), asking for a structured packet
    (`templates/review-packet.md`): score, findings with `file:line`, questions,
    risks, verdict. For a visual change, also send the coder's post-change
@@ -323,12 +341,15 @@ Each round:
    before any handoff and ask the owner the two options in **Quota/429 worker
    recovery**; only a chosen handoff continues below. To change the reviewer's
    launch harness/model, select the next reviewer per the policy (or the user's
-   explicit harness), write a handoff with `templates/handoff-summary.md`
-   (task, AC, diff/commits, prior findings/open questions, rounds), then stop
-   or `--fresh` the old reviewer and create the replacement reviewer worker
-   with the new role/harness/model, seeding it with the handoff. Keep the coder
-   worker wherever possible. Record the handoff row in the issue comment and
-   ledger (old worker/harness → new worker/harness, reason, session refs).
+   explicit harness). If a reviewer already exists, write a handoff with
+   `templates/handoff-summary.md` (task, AC, diff/commits, prior findings/open
+   questions, rounds), then stop or `--fresh` the old reviewer and create the
+   replacement reviewer worker with the new role/harness/model, seeding it
+   with the handoff. If the reviewer has not been created yet, skip the stop
+   and use the new policy route when creating the first reviewer at the review
+   need. Keep the coder worker wherever possible. Record the handoff row in the
+   issue comment and ledger (old worker/harness → new worker/harness, reason,
+   session refs).
    The same rule applies when the coder's launch harness/model must change.
 
 ### Quota/429 worker recovery (manager-owned)
@@ -480,12 +501,16 @@ Keep one record per active issue in the ledger and in memory; the issue's
 `<!-- agent-manager:sessions -->` comment carries the durable version.
 `templates/issue-state.md` has the shape. Record at least:
 
-- workers: coder/reviewer name, harness, policy model route, readonly;
+- workers: coder name/harness/route always; reviewer name/harness/route only
+  when the reviewer has been created (it is not a standby worker);
 - branch/worktree, base, current head/commit sha, diff reference;
-- last turn id per worker, marked processed once its completion was acted on;
+- last turn id per created worker, marked processed once its completion was
+  acted on; add the reviewer row only when created;
 - PR number/URL and push status (`local-only`, `pushed <sha>`, `pr-open`,
   `merged`), plus the owner decision and its execution;
-- review round, last score, policy gate, reviewer turn id;
+- review round, last score, policy gate and reviewer turn id only after the
+  reviewer exists and returns a packet; before then the reviewer state is
+  `pending`/absent, not an empty review row;
 - owner decisions in queue order: exact action, commit, state
   (`queued`, `asked`, `approved`, `held`, `changes-requested`) and timestamps;
 - worker questions waiting in their own pane: worker, pane, state
@@ -507,10 +532,12 @@ with one section per worker; process each section separately, in delivery
 order. In the same turn that a completion arrives:
 
 - mark that issue's turn id processed;
-- coder done, checks pass: dispatch that issue's reviewer now — do not wait
-  for any other worker or review;
-- coder Design Grill completion (spec/mockups, no code): dispatch the same
-  reviewer's design round with `templates/design-review.md` now; do not ask
+- coder done, checks pass: create the reviewer now if needed (with
+  `templates/reviewer-brief.md` + the review packet/diff/ACs), then dispatch
+  that issue's review — do not wait for any other worker;
+- coder Design Grill completion (spec/mockups, no code): create the reviewer
+  now if needed with `templates/reviewer-brief.md` + `templates/design-review.md`
+  (or use the existing reviewer), then dispatch the design round; do not ask
   for landing or start implementation;
 - design reviewer at/above the design gate: post the approved spec to the
   issue, update sessions/ledger/state, and ask the owner to authorize
@@ -657,19 +684,24 @@ and never leave finished or unpushed work unreported.
 
 ### Parallel dispatch hygiene
 
-- **One coder and one reviewer per issue.** Never start a second parallel
-  reviewer (or a second coder) for the same issue. To change a worker's
-  **launch** reviewer, harness or model, stop the existing worker and start its
-  replacement with the handoff (`references/reviewers.md`), not a parallel
-  worker. A temporary active-model switch for an owner-authorized quota/429
-  recovery keeps the same worker; it is not a replacement. Independent
+- **One coder and at most one reviewer per issue.** The coder starts at task
+  creation. The reviewer is created lazily at the first review need, never as
+  an idle standby; once created, keep exactly one and never start a second
+  parallel reviewer (or a second coder) for the same issue. To change a
+  worker's **launch** reviewer, harness or model, stop the existing worker and
+  start its replacement with the handoff (`references/reviewers.md`), not a
+  parallel worker. A temporary active-model switch for an owner-authorized
+  quota/429 recovery keeps the same worker; it is not a replacement. Independent
   issues/repositories may run concurrently.
-- **Dispatch a review as soon as the commit lands.** Do not hold the reviewer
-  while unrelated work finishes (for example an `os-cfg` setup/plugin change or
-  another task's coder). Send the review packet to the reviewer worker
-  immediately; the separate workers run in parallel.
-- **Follow-ups target the worker name only** (`tern-delegate send <name>
+- **Dispatch a review as soon as the commit lands.** If the reviewer does not
+  exist yet, create it immediately with the pending review packet; if it does,
+  do not hold it while unrelated work finishes (for example an `os-cfg`
+  setup/plugin change or another task's coder). Send the review packet to the
+  reviewer worker immediately; the separate workers run in parallel.
+- **Follow-ups target a created worker name only** (`tern-delegate send <name>
   "<message>" --notify-parent`; `--wait` only for the one blocking turn).
+  Never send a "standby" first turn to a reviewer that has not been created;
+  create it only with the review brief + packet.
   The adapter inherits the stored role, scope, cwd, model,
   effort, readonly, subagent, preset, placement and pane; do not repeat
   `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating a conflicting
@@ -703,16 +735,19 @@ estimates) and ask before converting it.
 - Issue label `spike`; body states questions to answer, timebox, success
   criteria and non-goals (no production code; throwaway prototypes allowed in
   a `spike/<slug>` worktree/branch).
-- Default workers: one **researcher** (coder role) and one **reviewer**
-  (`--readonly`) reviewing evidence and reasoning, not a product diff.
+- Default workers: one **researcher** (coder role) at start. Create a
+  **reviewer** (`--readonly`) only when the decision report/evidence is ready
+  for review; create it then with `templates/reviewer-brief.md` + the decision
+  report/issue/AC context (not at spike start, no standby turn).
 - Deliverable: `templates/decision-report.md` — findings, options,
   recommendation, cost/risks, next steps — in the issue comment and/or a
   `docs/spikes/<slug>.md` PR.
 - Close the spike when the user accepts or rejects the recommendation; put that
   decision to the owner for this spike alone using
   `templates/owner-decision.md` with the report as evidence. Create derived
-  implementation issues only with their own permission question; stop workers
-  and discard the throwaway branch/worktree.
+  implementation issues only with their own permission question; stop the
+  researcher and, if it was created at the review need, the reviewer, then
+  discard the throwaway branch/worktree.
 
 ## Close flow (task)
 
@@ -729,9 +764,11 @@ estimates) and ask before converting it.
 4. Write `templates/close-report.md` into the issue comment / final report:
    what changed, checks, PR, owner decision, risks/decisions, handoff history,
    follow-ups, session refs.
-5. Update the ledger to done. By default stop both workers
-   (`stop`); keep them warm only if the user wants follow-ups. Remove the
-   worktree/branch only after merge (or owner approval); git history/PRs remain.
+5. Update the ledger to done. By default stop every worker that was created
+   for this issue (`stop`): the coder always, and the reviewer only if it was
+   created at a review need. Keep any worker warm only if the user wants
+   follow-ups. Remove the worktree/branch only after merge (or owner approval);
+   git history/PRs remain.
 
 ## History and session references
 
@@ -741,8 +778,10 @@ harness transcripts.
 - Maintain **one** issue comment starting with `<!-- agent-manager:sessions -->`
   and edit it in place (no comment spam). Table columns: role, worker,
   harness/model, session ref + resume command, status (`active`, `superseded`,
-  `stopped`, `handoff reason`). Update it on start, on every handoff and at
-  close.
+  `stopped`, `handoff reason`). Write the coder row at start; add the reviewer
+  row only when that worker is created at the first review need. Do not add an
+  empty reviewer/standby row. Update it on start, when the reviewer is created,
+  on every handoff and at close.
 - Session refs: omp session id/file under `~/.omp/agent/sessions/…`
   (`omp --resume <id|path>`); Codex session id (`codex resume <id>`); ACP chat
   id; herdr terminal address when using `hc`. Capture the ref as soon as it is
@@ -757,7 +796,7 @@ harness transcripts.
 
 More lifecycle detail and templates live beside this file:
 `templates/task-brief.md`, `design-grill-brief.md`, `design-review.md`,
-`reviewer-standby.md`, `review-packet.md`,
+`reviewer-brief.md`, `review-packet.md`,
 `owner-decision.md`, `owner-decision-ask.html`, `worker-question.md`,
 `worker-question-ask.html`, `worker-question-deck.html`, `issue-state.md`,
 `handoff-summary.md`, `spike-brief.md`, `decision-report.md`, `close-report.md`,

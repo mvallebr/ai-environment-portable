@@ -55,12 +55,13 @@ tern-delegate send coder "<task brief>" --name <proj>-<issue>-coder \
   --title "<proj>#<issue> · coder" --cwd "<worktree>" \
   --model minimax/DeepSeek-Flash:max --notify-parent
 
-# reviewer, read-only, first turn is the standby checklist — pass the model
-# route of the reviewer selected by review-loop/reviewer-policy.yaml
-# (table in references/reviewers.md; policy default: luna-reviewer)
-tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-reviewer \
-  --title "<proj>#<issue> · reviewer" --cwd "<worktree>" --readonly \
-  --model openai-codex/gpt-6-luna --notify-parent
+# reviewer — do NOT send this at task start. Create it only when the first
+# actual review is due; first prompt = templates/reviewer-brief.md + the
+# review packet/diff/ACs (not a standby checklist). Pass the policy-reviewed
+# model route (table in references/reviewers.md; default luna-reviewer).
+tern-delegate send reviewer "<reviewer brief + review packet/diff>" \
+  --name <proj>-<issue>-reviewer --title "<proj>#<issue> · reviewer" \
+  --cwd "<worktree>" --readonly --model openai-codex/gpt-6-luna --notify-parent
 # other policy reviewers use their route instead, e.g.
 #   astra-reviewer -> --model openai-codex/gpt-6.3-astra
 #   muse-reviewer  -> --model opencode-go/muse-ember-1.1
@@ -68,20 +69,31 @@ tern-delegate send reviewer "<reviewer standby brief>" --name <proj>-<issue>-rev
 
 # follow-up in the same worker session: target the worker name only
 tern-delegate send <proj>-<issue>-coder "Apply review findings: ..." --notify-parent
+# reviewer follow-up only after the reviewer was created
 tern-delegate send <proj>-<issue>-reviewer "Re-review commit abc..." --notify-parent
 ```
 
 - **Follow-ups inherit the stored launch configuration.** A send whose target is
   an existing worker name inherits its role, scope, cwd, model, effort,
   readonly, no-subagents, preset, placement, title, and pane; do not repeat
-  `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating the same value
-  is allowed; a conflicting explicit `--cwd`, `--model`, or
+  `--role/--cwd/--model/--readonly/--effort/--preset`. Repeating a conflicting
+  value is allowed; a conflicting explicit `--cwd`, `--model`, or
   `--readonly/--no-readonly` fails with an actionable error telling you to omit
   the flag or stop and recreate the worker. To use a different **launch**
   model/harness or workspace, stop the worker and start a replacement (same
-  name after stop or `<name>-2`) with `templates/handoff-summary.md`. A
-  temporary active-model switch in an OMP tab is not a launch change (see
-  **Quota/429 recovery** below).
+  name after stop or `<name>-2`) with `templates/handoff-summary.md`. If the
+  reviewer has not been created yet, there is no reviewer to stop or hand off:
+  use the selected policy route when creating the first reviewer at the review
+  need. A temporary active-model switch in an OMP tab is not a launch change
+  (see **Quota/429 recovery** below).
+
+- **Reviewer creation is lazy.** Create only the coder at task start. Create
+  the reviewer after the coder reports review-ready work/commit or when a
+  Design Grill design review is due, not as an idle standby. Seed it with
+  `templates/reviewer-brief.md` + the applicable packet/diff and issue/AC
+  context; do not send an empty standby/checklist turn. Once created, keep the
+  same reviewer across rounds and use follow-ups by name. The reviewer row in
+  the issue sessions comment is added only when created.
 - **Concurrent plugin reloads do not break in-flight waits.** Tern watches the
   plugins folder and reloads every plugin when any file there changes (changes
   batched over 300ms); running workers keep their panes and are restored. The

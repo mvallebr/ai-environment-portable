@@ -2,6 +2,7 @@
   "issue": "owner/repo#123",
   "title": "Decisão: como publicar #123?",
   "ask": "Autorizar o landing de #123?",
+  "chat_context": "#123 adiciona a política de fonte e o guia de operação; head 4f2a1c, checks passam, review 9/8, o finding menor de src/x.ts:42 foi aceito na aba do worker, e o rollout depende do plano pago. Preciso decidir agora se autorizo o landing.",
   "context": "Checks pass · review R1 7/8; R2 9/8 · head 4f2a1c · PR not opened",
   "areas": [
     "core: policy de fonte",
@@ -31,6 +32,10 @@
     {
       "label": "Review",
       "value": "R1 7/8 changes · R2 9/8 approve"
+    },
+    {
+      "label": "Issue",
+      "value": "owner/repo#123 — issue comment #123"
     }
   ],
   "options": [

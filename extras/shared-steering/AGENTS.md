@@ -18,7 +18,12 @@ the owner's language: what the issue/problem is, the current state and facts,
 why the decision is needed now, and a compact summary of the options and their
 tradeoffs. Only then show the form or ask the question. A bare form or question,
 or only a one-line preamble, is not enough. Keep the context concise; the full
-evidence can stay in the issue.
+evidence can stay in the issue. Before the form, run the owner-decision
+pre-ask checklist/`--check`; branch, HEAD, commits, diff stat/files, checks,
+review rounds/scores, findings with severity and `file:line`, risks/decisions,
+issue link, exact action and hold/change consequences must be present, plus
+visual evidence when applicable. Missing required evidence blocks the ask; do
+not use `<fieldset>` for a simple decision or `<details>` as a hiding device.
 
 In the manager workspace, owner-decision forms only ask for manager-owned
 actions: push/PR/merge/close/publish, plan/scope/acceptance changes, setup-issue

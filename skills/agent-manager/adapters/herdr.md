@@ -164,14 +164,15 @@ herdr has no OMP `ask`-form path. Use the compact text package in
 images, SVG, Mermaid or collapsible details render). Before the compact package
 or any owner-facing question, state concise context in chat first; the required
 fields and context-first rule are in the shared steering. A bare package/
-question or only a one-line preamble is not acceptable. Keep the pre-form
-context concise; keep the full package in the issue comment. For a visual
-change, the compact package must still carry post-change screenshots as test
-evidence (before/after where feasible, relevant viewports/themes/states) via
-paths/links in the issue; do not replace them with prose and do not claim they
-render in herdr. If there is no runnable surface, state that limitation
-explicitly. The one-issue, complete-evidence and manager-executes rules are
-unchanged.
+question or only a one-line preamble is not acceptable. Run the owner-decision
+pre-ask checklist (and the helper's `--check` when using a spec) before asking;
+missing required fields block the ask. Keep the pre-form context concise; keep
+the full package in the issue comment. For a visual change, the compact package
+must still carry post-change screenshots as test evidence (before/after where
+feasible, relevant viewports/themes/states) via paths/links in the issue; do
+not replace them with prose and do not claim they render in herdr. If there is
+no runnable surface, state that limitation explicitly. The one-issue,
+complete-evidence and manager-executes rules are unchanged.
 
 ### Dedicated OS/setup worker: `os-cfg`
 

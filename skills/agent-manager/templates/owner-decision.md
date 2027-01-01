@@ -41,6 +41,35 @@ all findings, follow-ups, decisions) in the issue comment and ledger; the form
 carries the essential evidence and points to that record. Do not paste the
 full text package below into chat before the form.
 
+### Pre-ask checklist (mandatory)
+
+Run this before **any** owner-decision form or text package:
+
+1. **Chat context first.** In the owner's language, state what the issue is,
+   the current facts/state, why the decision is needed now, the exact action
+   requested, and the compact option/tradeoff summary. A one-line preamble or
+   a bare form is a blocker.
+2. **Issue record ready.** The issue comment/state has the full package and a
+   link/reference; the form points to it.
+3. **Required fields.** `issue`, `title`, `ask`, `chat_context`, `context`,
+   `areas`, `evidence`, `options`, `findings`, `risks`, `decisions`, `if_hold`,
+   `if_changes`, `full_evidence`, `visual_required` and the visual evidence or
+   explicit no-runnable-surface note are present.
+4. **Evidence labels.** The `evidence` rows include **Branch, Head, Commits,
+   Diff (stat/files), Checks, Review (rounds/scores), Issue**; findings use
+   severity and `file:line`; no placeholders like `<sha>` or `TODO`.
+5. **Validate the spec.** Prefer the helper and run `--check` before
+   generating the form; a missing field must block the ask, not be omitted by
+   hand.
+6. **Inspect the form.** Use the helper's `form.html`; no simple decision is
+   wrapped in `<fieldset>` tabs, no `<details>` is used as a hiding device,
+   images are block-level (never in labels/table cells), and the rendered form
+   is verified against the adapter's limits.
+7. **Visual evidence.** For a rendered change, include actual post-change
+   screenshots as test evidence, with before/after where feasible and
+   viewport/theme/state labels; a no-runnable-surface limitation must be explicit.
+   The composite preview and Design Grill mockups do not count.
+
 - **Radio form for mutually exclusive options**: land / hold / request changes,
   or A / B / C. Use a composite SVG preview above the choices, a compact
   facts table, radio options with `+ Add note`, and the hold/change
@@ -89,15 +118,34 @@ python3 <skill>/scripts/owner-decision-preview.py SPEC.json \
   --theme dark
 ```
 
+Validate the spec without writing a form:
+
+```sh
+python3 <skill>/scripts/owner-decision-preview.py SPEC.json --check
+```
+
+Generate the form only after `--check` passes:
+
+```sh
+python3 <skill>/scripts/owner-decision-preview.py SPEC.json \
+  --cwd ~/git/gestor \
+  --out-dir ~/git/gestor/decision-previews/<issue> \
+  --theme dark
+```
+
 It writes `form.html` and `preview.svg`, does not call `ask`, and does not
-prove the form rendered. Read `form.html` and pass it as `ask`'s `html`. Spec
-fields: `issue`, `title`, `ask`, `context`, `areas`, `evidence`, `options`
+prove the form rendered. Read `form.html` and pass it as `ask`'s `html`.
+Required spec fields are `issue`, `title`, `ask`, `chat_context` (the context
+sent in chat before the form), `context`, `areas`, `evidence`, `options`
 (`value`, `label`, `summary`, `recommended`, `screenshot`, `facts`, `effect`,
-`tone`), `findings`, `risks`, `decisions`, `if_hold`, `if_changes`, `mermaid`,
-`full_evidence`, `visual_required` (boolean), `visual_evidence` (a list of
+`tone`), `findings` (`[]` when none), `risks`, `decisions`, `if_hold`,
+`if_changes`, `mermaid` (optional), `full_evidence`, `visual_required`
+(boolean; required), `visual_evidence` (a list of
 `{label, path, before, after, viewport, theme, state, note}` entries) and
 `visual_evidence_note` (the explicit non-visual/no-runnable-surface reason).
-The `findings` list is evidence only. For a worker question deck use
+The `evidence` rows must carry the labels **Branch, Head, Commits, Diff,
+Checks, Review, Issue**. The `findings` list is evidence only; an open
+worker-level finding means no manager form yet. For a worker question deck use
 `"mode":"deck"` with `templates/worker-question-deck.html`; do not use that
 mode for this manager form. See `examples/owner-decision.spec.json` and the
 manager before/after example; the worker deck spec/example are

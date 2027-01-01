@@ -262,7 +262,11 @@ clarifications belong in the worker pane below, not here.
 
 - Build the compact form with `templates/owner-decision-ask.html` or
   `scripts/owner-decision-preview.py`; use the radio form for the manager-owned
-  action. Do not use a booldeck in a manager owner-decision: findings,
+  action. Run the helper's `--check` on the spec before generating `form.html`;
+  missing branch/HEAD/commits/diff/checks/review/findings/risks/decisions/issue
+  link/consequence fields, or missing visual evidence when required, block the
+  ask. Do not use `<fieldset>` for a simple decision or `<details>` as a hiding
+  device. Do not use a booldeck in a manager owner-decision: findings,
   implementation/UX choices and Design Grill choices are worker questions in
   the worker's pane (`worker-question.md`). Keep the pre-form context concise;
   never paste the full text package before the form. See the shared

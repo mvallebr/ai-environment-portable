@@ -9,11 +9,16 @@ rendered form in the target harness.
 
 Usage:
   owner-decision-preview.py SPEC.json [--out-dir DIR] [--cwd DIR]
-                                     [--theme dark|light] [--json]
+                                     [--theme dark|light] [--json] [--check]
+
+  --check validates the spec and writes nothing. A form spec that omits
+  mandatory evidence, consequences, findings/risks/decisions or an explicit
+  visual declaration fails loudly before a form is generated.
 
 Spec fields (all strings unless noted):
-  issue, title, ask, context
-  evidence: [{label, value}, ...]
+  issue, title, ask, chat_context, context
+  evidence: [{label, value}, ...]  # required labels: Branch, Head,
+                                     # Commits, Diff, Checks, Review, Issue
   options: [{value, label, summary, recommended?, screenshot?,
              facts?: {label: value}, effect?, tone?}, ...]
   findings: [{severity, location, note}, ...]    # form mode
@@ -25,7 +30,7 @@ Spec fields (all strings unless noted):
   decisions: [string, ...]
   if_hold, if_changes, execution_note?, notes_instruction?
   mermaid?: "graph LR; ..."
-  full_evidence?: "issue comment #123"
+  full_evidence: "issue comment #123 or URL"  # required for a manager ask
   mode?: "form" | "deck"        # default form
   cards?: [{name, question, image?, mermaid?, detail?, facts?}, ...]  # deck
   yes_label?, no_label?: deck side labels (default Sim/Não)
@@ -77,6 +82,24 @@ PALETTES = {
         "recommended": "#1f7a3f",
     },
 }
+
+
+REQUIRED_FORM_TEXT = (
+    "issue", "title", "ask", "chat_context", "context",
+    "full_evidence", "if_hold", "if_changes",
+)
+REQUIRED_EVIDENCE = {
+    "branch": ("branch", "branch/worktree"),
+    "head": ("head", "head sha", "sha"),
+    "commits": ("commits", "commit"),
+    "diff": ("diff", "diff stat", "diffstat", "diff/files", "files/diff"),
+    "checks": ("checks", "check", "verification", "testes"),
+    "review": ("review", "review rounds", "review rounds/scores", "reviews"),
+    "issue": ("issue", "issue/pr", "issue link", "issue evidence"),
+}
+PLACEHOLDER_RE = re.compile(
+    r"(?i)(<[^>]+>|\bTODO\b|\bTBD\b|\bplaceholder\b|\bTODO:|\bTBD:)"
+)
 
 
 def esc(value: Any) -> str:
@@ -282,7 +305,151 @@ def list_block(title: str, values: list[Any], empty: str = "nenhum") -> str:
     )
 
 
+def validate_form_spec(spec: dict[str, Any]) -> None:
+    errors: list[str] = []
+
+    def text_field(name: str) -> str:
+        if name not in spec:
+            errors.append(f"missing required field: {name}")
+            return ""
+        value = spec.get(name)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"required field is empty: {name}")
+            return ""
+        if PLACEHOLDER_RE.search(value):
+            errors.append(f"required field contains a placeholder: {name}")
+            return ""
+        return value.strip()
+
+    def list_field(name: str, *, nonempty: bool = False) -> list[Any]:
+        if name not in spec:
+            errors.append(f"missing required field: {name}")
+            return []
+        value = spec.get(name)
+        if not isinstance(value, list):
+            errors.append(f"required field must be a list: {name}")
+            return []
+        if nonempty and not value:
+            errors.append(f"required field must not be empty: {name}")
+        for index, item in enumerate(value, 1):
+            if not isinstance(item, str) or not item.strip() or PLACEHOLDER_RE.search(item):
+                errors.append(f"{name}[{index}] is empty or a placeholder")
+        return value
+
+    for name in REQUIRED_FORM_TEXT:
+        text_field(name)
+
+    full = str(spec.get("full_evidence") or "").strip()
+    if full and not re.search(r"(#\d+|https?://)", full):
+        errors.append("full_evidence must contain an issue reference or link")
+
+    list_field("areas", nonempty=True)
+
+    rows = spec.get("evidence")
+    if not isinstance(rows, list) or not rows:
+        errors.append("missing required evidence rows")
+        rows = []
+    seen_labels: set[str] = set()
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            errors.append(f"evidence[{index}] must be an object")
+            continue
+        label = str(row.get("label") or "").strip()
+        value = row.get("value")
+        if not label:
+            errors.append(f"evidence[{index}] needs a label")
+        else:
+            seen_labels.add(label.casefold())
+        if not isinstance(value, str) or not value.strip() or PLACEHOLDER_RE.search(value):
+            errors.append(f"evidence[{index}] ({label or '?'}) needs a non-placeholder value")
+    for name, aliases in REQUIRED_EVIDENCE.items():
+        if not any(alias.casefold() in seen_labels for alias in aliases):
+            errors.append(f"evidence is missing {name} (label {aliases[0]})")
+
+    options = spec.get("options")
+    if not isinstance(options, list):
+        errors.append("missing required field: options")
+        options = []
+    if len(options) < 2:
+        errors.append("form mode needs at least two options")
+    values: list[str] = []
+    recommended = 0
+    for index, option in enumerate(options, 1):
+        if not isinstance(option, dict):
+            errors.append(f"options[{index}] must be an object")
+            continue
+        value = str(option.get("value") or "").strip()
+        label = str(option.get("label") or "").strip()
+        effect = str(option.get("effect") or "").strip()
+        if not value or not label:
+            errors.append(f"options[{index}] needs value and label")
+        if not effect or PLACEHOLDER_RE.search(effect):
+            errors.append(f"options[{index}] needs a concrete effect/consequence")
+        if option.get("recommended"):
+            recommended += 1
+        if value:
+            values.append(value)
+    if len(values) != len(set(values)):
+        errors.append("option values must be unique")
+    if recommended > 1:
+        errors.append("at most one option may be recommended")
+
+    findings = spec.get("findings")
+    if not isinstance(findings, list):
+        errors.append("missing required field: findings (use [] when none)")
+    else:
+        for index, finding in enumerate(findings, 1):
+            if not isinstance(finding, dict):
+                errors.append(f"findings[{index}] must be an object")
+                continue
+            severity = str(finding.get("severity") or "").strip()
+            location = str(finding.get("location") or "").strip()
+            note = str(finding.get("note") or "").strip()
+            if severity.casefold() not in {"blocker", "major", "minor", "nit", "none"}:
+                errors.append(f"findings[{index}] needs severity blocker|major|minor|nit")
+            if not location or not note or PLACEHOLDER_RE.search(location + " " + note):
+                errors.append(f"findings[{index}] needs concrete file:line and note")
+
+    for name in ("risks", "decisions"):
+        list_field(name)
+    for name in ("if_hold", "if_changes"):
+        text_field(name)
+
+    if "visual_required" not in spec:
+        errors.append("missing required field: visual_required (true or false)")
+    elif not isinstance(spec.get("visual_required"), bool):
+        errors.append("visual_required must be boolean")
+    visual_items = spec.get("visual_evidence")
+    visual_note = str(spec.get("visual_evidence_note") or "").strip()
+    if spec.get("visual_required") is True:
+        if not isinstance(visual_items, list) or not visual_items:
+            if not visual_note:
+                errors.append("visual_required needs visual_evidence or visual_evidence_note")
+        else:
+            for index, item in enumerate(visual_items, 1):
+                if not isinstance(item, dict):
+                    errors.append(f"visual_evidence[{index}] must be an object")
+                    continue
+                if not any(item.get(key) for key in ("path", "before", "after")):
+                    errors.append(f"visual_evidence[{index}] needs path/before/after")
+
+    if errors:
+        raise ValueError("invalid owner-decision spec: " + "; ".join(errors))
+
+
+def validate_deck_spec(spec: dict[str, Any]) -> None:
+    cards = spec.get("cards")
+    if not isinstance(cards, list) or not cards:
+        raise ValueError("deck mode needs at least one card")
+    if any(not isinstance(card, dict) for card in cards):
+        raise ValueError("every card must be an object")
+    names = [str(card.get("name") or "").strip() for card in cards]
+    if any(not name for name in names) or len(names) != len(set(names)):
+        raise ValueError("every card needs a unique non-empty name")
+
+
 def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) -> str:
+    validate_form_spec(spec)
     issue = str(spec.get("issue") or "")
     title = str(spec.get("title") or "Decisão")
     ask = str(spec.get("ask") or "")
@@ -416,6 +583,11 @@ def main() -> int:
     parser.add_argument("--theme", choices=sorted(PALETTES), help="preview theme")
     parser.add_argument("--mode", choices=("form", "deck"), help="override spec mode")
     parser.add_argument("--json", action="store_true", help="print a JSON result")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="validate the spec only; write no form, preview or output directory",
+    )
     args = parser.parse_args()
     cwd = Path(args.cwd).resolve()
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
@@ -425,6 +597,17 @@ def main() -> int:
     theme = args.theme or str(spec.get("theme") or "dark")
     if theme not in PALETTES:
         raise SystemExit(f"unknown theme: {theme}")
+    if args.check:
+        if mode == "form":
+            validate_form_spec(spec)
+        else:
+            validate_deck_spec(spec)
+        result = {"ok": True, "mode": mode, "validated": str(Path(args.spec).resolve())}
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            print(f"spec valid: {result['validated']}")
+        return 0
     if args.out_dir:
         out_dir = Path(os.path.expanduser(args.out_dir))
     elif spec.get("out_dir"):

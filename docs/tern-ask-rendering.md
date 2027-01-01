@@ -120,7 +120,9 @@ manager path.
    paragraph or the issue comment.
 4. **Form fieldsets:** the `ask` documentation says two or more top-level
    `<fieldset>` elements become tabs plus a Review tab. Not tested here; avoid
-   fieldsets for a simple decision, and do not rely on custom tab behavior.
+   fieldsets for a simple decision, and do not rely on custom tab behavior. The
+   owner-decision helper runs `--check` on the spec and its generated forms do
+   not use fieldsets; a missing required field fails before a form is written.
 5. **Remote images / other terminals:** an HTTP fetch was observed, but its
    rendered image was not; treat remote rendering as unverified. Use a local
    SVG/Mermaid/table and the alt text when in doubt. Never claim a visual
@@ -178,8 +180,12 @@ tern close <block>
 
 Manager-owned owner-decision forms are opened by the manager itself with
 `ask`; worker questions are opened by the worker in its own pane. No test tab
-is needed for either. The manager form's chat preamble stays one line; the
-worker form needs no manager message at all.
+is needed for either. The manager form must be preceded by the concise
+context-first chat block required by the shared steering: what the issue/
+problem is, current facts/state, why the decision is needed now, and the
+options/tradeoffs. A one-line preamble or a bare form is not acceptable. The
+form itself carries the compact decision and essential evidence; the worker
+form needs no manager message.
 
 ## Observed vs inferred vs not tested
 

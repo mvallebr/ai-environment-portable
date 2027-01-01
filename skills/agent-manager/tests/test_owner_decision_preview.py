@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Tests for the owner-decision form validator and renderer."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+HELPER = ROOT / "skills/agent-manager/scripts/owner-decision-preview.py"
+EXAMPLE = ROOT / "skills/agent-manager/examples/owner-decision.spec.json"
+
+
+def load_example() -> dict:
+    return json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+
+def run_helper(spec: dict, *args: str) -> subprocess.CompletedProcess[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        spec_path = Path(tmp) / "spec.json"
+        spec_path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+        command = [sys.executable, str(HELPER), str(spec_path), *args]
+        return subprocess.run(command, text=True, capture_output=True, check=False)
+
+
+class OwnerDecisionValidatorTests(unittest.TestCase):
+    def test_example_spec_passes_check_without_writing(self) -> None:
+        result = run_helper(load_example(), "--check", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["mode"], "form")
+
+    def test_check_with_out_dir_still_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "must-not-exist"
+            result = run_helper(
+                load_example(), "--check", "--json", "--out-dir", str(out)
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(out.exists())
+
+    def test_missing_required_fields_fail_loudly(self) -> None:
+        spec = load_example()
+        for key in (
+            "chat_context", "findings", "risks", "decisions",
+            "if_hold", "if_changes", "visual_required",
+        ):
+            spec.pop(key, None)
+        spec["evidence"] = []
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing required field", result.stderr)
+        self.assertIn("chat_context", result.stderr)
+        self.assertIn("evidence is missing branch", result.stderr)
+
+    def test_visual_required_needs_evidence_or_note(self) -> None:
+        spec = load_example()
+        spec["visual_required"] = True
+        spec.pop("visual_evidence_note", None)
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("visual_required needs visual_evidence", result.stderr)
+
+    def test_placeholders_fail(self) -> None:
+        spec = load_example()
+        spec["chat_context"] = "TODO: preencher o contexto antes do ask"
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("placeholder: chat_context", result.stderr)
+
+    def test_visual_evidence_renders_outside_labels_and_cells(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            image = Path(tmp) / "after.svg"
+            image.write_text("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", encoding="utf-8")
+            spec = load_example()
+            spec["visual_required"] = True
+            spec.pop("visual_evidence_note", None)
+            spec["visual_evidence"] = [
+                {"label": "After", "after": str(image), "viewport": "390x844"}
+            ]
+            out = Path(tmp) / "decision-previews"
+            result = run_helper(
+                spec, "--cwd", tmp, "--out-dir", str(out), "--theme", "dark"
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            form = (out / "form.html").read_text(encoding="utf-8")
+            self.assertIn("After", form)
+            self.assertNotRegex(form, r"<label[^>]*>[\s\S]*?<img[\s\S]*?</label>")
+            self.assertNotRegex(form, r"<td[^>]*>[\s\S]*?<img[\s\S]*?</td>")
+
+    def test_form_has_required_sections_and_no_fieldset_or_details(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "decision-previews"
+            result = run_helper(
+                load_example(),
+                "--cwd", tmp,
+                "--out-dir", str(out),
+                "--theme", "dark",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            form = (out / "form.html").read_text(encoding="utf-8")
+            for text in (
+                "Autorizar o landing de #123?",
+                "Evidência essencial",
+                "Findings restantes",
+                "Riscos/limitações",
+                "Decisões já tomadas",
+                "Se você segurar",
+                "Se pedir mudanças",
+                "A decisão é sua",
+                "Issue",
+            ):
+                self.assertIn(text, form)
+            self.assertNotIn("<fieldset", form)
+            self.assertNotIn("<details", form)
+            self.assertNotIn("one_line_context", form)
+
+
+if __name__ == "__main__":
+    unittest.main()

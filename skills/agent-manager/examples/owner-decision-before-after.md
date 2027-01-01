@@ -106,6 +106,7 @@ findings back to the coder. The form below it is
     <tr><td><strong>Commits/diff</strong></td><td>4f2a1c, 91ab2d · 4 files, +80/−12</td></tr>
     <tr><td><strong>Checks</strong></td><td>pnpm test (pass)</td></tr>
     <tr><td><strong>Review</strong></td><td>R1 7/8 changes · R2 9/8 approve</td></tr>
+    <tr><td><strong>Issue</strong></td><td>owner/repo#123 — issue comment #123</td></tr>
   </table>
 
   <p><strong>Findings restantes (evidência; resolvido na aba do worker):</strong></p>
@@ -169,9 +170,10 @@ offers a fix-or-accept finding option. See
 
 | Old text field | New form area |
 | --- | --- |
+| Chat context before the form | concise chat block above; the form's compact context line does not replace it |
 | Title and exact action | `<h1>` and the bold exact-action line |
 | Summary of what changed | "O que mudou" list |
-| Branch, HEAD, commits, diff, checks, review | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |
+| Branch, HEAD, commits, diff, checks, review, issue link | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |
 | Visual-change screenshots and limitation | block-level before/after `<img>` blocks near the top of the form; paths/links in the issue comment; or explicit non-visual/no-surface note |
 | Resolved findings and severity/file:line (evidence only) | "Findings restantes" list; no fix/accept option |
 | Risks/limitations | "Riscos/limitações" line |

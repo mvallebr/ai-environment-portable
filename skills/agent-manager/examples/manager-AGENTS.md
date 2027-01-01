@@ -102,12 +102,14 @@ Hard rules in this workspace:
   Before showing the form or asking any owner-facing question, state concise
   context in chat first in the owner's language; the required fields and the
   context-first rule are in the shared steering. A bare form or
-  question, or only a one-line preamble, is not acceptable. When the harness
-  supports a structured form, the form is the decision request: visual
-  previews, comparison table, choices with notes, consequences and essential
-  evidence. Keep the full package in the issue comment and do not paste it
-  before the form. Never assume images, SVG, Mermaid or details render—use the
-  adapter's verified guide or the compact fallback. The owner decides; the
+  question, or only a one-line preamble, is not acceptable. Use the
+  owner-decision template/helper and run its `--check` (or the pre-ask
+  checklist) before showing the form; a missing required field blocks the ask.
+  When the harness supports a structured form, the form is the decision
+  request: visual previews, comparison table, choices with notes, consequences
+  and essential evidence. Keep the full package in the issue comment and do not
+  paste it before the form. Never assume images, SVG, Mermaid or details render—use
+  the adapter's verified guide or the compact fallback. The owner decides; the
   manager and workers push, open the PR, merge, close and clean up after
   approval — never phrase the ask as the owner doing those steps.
 - Keep per-issue state: coder name/harness/model always; reviewer

@@ -3,12 +3,14 @@ Manager-owned decision only. One issue only. Prefer
 scripts/owner-decision-preview.py to fill this shape; this skeleton shows the
 verified fallback. Before the form, state concise context in chat first; the
 required fields and the context-first rule are in the shared steering. Never a
-bare form or only a one-line preamble. Do not include worker-level
+bare form or only a one-line preamble. This form's compact context line does
+not replace that chat context. Do not include worker-level
 sub-decisions (fix/accept a review finding, implementation/UX/wording choice,
 Design Grill choice); the responsible worker asks those in its own pane.
 The preview image is block-level: never put it inside a <label> or table cell.
 Do not use <details> on Tern: it does not collapse there; keep the full record
 in the issue comment and only the essential evidence here.
+Do not wrap a simple decision in <fieldset> tabs.
 For a visual change, actual post-change screenshots are required test evidence:
 replace the optional visual-evidence slots below with block-level before/after
 images (relevant viewport/theme/state), or use the explicit limitation line.
@@ -17,7 +19,7 @@ Do not use the composite option preview or a Design Grill mockup in their place.
 <form>
   <h1>{{title}}</h1>
   <p><strong>{{exact_action}}</strong></p>
-  <p>{{one_line_context}}</p>
+  <p>{{compact_context}}</p>
 
   <p><img src="{{preview_svg}}" alt="Comparação visual das opções"></p>
 

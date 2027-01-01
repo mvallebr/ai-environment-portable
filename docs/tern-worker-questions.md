@@ -125,7 +125,9 @@ worker. The worker's answer is authoritative; the manager does not relay.
 - **Manager-owned decisions stay manager-owned.** Plan/scope/acceptance changes
   and push/PR/merge/close approvals do not go through the worker form; the
   worker stops and reports to the manager, which asks the owner through
-  `templates/owner-decision.md`.
+  `templates/owner-decision.md`. The manager's form is preceded by the required
+  context-first chat block and validated with the pre-ask checklist/`--check`;
+  the worker form's short one-line context does not replace that manager context.
 - **Fallback text path.** If ask is unavailable (subagent, other harness, or a
   render failure), the worker writes a clear question in its own pane and ends
   the turn; the owner answers by typing in that pane, and the worker continues

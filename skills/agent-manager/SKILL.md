@@ -440,7 +440,9 @@ authorization alone; never fold the later landing actions into it.
   point; route it to the responsible worker and wait before asking. For a
   visual change, include the verified post-change screenshots (paths/links and
   block-level images in the form); no visual landing ask without them unless a
-  no-runnable-surface limitation is explicit.
+  no-runnable-surface limitation is explicit. Before showing the form, run the
+  helper's `--check` (or the pre-ask checklist in `templates/owner-decision.md`)
+  and inspect `form.html`; any missing required field blocks the ask.
 - **Context, then form.** Before any form or owner-facing question, state
   concise context in chat first in the owner's language; the required fields
   and the context-first rule are in the manager shared steering. A bare form/
@@ -449,9 +451,11 @@ authorization alone; never fold the later landing actions into it.
   form the decision: compact question/context, visual option preview, compact
   comparison table, radio choices with `+ Add note`, consequences and essential
   evidence. Keep the full package in the issue comment and ledger; do not paste
-  it before the form. Use `templates/owner-decision-ask.html`; prefer
-  `scripts/owner-decision-preview.py` for the form and SVG preview. Do not use
-  `templates/worker-question-deck.html` or a booldeck here: findings,
+  it before the form. Use `templates/owner-decision-ask.html`; prefer the
+  helper `scripts/owner-decision-preview.py`, validate the spec with `--check`
+  before generating `form.html`, and inspect the generated form. Do not use
+  `<fieldset>` tabs for a simple decision or `<details>` as a hiding device.
+  Do not use `templates/worker-question-deck.html` or a booldeck here: findings,
   implementation/UX choices and Design Grill choices are worker questions in
   the worker's pane, never manager owner-decision options. Verify the adapter's
   renderer limits; never assume images, SVG, Mermaid or collapsible details
@@ -476,9 +480,10 @@ authorization alone; never fold the later landing actions into it.
   the landing question again with the new evidence. Never execute on an
   ambiguous answer; restate the exact action first.
 - **No missing evidence, no ask.** If the coder report, reviewer packet,
-  checks, diff or visual-change screenshot evidence is incomplete, ask the
-  responsible worker for it and wait; do not send the owner a placeholder or
-  a question whose outcome cannot be decided from the evidence.
+  checks, diff, required owner-decision field or visual-change screenshot
+  evidence is incomplete, ask the responsible worker for it and wait; do not
+  send the owner a placeholder, a spec that has not passed `--check`, or a
+  question whose outcome cannot be decided from the evidence.
 
 A routine permission question such as "may I open an issue?" (including in the
 setup repository) still follows **Issue policy** and is asked directly, without

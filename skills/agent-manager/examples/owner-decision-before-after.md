@@ -14,7 +14,7 @@ What was done, by area:
 
 Evidence:
 - Branch: task/123-example (base main), worktree ~/git/repo-worktrees/123
-- PR: not opened yet
+- PR: #124 https://github.com/owner/repo/pull/124 (open, head 4f2a1c)
 - Head: 4f2a1c
 - Commits: 4f2a1c, 91ab2d
 - Diff: 4 files, +80/−12; files: ...
@@ -25,10 +25,11 @@ Evidence:
 - Decisions taken during implementation: mantido o gate de review existente
 - Follow-ups (not created): nenhum
 
-Decision needed: authorize the manager/workers to push 4f2a1c, open the PR
-with Closes #123, merge it into main, close the issue and remove the worktree.
+Decision needed: authorize the manager/workers to merge PR #124
+(https://github.com/owner/repo/pull/124) into main, close the issue and remove
+the worktree.
 Recommendation: A — land now.
-Options: A land now | B push + PR only | C hold | D request changes.
+Options: A land now | B keep the PR open | C hold | D request changes.
 
 If you approve: ...
 If you hold: ...
@@ -45,10 +46,10 @@ Chat:
 
 ```text
 #123 adiciona a política de fonte e o guia de operação; head 4f2a1c, checks
-passam, review 9/8, o finding menor de src/x.ts:42 foi aceito pelo owner na aba
-do worker, e o rollout depende do plano pago. Preciso decidir agora se autorizo
-o landing.
-Opções: A land now (recomendada) · B push + PR only · C hold · D request changes.
+passam, review 9/8, PR #124 aberta e sem merge, o finding menor de src/x.ts:42
+foi aceito pelo owner na aba do worker, e o rollout depende do plano pago.
+Preciso decidir agora se autorizo o landing.
+Opções: A land now (recomendada) · B manter o PR aberto · C hold · D request changes.
 
 Decisão #123 — autorizar o landing? Formulário abaixo.
 ```
@@ -71,19 +72,21 @@ findings back to the coder. The form below it is
   Preciso decidir agora se autorizo o landing; A/B/C/D e tradeoffs estão na
   tabela abaixo.</p>
   <p><strong>Fatos atuais:</strong> Checks pass · review R1 7/8; R2 9/8 ·
-  head 4f2a1c · PR not opened</p>
+  head 4f2a1c · PR #124 open, unmerged</p>
+  <p><strong>PR:</strong> #124 https://github.com/owner/repo/pull/124 — open,
+  head 4f2a1c</p>
   <p><img src="file:///home/<you>/git/gestor/decision-previews/123/preview.svg"
           alt="Comparação visual das opções"></p>
 
   <table>
-    <tr><th>Fato</th><th>A — Aterrissar</th><th>B — Só push + PR</th>
+    <tr><th>Fato</th><th>A — Aterrissar</th><th>B — Manter o PR aberto</th>
         <th>C — Segurar</th><th>D — Pedir mudanças</th></tr>
     <tr><td><strong>Merge</strong></td><td>agora</td><td>depois</td>
         <td>nada</td><td>depois do fix</td></tr>
     <tr><td><strong>Risco</strong></td><td>baixo</td><td>mínimo</td>
         <td>nenhum</td><td>baixo</td></tr>
     <tr><td><strong>Se aprovar</strong></td><td>merge, close e cleanup</td>
-        <td>PR aberto; merge fica pendente</td><td>nada muda; issue waiting-owner</td>
+        <td>PR fica aberto; merge fica pendente</td><td>nada muda; issue waiting-owner</td>
         <td>nova rodada; nada lands agora</td></tr>
   </table>
 
@@ -91,7 +94,7 @@ findings back to the coder. The form below it is
   <p><label><input type="radio" name="decision" value="land" checked>
     <strong>A — Aterrissar</strong></label></p>
   <p><label><input type="radio" name="decision" value="pr">
-    <strong>B — Só push + PR</strong></label></p>
+    <strong>B — Manter o PR aberto</strong></label></p>
   <p><label><input type="radio" name="decision" value="hold">
     <strong>C — Segurar</strong></label></p>
   <p><label><input type="radio" name="decision" value="changes">
@@ -179,7 +182,8 @@ offers a fix-or-accept finding option. See
 | Decision context | inside the ask form (problem, current state/facts, why now, options/tradeoffs); a brief chat preamble is optional/secondary |
 | Title and exact action | `<h1>` and the bold exact-action line |
 | Summary of what changed | "O que mudou" list |
-| Branch, HEAD, commits, diff, checks, review, issue link | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |
+| Branch, HEAD, commits, diff, checks, review, issue link | "Evidência essencial" table; worktree and follow-ups in the issue comment |
+| PR URL (open PR, unmerged) | its own `PR` line above the preview and choices (not in the evidence table); the same URL in the issue comment |
 | Visual-change screenshots and limitation | block-level before/after `<img>` blocks near the top of the form; paths/links in the issue comment; or explicit non-visual/no-surface note |
 | Resolved findings and severity/file:line (evidence only) | "Findings restantes" list; no fix/accept option |
 | Risks/limitations | "Riscos/limitações" line |

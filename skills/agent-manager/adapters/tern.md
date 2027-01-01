@@ -282,6 +282,12 @@ explicit typed fallback.
   the worker's pane (`worker-question.md`). Keep the in-form context concise;
   never paste the full text package before the form. See the shared
   self-contained-form rule.
+- A landing/merge decision carries the PR URL: push the branch and open the PR
+  (unmerged) before the form, under an earlier push+PR authorization for that
+  exact commit or through that early authorization asked alone first; the
+  helper's `PR` evidence row renders above the choices. Only when no PR can
+  exist yet does it read `not opened yet — <reason>`; `--check` rejects a
+  missing or URL-less PR row.
 - For a visual change, the manager form and issue evidence must include actual
   post-change screenshots as test evidence (block-level local images, before/
   after where feasible, relevant viewports/themes/states). The composite

@@ -104,6 +104,53 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("visual_required needs visual_evidence", result.stderr)
 
+    def test_landing_form_requires_pr_evidence_row(self) -> None:
+        spec = load_example()
+        spec["evidence"] = [
+            row for row in spec["evidence"]
+            if str(row.get("label") or "").casefold() != "pr"
+        ]
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("evidence is missing pr", result.stderr)
+
+    def test_pr_row_requires_url_or_explicit_no_pr_reason(self) -> None:
+        spec = load_example()
+        pr_row = next(
+            row for row in spec["evidence"]
+            if str(row.get("label") or "").casefold() == "pr"
+        )
+        pr_row["value"] = "pending review"
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("evidence (PR): needs the PR URL", result.stderr)
+
+        pr_row["value"] = "not opened yet"
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("evidence (PR): no PR yet needs an explicit reason", result.stderr)
+
+        pr_row["value"] = "not opened yet — remote rejects the branch"
+        result = run_helper(spec, "--check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_pr_url_renders_above_preview_outside_evidence_table(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "decision-previews"
+            result = run_helper(
+                load_example(), "--cwd", tmp, "--out-dir", str(out)
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            form = (out / "form.html").read_text(encoding="utf-8")
+            pr_line = form.index(
+                "<p><strong>PR:</strong> #124 https://github.com/owner/repo/pull/124"
+            )
+            preview = form.index("preview.svg")
+            table = form.index("Evidência essencial")
+            self.assertLess(pr_line, preview)
+            self.assertLess(pr_line, table)
+            self.assertNotIn("pull/124", form[table:])
+
     def test_placeholders_fail(self) -> None:
         spec = load_example()
         spec["chat_context"] = "TODO: preencher o contexto antes do ask"

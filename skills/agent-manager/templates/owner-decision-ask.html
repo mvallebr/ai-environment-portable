@@ -1,10 +1,14 @@
 <!--
-Manager-owned decision only. One issue only. Prefer
-scripts/owner-decision-preview.py to fill this shape; this skeleton shows the
-verified fallback. Before the form, state concise context in chat first; the
-required fields and the context-first rule are in the shared steering. Never a
-bare form or only a one-line preamble. This form's compact context line does
-not replace that chat context. Do not include worker-level
+Manager-owned decision only. One issue only. Present it through the harness
+`ask` tool; a status line, issue comment or "pending owner-gated" item is not a
+request. Prefer scripts/owner-decision-preview.py to fill this shape; this
+skeleton shows the verified fallback. Before the form, state concise context in
+chat first; the required fields and the context-first rule are in the shared
+steering. Never a bare form or only a one-line preamble. This form's compact
+context line does not replace that chat context. Before calling anything
+owner-gated, check whether a worker, `human_infra` or `human_cdk` can do it;
+delegate work is not an owner question. If `ask` is unavailable, state the
+typed fallback. Do not include worker-level
 sub-decisions (fix/accept a review finding, implementation/UX/wording choice,
 Design Grill choice); the responsible worker asks those in its own pane.
 The preview image is block-level: never put it inside a <label> or table cell.

@@ -25,6 +25,24 @@ issue link, exact action and hold/change consequences must be present, plus
 visual evidence when applicable. Missing required evidence blocks the ask; do
 not use `<fieldset>` for a simple decision or `<details>` as a hiding device.
 
+Every genuine owner question or dependency must go through the harness `ask`
+tool: the manager's main session for manager-owned decisions, or the
+responsible worker's own pane for worker-level questions. Never leave it as a
+status line, chat text, issue comment or "pending owner-gated" item. The ask
+form itself must carry the context; a worker question needs the question,
+context, options and consequences inside the form, not only in a preceding
+chat line. If the harness/tool has no working ask path, state the explicit
+typed fallback instead of silently deferring.
+
+Before labeling anything owner-gated, check whether a worker/persistent
+infra worker, `human_infra`, `human_cdk`, or the manager can do it. DNS/work in
+those repositories, key generation, `mcp-publisher publish`, GH repository
+metadata and app/API verification are delegate work. Reserve owner-gated for
+what truly requires the owner (identity documents/biometrics, MFA/login the
+owner must perform) or a manager-owned push/PR/merge/close/publish approval.
+A real owner step is asked immediately through `ask`, one issue/question with
+context; it is never reported later as a pending status.
+
 In the manager workspace, owner-decision forms only ask for manager-owned
 actions: push/PR/merge/close/publish, plan/scope/acceptance changes, setup-issue
 permission and similar authority the manager executes. Worker-level choices -

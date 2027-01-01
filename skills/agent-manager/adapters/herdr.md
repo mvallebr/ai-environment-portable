@@ -147,32 +147,45 @@ Herdr API.
 ### Worker questions in their own terminal
 
 herdr has no OMP `ask` form. A worker asking a routine clarification or decision
-writes a short question in its own terminal pane (context, 2-4 options and
-consequences) and ends the turn; the owner focuses that worker terminal and
-types the answer there; the worker continues on its next turn. The manager
-records worker/pane, may point the owner to the terminal in one line, and keeps
-other loops moving; it must not copy, answer or relay the question. Plan/scope/
-acceptance changes and push/PR/merge/close remain manager-owned owner decisions.
-If a harness in this path has its own verified question UI, use that; otherwise
-the typed text question is the fallback. Completion notes still reach the
-manager, after the turn.
+must state the explicit typed fallback before writing a short question in its
+own terminal pane; the question itself must carry the current context, 2-4
+options and consequences, and then end the turn. The owner focuses that worker
+terminal and types the answer there; the worker continues on its next turn. The
+manager records worker/pane, may point the owner to the terminal in one line,
+and keeps other loops moving; it must not copy, answer or relay the question.
+Plan/scope/acceptance changes and push/PR/merge/close remain manager-owned owner
+decisions. Before using "owner-gated", check whether a worker, `human_infra` or
+`human_cdk` can do the dependency (DNS/work there, key generation,
+`mcp-publisher publish`, GH metadata and app/API verification are delegate work).
+Reserve it for identity documents/biometrics, MFA/login the owner must perform,
+and manager-owned push/PR/merge/close/publish approval. If a harness in this
+path has its own verified question UI, use that; otherwise the typed text
+question is the fallback. Completion notes still reach the manager, after the
+turn.
 
 ### Owner decision presentation
 
 herdr has no OMP `ask`-form path. Use the compact text package in
 `templates/owner-decision.md` (tables and short evidence; no assumption that
-images, SVG, Mermaid or collapsible details render). Before the compact package
-or any owner-facing question, state concise context in chat first; the required
+images, SVG, Mermaid or collapsible details render). State the explicit typed
+fallback before asking; a status line, chat note, issue comment or "pending
+owner-gated" item is not a request. Before the compact package or any
+owner-facing question, state concise context in chat first; the required
 fields and context-first rule are in the shared steering. A bare package/
 question or only a one-line preamble is not acceptable. Run the owner-decision
 pre-ask checklist (and the helper's `--check` when using a spec) before asking;
-missing required fields block the ask. Keep the pre-form context concise; keep
-the full package in the issue comment. For a visual change, the compact package
-must still carry post-change screenshots as test evidence (before/after where
-feasible, relevant viewports/themes/states) via paths/links in the issue; do
-not replace them with prose and do not claim they render in herdr. If there is
-no runnable surface, state that limitation explicitly. The one-issue,
-complete-evidence and manager-executes rules are unchanged.
+missing required fields block the ask. Before using "owner-gated", check
+whether a worker, `human_infra` or `human_cdk` can do the dependency; DNS/work
+there, key generation, `mcp-publisher publish`, GH metadata and app/API
+verification are delegate work. Reserve it for identity documents/biometrics,
+MFA/login the owner must perform, and manager-owned push/PR/merge/close/publish
+approval. Ask a genuine owner step immediately; keep the pre-form context
+concise and the full package in the issue comment. For a visual change, the
+compact package must still carry post-change screenshots as test evidence
+(before/after where feasible, relevant viewports/themes/states) via paths/links
+in the issue; do not replace them with prose and do not claim they render in
+herdr. If there is no runnable surface, state that limitation explicitly. The
+one-issue, complete-evidence and manager-executes rules are unchanged.
 
 ### Dedicated OS/setup worker: `os-cfg`
 

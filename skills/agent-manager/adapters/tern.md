@@ -254,11 +254,21 @@ window with no manager agent does not get one.
 ## Ask forms in the manager pane
 
 The manager's **main OMP session** presents manager-owned owner-decision forms
-(push/PR/merge/close, plan/scope/acceptance, setup-issue permission). Before
-the compact form, state concise context in chat first in the owner's language;
-the required fields and the context-first rule are in the shared steering. A
-bare form/question or only a one-line preamble is not acceptable. Worker
-clarifications belong in the worker pane below, not here.
+(push/PR/merge/close, plan/scope/acceptance, setup-issue permission). Every
+genuine owner request goes through `ask`; a status line, chat question or
+"pending owner-gated" item is not a request. Before the compact form, state
+concise context in chat first in the owner's language; the required fields and
+the context-first rule are in the shared steering. A bare form/question or
+only a one-line preamble is not acceptable. Worker clarifications belong in
+the worker pane below, not here; their context must be inside their form.
+
+Before using "owner-gated", apply the delegability check: the manager, a
+worker, `human_infra` or `human_cdk` can do DNS/work in those repositories, key
+generation, `mcp-publisher publish`, GH metadata and app/API verification.
+Reserve owner-gated for identity documents/biometrics, MFA/login the owner
+must perform, and manager-owned push/PR/merge/close/publish approval. If a real
+owner step exists, ask now through `ask`; if `ask` is unavailable, state the
+explicit typed fallback.
 
 - Build the compact form with `templates/owner-decision-ask.html` or
   `scripts/owner-decision-preview.py`; use the radio form for the manager-owned
@@ -318,6 +328,10 @@ the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
   and resumes. `--notify-parent` delivers the completion after the turn; the
   manager gets no notification when the form opens. Do not use `--wait` for a
   worker that may ask; it blocks the manager.
+- **Form contents**: the worker's ask form must carry the question, current
+  context/state, options and consequences inside the form; a preceding chat/
+  completion line or a status note is not enough. Ask immediately when the
+  owner step is known; do not leave it as "pending owner-gated".
 - **Manager's role**: a waiting worker is recorded as a worker question, not an
   owner-decision request. This includes accepting/fixing a review finding
   within the accepted brief (including Minor or Important), implementation/UX/
@@ -326,14 +340,17 @@ the manager must not copy, ask or answer them. `ask` is a built-in OMP tool:
   one line and keep other loops moving; it must not paste the question/options
   or answer it. Plan/scope/acceptance and push/PR/merge/close stay manager-owned.
 - **Fallback**: if ask is unavailable (subagent, other harness, or form render
-  failure), the worker writes a clear question in its pane and ends the turn;
-  the owner focuses the worker and types the answer there; the worker continues
-  on the next turn. Manager relay is the last resort and only when the worker
-  pane cannot be reached.
+  failure), the worker states the typed fallback explicitly, writes a clear
+  question in its pane with context/state/options/consequences, and ends the
+  turn; the owner focuses the worker and types the answer there; the worker
+  continues on the next turn. Manager relay is the last resort and only when
+  the worker pane cannot be reached.
 - The worker question template is `templates/worker-question.md`; start from
   `worker-question-ask.html` for a radio question, or reuse
-  `worker-question-deck.html` for independent yes/no triage. Keep it short:
-  context first, options with consequences, notes; visuals only when verified.
+  `worker-question-deck.html` for independent yes/no triage. Keep the
+  question and context inside the form, options with consequences, notes;
+  visuals only when verified. If the worker or an infra worker can do the
+  dependency, do it instead of asking the owner.
 - Verify a live worker form: dispatch the worker with `--notify-parent` (not
   `--wait`), `tern focus <pane>`, `tern ctl tree`/`dump`; the form is in the
   worker's `tv-dock`. `tern capture --surfaces` is not the form. Full worker

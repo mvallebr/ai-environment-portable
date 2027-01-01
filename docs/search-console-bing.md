@@ -93,7 +93,9 @@ sites_list --engine bing -> No bing accounts found. Please run setup.
 With a non-secret dummy environment value, the package should reach Bing and
 report an API-key rejection (for example `InvalidApiKey`) instead of claiming
 that no Bing account exists. That proves the environment mapping is wired; it
-does **not** prove the owner key is valid. The authenticated smoke is owner-gated.
+does **not** prove the owner key is valid. The authenticated smoke is
+worker-run once the local key is present; ask the owner only if the credential
+is missing or a real login/MFA step is required.
 
 ## Skillshare sync
 
@@ -120,7 +122,7 @@ search-console --json --no-dns` is `ok` and the source/target entries show the
 `fromEnv` reference. Existing harness/MCP sessions may need to be restarted to
 pick up the new environment.
 
-## Authenticated Bing smoke (owner-gated)
+## Authenticated Bing smoke (worker-run with the local key)
 
 Only after `scripts/set-search-console-bing-key.sh --check` reports present,
 exported and mode 600:
@@ -154,5 +156,7 @@ from the Bing tool.
   `git diff` output, logs, shell history, or `mcp.yaml`.
 - The environment-only Bing account authorizes all sites the key can access;
   site-selection/permission boundaries come from the Bing account/API.
-- The Bing Webmaster Tools import from Google Search Console is owner-gated and
-  remains out of scope for this setup issue.
+- Bing Webmaster Tools import from Google Search Console may require the owner's
+  Google login/consent if no authorized browser session exists; after that
+  authorization the import and verification are worker-run. Ask the owner only
+  for the real login/MFA step, not for the delegable import itself.

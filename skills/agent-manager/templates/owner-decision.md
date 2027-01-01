@@ -7,6 +7,30 @@ scope/acceptance change beyond the worker brief, setup-issue permission, or
 quota/429 recovery. A brief permission to open an issue follows the manager
 skill's **Issue policy** and the same context-first rule.
 
+**Ask path:** present this request through the harness `ask` tool in the
+manager's main session, with the concise chat context first and the compact
+form after. A status line, chat question, issue comment or "pending
+owner-gated" item is not a decision request. If this harness has no working
+`ask` path, state the explicit typed fallback and ask in the manager pane; do
+not silently defer. Ask immediately when the issue reaches the decision point,
+one issue/question; never hold it for a later status report.
+
+### Delegability check (do this before asking)
+
+Can the manager, the responsible worker, a persistent infra worker,
+`human_infra` or `human_cdk` execute the dependency? **Delegate-first:**
+
+- **Delegate work:** DNS/work in `human_infra`/`human_cdk`, key generation,
+  `mcp-publisher publish`, GH repository metadata, app/API verification, and
+  routine repo operations.
+- **Owner-gated only:** identity documents/biometrics, MFA/login the owner must
+  perform, and manager-owned push/PR/merge/close/publish **approval** decisions.
+  Execution of an approved publish/push remains manager/worker work.
+- **Neither:** a real dependency that can be assigned or run by a worker is not
+  a pending owner item. Assign it and keep the loop moving.
+- If the answer is a genuine owner step, ask now through `ask` with context;
+  do not report it later as "pending owner-gated".
+
 Review findings (including a Minor or Important) whose accept/fix is within the
 accepted brief, implementation/UX or wording tradeoffs, Design Grill choices
 and routine clarifications are **worker-level decisions**. The responsible

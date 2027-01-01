@@ -441,6 +441,10 @@ def validate_deck_spec(spec: dict[str, Any]) -> None:
     cards = spec.get("cards")
     if not isinstance(cards, list) or not cards:
         raise ValueError("deck mode needs at least one card")
+    for name in ("context", "ask"):
+        value = spec.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"deck mode needs non-empty {name} inside the form")
     if any(not isinstance(card, dict) for card in cards):
         raise ValueError("every card must be an object")
     names = [str(card.get("name") or "").strip() for card in cards]
@@ -532,6 +536,7 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
 
 
 def build_deck(spec: dict[str, Any], cwd: Path) -> str:
+    validate_deck_spec(spec)
     cards = list(spec.get("cards") or [])
     if not cards:
         raise ValueError("deck mode needs at least one card")

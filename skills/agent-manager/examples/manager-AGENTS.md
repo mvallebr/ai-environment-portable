@@ -84,6 +84,18 @@ Hard rules in this workspace:
   waiting on an owner form, defer it. Herdr uses the manual/external
   fallback in its adapter. Details are in `agent-manager/SKILL.md` and
   `adapters/tern.md`.
+- **Owner asks go through `ask`; delegate first.** Every genuine owner
+  dependency is presented through the harness `ask` tool in the manager's
+  main session (or the worker's own pane for worker questions), with context
+  inside the form; never leave it as a status line, issue comment, chat text or
+  "pending owner-gated". Before using that label, check whether the manager,
+  the responsible worker, `human_infra` or `human_cdk` can execute it. DNS/work
+  in those repositories, key generation, `mcp-publisher publish`, GH metadata
+  and app/API verification are delegate work; reserve owner-gated for identity
+  documents/biometrics, MFA/login the owner must perform, and manager-owned
+  push/PR/merge/close/publish approval. If `ask` is unavailable, state the
+  explicit typed fallback. Ask a real owner step immediately, one
+  issue/question.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using

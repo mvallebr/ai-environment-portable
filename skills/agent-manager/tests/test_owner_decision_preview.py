@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "skills/agent-manager/scripts/owner-decision-preview.py"
 EXAMPLE = ROOT / "skills/agent-manager/examples/owner-decision.spec.json"
+DECK_EXAMPLE = ROOT / "skills/agent-manager/examples/worker-question-deck.spec.json"
 
 
 def load_example() -> dict:
@@ -35,6 +36,15 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["mode"], "form")
 
+    def test_worker_deck_context_is_required(self) -> None:
+        spec = json.loads(DECK_EXAMPLE.read_text(encoding="utf-8"))
+        result = run_helper(spec, "--check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        spec.pop("context", None)
+        result = run_helper(spec, "--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("deck mode needs non-empty context", result.stderr)
+
     def test_check_with_out_dir_still_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "must-not-exist"
@@ -47,7 +57,7 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
     def test_missing_required_fields_fail_loudly(self) -> None:
         spec = load_example()
         for key in (
-            "chat_context", "findings", "risks", "decisions",
+            "chat_context", "context", "findings", "risks", "decisions",
             "if_hold", "if_changes", "visual_required",
         ):
             spec.pop(key, None)
@@ -106,6 +116,7 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
             form = (out / "form.html").read_text(encoding="utf-8")
             for text in (
                 "Autorizar o landing de #123?",
+                "Checks pass",
                 "Evidência essencial",
                 "Findings restantes",
                 "Riscos/limitações",

@@ -185,7 +185,8 @@ context-first chat block required by the shared steering: what the issue/
 problem is, current facts/state, why the decision is needed now, and the
 options/tradeoffs. A one-line preamble or a bare form is not acceptable. The
 form itself carries the compact decision and essential evidence; the worker
-form needs no manager message.
+form needs no manager message and must carry its own question, context,
+options and consequences inside the form.
 
 ## Observed vs inferred vs not tested
 

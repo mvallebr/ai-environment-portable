@@ -51,6 +51,7 @@ It is the **personal** Git source for non-sensitive shared AI resources. It is n
 - `scripts/browser-relay-connect.sh`: republish the browser relay endpoint after the extension's native host re-execs (the harness otherwise reports "no relay endpoint"). Bootstrap installs it and the read-only doctor as `skillshare-browser-relay-connect` / `skillshare-browser-relay-doctor` on PATH; keep `browser.relay: true` and never pin `browser.relayUrl` to a local port.
 - `scripts/browser-relay-doctor.sh`: read-only one-command diagnosis of the relay path (config pin, native host, endpoint ownership, extension registration, CDP fallback).
 - `docs/search-console-bing.md`: Bing Webmaster Tools `BING_API_KEY` mapping, hidden local setup, Skillshare sync checks, no-key/dummy-key smoke, owner-gated authenticated smoke and secret hygiene.
+- `docs/thunderbird-mcp-evaluation.md`: Thunderbird MCP candidate audit, security tradeoffs, owner hold decision and the safe owner-gated integration plan; no add-on or MCP is installed.
 - `docs/browser-relay.md`: relay runbook — root causes, ≤3-step recovery, and why `browser.relayUrl` must never be pinned to a local ephemeral port.
 - `docs/tern-delegate-patches.md`: local patch inventory, apply/verify commands, known limitations and the recovery matrix for concurrent workers.
 - `docs/tern-ask-rendering.md`: verified Tern 1.0.7 / omp 19.9.0 form capabilities (images/SVG/Mermaid/booldeck/notes), `<details>` and image-in-label limits, form path rules, fallbacks and reproduction commands.

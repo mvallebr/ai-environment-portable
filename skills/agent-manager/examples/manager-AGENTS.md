@@ -84,6 +84,18 @@ Hard rules in this workspace:
   waiting on an owner form, defer it. Herdr uses the manual/external
   fallback in its adapter. Details are in `agent-manager/SKILL.md` and
   `adapters/tern.md`.
+- **Owner asks go through `ask`; delegate first.** Every genuine owner
+  dependency is presented through the harness `ask` tool in the manager's
+  main session (or the worker's own pane for worker questions), with context
+  inside the form; never leave it as a status line, issue comment, chat text or
+  "pending owner-gated". Before using that label, check whether the manager,
+  the responsible worker, `human_infra` or `human_cdk` can execute it. DNS/work
+  in those repositories, key generation, `mcp-publisher publish`, GH metadata
+  and app/API verification are delegate work; reserve owner-gated for identity
+  documents/biometrics, MFA/login the owner must perform, and manager-owned
+  push/PR/merge/close/publish approval. If `ask` is unavailable, state the
+  explicit typed fallback. Ask a real owner step immediately, one
+  issue/question.
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using
@@ -98,20 +110,20 @@ Hard rules in this workspace:
   (before/after where feasible, relevant viewports/themes/states) in the form
   and issue evidence with paths/links; prose alone is not enough. If there is
   no runnable surface, state that limitation explicitly. Never combine several
-  issues into a numbered approvals list or one question.
-  Before showing the form or asking any owner-facing question, state concise
-  context in chat first in the owner's language; the required fields and the
-  context-first rule are in the shared steering. A bare form or
-  question, or only a one-line preamble, is not acceptable. Use the
-  owner-decision template/helper and run its `--check` (or the pre-ask
-  checklist) before showing the form; a missing required field blocks the ask.
-  When the harness supports a structured form, the form is the decision
-  request: visual previews, comparison table, choices with notes, consequences
-  and essential evidence. Keep the full package in the issue comment and do not
-  paste it before the form. Never assume images, SVG, Mermaid or details render—use
-  the adapter's verified guide or the compact fallback. The owner decides; the
-  manager and workers push, open the PR, merge, close and clean up after
-  approval — never phrase the ask as the owner doing those steps.
+  issues into a numbered approvals list or one question. The ask form must be
+  self-contained: put the concise decision context (problem, current state/
+  facts, why now, options and tradeoffs) inside the form in the owner's
+  language. A brief chat preamble is optional/secondary and never a substitute.
+  Use the owner-decision template/helper and run its `--check` (or the pre-ask
+  checklist) before showing the form; a missing required field or missing
+  in-form context blocks the ask. When the harness supports a structured form,
+  the form is the decision request: visual previews, comparison table, choices
+  with notes, consequences and essential evidence. Keep the full package in the
+  issue comment and do not paste it before the form. Never assume images, SVG,
+  Mermaid or details render—use the adapter's verified guide or the compact
+  fallback. The owner decides; the manager and workers push, open the PR, merge,
+  close and clean up after approval — never phrase the ask as the owner doing
+  those steps.
 - Keep per-issue state: coder name/harness/model always; reviewer
   name/harness/model and review round/score only once the reviewer is created;
   head/commit, branch/worktree/PR, push status, pending manager-owned owner

@@ -49,7 +49,7 @@ What the owner sees in the worker child tab (Tern native form in the worker's
 | Area | Content |
 | --- | --- |
 | Worker pane | the worker's transcript, current diff/context |
-| Form | short question, one-line context, A/B with consequences, `+ Add note`, `Cancel`/`Submit` |
+| Form | short question, context inside the form (current state/why), A/B with consequences, `+ Add note`, `Cancel`/`Submit` |
 | Visual preview | optional local PNG/SVG/Mermaid in its own block; no `<details>`, no image in a label/table cell |
 
 The owner focuses the worker tab (Rail, `tern-delegate show <name>`, or
@@ -115,9 +115,11 @@ manager owner-decision form never offers fix-or-accept for a finding.
 
 ## Fallback — no `ask` in the worker
 
-If the worker's harness or tool list has no `ask`, the worker writes the same
-short question in its own pane and ends the turn. The owner focuses the worker
-tab and types the answer in the worker's composer; the worker continues on the
-next turn. The manager does not relay; it may point to the tab in one line. This
-is the fallback for subagents, non-OMP harnesses, or a render failure. A manager
-relay is the last resort only when the worker pane cannot be reached.
+If the worker's harness or tool list has no `ask`, the worker states the
+fallback explicitly and writes the same short question in its own pane, with
+the context/current state included, then ends the turn. The owner focuses the
+worker tab and types the answer in the worker's composer; the worker continues
+on the next turn. The manager does not relay; it may point to the tab in one
+line. This is the fallback for subagents, non-OMP harnesses, or a render
+failure. A manager relay is the last resort only when the worker pane cannot
+be reached.

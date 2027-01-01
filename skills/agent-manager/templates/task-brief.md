@@ -40,16 +40,21 @@ Constraints:
   UX or wording tradeoff, or a Design Grill choice, ask the owner directly in
   your own Tern pane (see **Questions** below). If the question changes
   scope/plan/acceptance, or needs push/PR/merge/close, stop and report it to the
-  manager.
+  manager. Before asking, check whether you or an infra worker can do the
+  dependency; DNS/work in `human_infra`/`human_cdk`, key generation,
+  `mcp-publisher publish`, GH metadata and app/API verification are delegate
+  work, not owner-gated.
 
 Questions (owner-direct):
 - Use `ask` once with a compact form (`templates/worker-question-ask.html`):
-  short question, one-line context, 2-4 options with consequences, `+ Add note`,
-  and only verified previews/Mermaid. One question at a time. The answer resumes
-  this turn.
-- If `ask` is unavailable (subagent, other harness, or render failure), write a
-  short question in this pane and end the turn; the owner answers here and you
-  continue on the next turn. Do not ask the manager to relay.
+  short question, **context/current state inside the form**, 2-4 options with
+  consequences, `+ Add note`, and only verified previews/Mermaid. One question
+  at a time; the answer resumes this turn. A preceding chat or completion line
+  does not substitute for the in-form context.
+- If `ask` is unavailable (subagent, other harness, or render failure), state
+  the fallback explicitly and write a short question in this pane with context;
+  end the turn. The owner answers here and you continue on the next turn. Do not
+  ask the manager to relay.
 - Do not use the manager's owner-decision package for a worker-level question:
   routine clarifications, accept/fix review findings within the accepted brief,
   implementation/UX/wording tradeoffs and Design Grill choices stay here.

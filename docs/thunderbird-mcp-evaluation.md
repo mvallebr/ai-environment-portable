@@ -42,8 +42,9 @@ If the hold is lifted:
    release provenance and checksums before use. Do not use `npx`/`npm` for
    Commonpost: the project publishes neither.
 3. The owner installs the add-on through **Thunderbird → Add-ons and Themes →
-   gear → Install Add-on From File**, then restarts Thunderbird. This is
-   owner-gated and cannot be replaced by a silent profile write.
+   gear → Install Add-on From File**, then restarts Thunderbird. This requires
+   the owner's explicit UI confirmation and cannot be replaced by a silent
+   profile write; preparation and artifact verification remain worker work.
 4. Install the bridge locally under the Skillshare data area through a
    machine-independent wrapper/shim, then add a `mcp.yaml` `thunderbird` entry
    that calls the wrapper. Do not put a personal absolute path or a secret in
@@ -59,8 +60,9 @@ If the hold is lifted:
    off; evaluate that separately because strict read-only mode excludes it.
 7. Run Skillshare `mcp check --json --no-dns`, `sync mcp --dry-run`, then sync;
    run the Thunderbird bridge readiness/health check and Skillshare doctor.
-8. Commit setup docs only; push/merge and add-on installation remain
-   owner-gated.
+8. Commit setup docs only; push/merge require explicit owner approval, and
+   add-on installation requires owner UI confirmation. Execution remains with
+   the manager/worker after approval.
 
 ## Security constraints
 
@@ -77,7 +79,8 @@ If the hold is lifted:
 - Email content is personal data. Bound read calls, avoid bulk exports, and do
   not put message data in the repository, issues, worker reports or transcripts.
 - Sends, deletes, rule changes, calendar/contact mutations and attachment
-  exports stay owner-gated. Read-only mode is the default posture.
+  exports require explicit owner approval; after approval the manager/worker
+  executes them. Read-only mode is the default posture.
 - The add-on checks for updates and is not hot-swapped; update only from a
   pinned, verified release and restart Thunderbird deliberately.
 

@@ -180,12 +180,13 @@ tern close <block>
 
 Manager-owned owner-decision forms are opened by the manager itself with
 `ask`; worker questions are opened by the worker in its own pane. No test tab
-is needed for either. The manager form must be preceded by the concise
-context-first chat block required by the shared steering: what the issue/
-problem is, current facts/state, why the decision is needed now, and the
-options/tradeoffs. A one-line preamble or a bare form is not acceptable. The
-form itself carries the compact decision and essential evidence; the worker
-form needs no manager message.
+is needed for either. The manager form must be self-contained: it carries the
+concise decision context (what the issue/problem is, current facts/state, why
+the decision is needed now, options/tradeoffs) inside the form. A brief chat
+preamble is optional/secondary and not a substitute; a contextless form or a
+chat-only context is not acceptable. The form also carries the essential
+evidence; the worker form needs no manager message and must carry its own
+question, context, options and consequences inside the form.
 
 ## Observed vs inferred vs not tested
 

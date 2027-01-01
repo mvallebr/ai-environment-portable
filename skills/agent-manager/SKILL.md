@@ -56,6 +56,23 @@ create an idle reviewer standby.
   or one question. The owner decides; the manager and workers perform the
   approved push, PR, merge, close and cleanup. Never phrase the ask as the owner
   doing those operations. See **Owner decisions**.
+- **Owner asks use `ask`, never a status line.** Every genuine owner question
+  or dependency goes through the harness `ask` tool: the manager's main session
+  for manager-owned decisions, or the responsible worker's own pane for
+  worker-level questions. The form itself carries the context (for a worker:
+  question + context + options/consequences inside the form, not only in a
+  preceding chat line). Do not leave a real owner step as a status line, chat
+  text, issue comment or "pending owner-gated"; ask it immediately, one
+  issue/question. If `ask` is unavailable, state the explicit typed fallback. See
+  **Owner decisions** and the templates.
+- **Delegate before owner-gated.** Before calling a dependency owner-gated,
+  check whether the manager, the responsible worker, a persistent infra worker,
+  `human_infra` or `human_cdk` can do it. DNS/work in those repositories, key
+  generation, `mcp-publisher publish`, GH repository metadata and app/API
+  verification are delegate work. Owner-gated is reserved for identity
+  documents/biometrics, MFA/login the owner must perform, and manager-owned
+  push/PR/merge/close/publish approval; a pending owner status without an `ask`
+  is not a decision.
 - **Visual landing evidence.** For a visual change (UI, layout, rendered copy,
   visible affordance, or any rendered surface), do not ask landing until the
   coder has supplied post-change screenshots as test evidence and the reviewer
@@ -241,7 +258,8 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
   parallel design reviewer.
 - **Owner iteration**: the coder explores first and proposes concrete mockups
   and recommendations, then asks one decision at a time through `ask` in its
-  own Tern tab (owner language; context first; block-level local images).
+  own Tern tab (owner language; decision context inside the form; block-level
+  local images).
   The manager does not relay, copy or answer routine worker questions. Record
   the worker/pane/topic; keep other loops moving. The coder must obtain the
   owner's **explicit satisfaction** before writing the final spec; "looks good"
@@ -274,8 +292,9 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
      artifacts), updates the sessions comment and ledger/issue-state, and sets
      the next state to **awaiting owner implementation approval**. Do not post
      an unreviewed spec.
-  6. Ask the owner, with the context-first owner-decision form, to authorize
-     implementation from the reviewed spec. Exact action: approve, hold, or
+  6. Ask the owner, with the self-contained owner-decision form (decision
+     context inside the form), to authorize implementation from the reviewed
+     spec. Exact action: approve, hold, or
      request changes; record `implementation` in the issue-state owner
      decisions. Approval starts implementation with the **same coder** using
      the approved spec/plan; hold leaves the issue waiting; changes return to
@@ -387,19 +406,21 @@ stopping, `--fresh`ing, writing a handoff or sending a new prompt:
   changes their mind, ask again with the same two options; use A if chosen.
   Never spawn a second worker for the same issue.
 
-Workers ask the owner directly in their own worker pane for worker-level
-decisions: a clarification; accepting or fixing a review finding within the
-accepted brief (including a Minor or Important); an implementation, UX or
-wording tradeoff; a Design Grill choice; anything the worker can implement or
-that only changes its own output. The manager does not relay the question,
-options or answer. The responsible worker owns the question: the coder for a
-finding's accept/fix, implementation/UX/wording or design choice; the reviewer
-for a question that affects only its verdict. A question that changes plan/
-scope/acceptance or needs push/PR/merge/close follows **Owner decisions**
-instead, asked by the manager. Use the adapter's answer/steer path only when
-the worker cannot reach the owner (last-resort fallback), or for technical
-steering inside the brief; never for a routine owner question. Never ask the
-user about routine implementation details.
+ Workers ask the owner directly in their own worker pane for worker-level
+ decisions: a clarification; accepting or fixing a review finding within the
+ accepted brief (including a Minor or Important); an implementation, UX or
+ wording tradeoff; a Design Grill choice; anything the worker can implement or
+ that only changes its own output. The manager does not relay the question,
+ options or answer. The responsible worker owns the question: the coder for a
+ finding's accept/fix, implementation/UX/wording or design choice; the reviewer
+ for a question that affects only its verdict. The worker's `ask` form must
+ carry its question, current context/state, option consequences and evidence
+ inside the same form; a preceding chat or completion line is not enough. A
+ question that changes plan/scope/acceptance or needs push/PR/merge/close follows
+ **Owner decisions** instead, asked by the manager. Use the adapter's answer/steer
+ path only when the worker cannot reach the owner (last-resort fallback), or for
+ technical steering inside the brief; never for a routine owner question. Never
+ ask the user about routine implementation details.
 
 ## Owner decisions
 
@@ -429,38 +450,53 @@ change) reaches its decision point when its checks pass and it is ready to land.
 If remote CI or a PR review is the only way forward, ask for that early
 authorization alone; never fold the later landing actions into it.
 
-- **Ask with the complete request.** When no other request is pending, use
-  `templates/owner-decision.md` in the same turn the issue reaches its decision
-  point. Include the summary by area, branch, HEAD, commits, diff stat/files,
-  checks and results, review rounds and scores, remaining findings by severity
-  with `file:line`, known risks/limitations, decisions already taken, the exact
-  action requested, and what approval, hold or a change request causes. The
-  findings line is evidence; never add a fix-or-accept option. If a worker-level
-  finding or tradeoff is still open, the issue is not at the manager decision
-  point; route it to the responsible worker and wait before asking. For a
-  visual change, include the verified post-change screenshots (paths/links and
-  block-level images in the form); no visual landing ask without them unless a
-  no-runnable-surface limitation is explicit. Before showing the form, run the
-  helper's `--check` (or the pre-ask checklist in `templates/owner-decision.md`)
-  and inspect `form.html`; any missing required field blocks the ask.
-- **Context, then form.** Before any form or owner-facing question, state
-  concise context in chat first in the owner's language; the required fields
-  and the context-first rule are in the manager shared steering. A bare form/
-  question or only a one-line preamble is forbidden. When the harness has a
-  structured HTML form (omp's `ask` in the manager's main session), make the
-  form the decision: compact question/context, visual option preview, compact
-  comparison table, radio choices with `+ Add note`, consequences and essential
-  evidence. Keep the full package in the issue comment and ledger; do not paste
-  it before the form. Use `templates/owner-decision-ask.html`; prefer the
-  helper `scripts/owner-decision-preview.py`, validate the spec with `--check`
-  before generating `form.html`, and inspect the generated form. Do not use
+Before asking, apply the **delegability check**: can the manager, the
+responsible worker, a persistent infra worker, `human_infra` or `human_cdk`
+execute this? DNS/work in those repositories, key generation,
+`mcp-publisher publish`, GH repository metadata and app/API verification are
+delegation work, not owner-gated. A real owner step (identity
+documents/biometrics, MFA/login the owner must perform) or the manager-owned
+push/PR/merge/close/publish approval is asked immediately through `ask`, one
+issue/question with context; it is never reported later as a pending status.
+If `ask` is unavailable, say so explicitly and use the typed fallback.
+
+- **Ask immediately, through `ask`, with the complete request.** When no other
+   request is pending, use `templates/owner-decision.md` in the same turn the
+   issue reaches its decision point. Include the summary by area, branch, HEAD,
+   commits, diff stat/files, checks and results, review rounds and scores,
+   remaining findings by severity with `file:line`, known risks/limitations,
+   decisions already taken, the exact action requested, and what approval, hold
+   or a change request causes. The findings line is evidence; never add a
+   fix-or-accept option. If a worker-level finding or tradeoff is still open, the
+   issue is not at the manager decision point; route it to the responsible worker
+   and wait before asking. For a visual change, include the verified post-change
+   screenshots (paths/links and block-level images in the form); no visual landing
+   ask without them unless a no-runnable-surface limitation is explicit. The
+   request is a harness `ask` call, not a status line or issue comment. Ask
+   immediately when the owner step is known; never defer it as "pending
+   owner-gated". Before showing the form, run the helper's `--check` (or the
+   pre-ask checklist in `templates/owner-decision.md`) and inspect `form.html`;
+   any missing required field blocks the ask. If `ask` is unavailable, state the
+   typed fallback explicitly in the manager/worker pane.
+- **Self-contained form.** The ask form is the decision request and must carry
+  its own concise decision context in the owner's language (problem, current
+  state/facts, why now, options and tradeoffs). A brief chat preamble is
+  optional/secondary and never a substitute; a contextless form is forbidden.
+  When the harness has a structured HTML form (omp's `ask` in the manager's
+  main session), make the form the decision: decision context, visual option
+  preview, compact comparison table, radio choices with `+ Add note`,
+  consequences and essential evidence. Keep the full package in the issue
+  comment and ledger; do not paste it before the form. Use
+  `templates/owner-decision-ask.html`; prefer the helper
+  `scripts/owner-decision-preview.py`, validate the spec with `--check`, and
+  confirm the generated `form.html` contains the context block (the
+  `chat_context` field is rendered as `Contexto`, not merely validated). Never
+  assume images, SVG, Mermaid or collapsible details render. Do not use
   `<fieldset>` tabs for a simple decision or `<details>` as a hiding device.
   Do not use `templates/worker-question-deck.html` or a booldeck here: findings,
   implementation/UX choices and Design Grill choices are worker questions in
-  the worker's pane, never manager owner-decision options. Verify the adapter's
-  renderer limits; never assume images, SVG, Mermaid or collapsible details
-  render. Fall back to a composite SVG/mermaid, a compact table or the text
-  package.
+  the worker's pane, never manager owner-decision options. Fall back to a
+  composite SVG/mermaid, a compact table or the text package.
 - **One issue, one question, one at a time.** Never group approvals for several
   issues into a numbered list, a combined question or a single "ok". If a
   request is still unanswered when another issue reaches a decision point,

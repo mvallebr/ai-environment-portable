@@ -43,9 +43,11 @@ The form is the same Tern native form described in
 `docs/tern-ask-rendering.md`: radio/`+ Add note`, tables, local images,
 inline SVG, Mermaid, boolean deck; images in labels/table cells are `alt`;
 `<details>` is flattened. It opens in the worker's `tv-dock`, not in the
-manager chat. The live worker tests used a text/radio form; image/Mermaid in a
-worker pane was not repeated separately (the renderer is the one verified in
-`docs/tern-ask-rendering.md`).
+manager chat. The form must carry the question, current context/state, options
+and consequences; a preceding chat line alone is not enough. If `ask` is
+unavailable, state the typed fallback explicitly. The live worker tests used a
+text/radio form; image/Mermaid in a worker pane was not repeated separately
+(the renderer is the one verified in `docs/tern-ask-rendering.md`).
 
 ## Owner flow
 
@@ -125,9 +127,10 @@ worker. The worker's answer is authoritative; the manager does not relay.
 - **Manager-owned decisions stay manager-owned.** Plan/scope/acceptance changes
   and push/PR/merge/close approvals do not go through the worker form; the
   worker stops and reports to the manager, which asks the owner through
-  `templates/owner-decision.md`. The manager's form is preceded by the required
-  context-first chat block and validated with the pre-ask checklist/`--check`;
-  the worker form's short one-line context does not replace that manager context.
+  `templates/owner-decision.md`. The manager's self-contained form carries its
+  decision context inside the form and is validated with the pre-ask
+  checklist/`--check`; a brief chat preamble is optional/secondary. The worker
+  form's in-form context does not replace that manager context.
 - **Fallback text path.** If ask is unavailable (subagent, other harness, or a
   render failure), the worker writes a clear question in its own pane and ends
   the turn; the owner answers by typing in that pane, and the worker continues

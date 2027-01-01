@@ -62,6 +62,15 @@ that limitation explicitly. Worker briefs require the coder to capture this
 evidence and the reviewer to verify it against the diff before the manager asks
 landing. Design Grill mockups are design proposals, not implemented-change
 evidence. Details and templates live in the `agent-manager` skill.
+In the manager workspace, a landing/merge owner decision always carries the
+**PR URL**, because the owner inspects the PR before approving: once the review
+gate and checks are met, push the branch and open the PR unmerged so the
+decision form shows `https://<host>/<repo>/pull/<n>`. When that push/open-PR
+step needs its own authorization, ask it alone first (one issue, one question,
+push+PR only) and never fold merge into it; the landing decision is then a
+separate request for the same issue. If no PR can exist yet, the form states
+`not opened yet — <reason>` explicitly; the `agent-manager` helper's `--check`
+rejects a missing or URL-less PR evidence row.
 
 In a Tern manager workspace, run the periodic worker reconciliation from the
 setup-owned read-only trigger and helper (`agent-manager-check`): every 30

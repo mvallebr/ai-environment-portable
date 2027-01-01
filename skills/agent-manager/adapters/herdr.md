@@ -187,6 +187,14 @@ in the issue; do not replace them with prose and do not claim they render in
 herdr. If there is no runnable surface, state that limitation explicitly. The
 one-issue, complete-evidence and manager-executes rules are unchanged.
 
+A landing/merge decision carries the PR URL in the package's `PR` evidence line
+(`#<n> https://<host>/<repo>/pull/<n>`), so the owner can inspect the PR before
+answering. Push the branch and open the PR unmerged first, under an earlier
+push+PR authorization for that exact commit or through that early authorization
+asked alone first; the landing decision is then a separate request for the same
+issue. If no PR can exist yet, write `not opened yet — <reason>` with the
+concrete blocker; never a bare "no PR" or `TBD`.
+
 ### Dedicated OS/setup worker: `os-cfg`
 
 All OS-configuration, harness-configuration and setup-repository work uses the

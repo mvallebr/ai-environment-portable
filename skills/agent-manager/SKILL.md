@@ -81,6 +81,15 @@ create an idle reviewer standby.
   feasible and the relevant viewports/themes/states. Prose alone is not
   evidence. If no runnable surface exists, state that limitation explicitly.
   Design Grill mockups are design proposals, not implemented-change evidence.
+- **PR before the landing ask.** A landing/merge decision for finished work
+  carries the PR URL, so the owner can inspect the PR before deciding. Once the
+  review gate and checks are met, ensure the branch is pushed and the PR is
+  open (unmerged) and then ask landing with its URL; if that push/PR needed its
+  own authorization, ask that early authorization **alone** first and never
+  fold merge into it. Only when no PR can exist yet does the form state
+  `not opened yet — <reason>`. The helper's `evidence` PR row fails a
+  URL-less landing spec, and `templates/owner-decision.md` carries the same
+  rule. See **Owner decisions**.
 - **Periodic worker reconciliation.** In a Tern manager workspace, the
   setup-owned `agent-manager-check` plugin must ask you to reconcile all open
   workers every 30 minutes while the manager window is active, immediately on
@@ -447,8 +456,11 @@ worker brief, setup-issue permission, or quota/429 recovery. Coder completion
 before the review gate is not a decision point: dispatch the reviewer and keep
 the issue moving. Work without a reviewer gate (for example an `os-cfg` setup
 change) reaches its decision point when its checks pass and it is ready to land.
-If remote CI or a PR review is the only way forward, ask for that early
-authorization alone; never fold the later landing actions into it.
+If remote CI, a PR review, or the PR the landing ask needs is the only way
+forward, ask for that early authorization alone (push the branch and open the
+PR, unmerged); never fold the later landing actions into it. Once the PR
+exists, the landing decision is a new request for the same issue and its form
+carries the PR URL.
 
 Before asking, apply the **delegability check**: can the manager, the
 responsible worker, a persistent infra worker, `human_infra` or `human_cdk`
@@ -463,7 +475,7 @@ If `ask` is unavailable, say so explicitly and use the typed fallback.
 - **Ask immediately, through `ask`, with the complete request.** When no other
    request is pending, use `templates/owner-decision.md` in the same turn the
    issue reaches its decision point. Include the summary by area, branch, HEAD,
-   commits, diff stat/files, checks and results, review rounds and scores,
+   commits, PR URL, diff stat/files, checks and results, review rounds and scores,
    remaining findings by severity with `file:line`, known risks/limitations,
    decisions already taken, the exact action requested, and what approval, hold
    or a change request causes. The findings line is evidence; never add a
@@ -478,6 +490,17 @@ If `ask` is unavailable, say so explicitly and use the typed fallback.
    pre-ask checklist in `templates/owner-decision.md`) and inspect `form.html`;
    any missing required field blocks the ask. If `ask` is unavailable, state the
    typed fallback explicitly in the manager/worker pane.
+- **Landing asks carry the PR URL.** A landing/merge decision form has a `PR`
+  evidence row with `https://<host>/<repo>/pull/<n>` (or the PR number plus
+  URL), so the owner can open and inspect the PR before answering. Create that
+  PR before asking: push the branch and open it unmerged, either under an
+  earlier explicit push+PR authorization for that exact commit or through that
+  early authorization asked alone first. Only when no PR can exist yet (say
+  why: remote rejects the branch, the decision is local-only cleanup, the
+  worktree cannot push) does the row read `not opened yet — <reason>`; the
+  reason is required, and the helper's `--check` rejects a missing PR row or a
+  row with neither a PR URL nor that explicit reason. Never ask landing with a
+  bare "no PR", "TBD" or a PR that does not contain the reviewed head.
 - **Self-contained form.** The ask form is the decision request and must carry
   its own concise decision context in the owner's language (problem, current
   state/facts, why now, options and tradeoffs). A brief chat preamble is
@@ -793,11 +816,17 @@ estimates) and ask before converting it.
 ## Close flow (task)
 
 1. Reviewer approves and checks/tests pass: this issue has reached its landing
-   decision. Unless the owner already pre-authorized that exact commit and
-   action, ask for this issue alone with `templates/owner-decision.md`; the PR
-   body says `Closes #N`.
+   decision. Make sure the PR exists before asking: push the branch and open the
+   PR with a body saying `Closes #N`, unmerged, under an earlier explicit
+   push+PR authorization for that exact commit — or ask that early
+   authorization alone first. Then, unless the owner already pre-authorized the
+   exact landing action, ask for this issue alone with
+   `templates/owner-decision.md`; the form carries the PR URL (or the explicit
+   `not opened yet — <reason>` when no PR can exist yet).
 2. Execute only the approved action: push, open the PR with `Closes #N`,
-   merge/close, clean up. Never push autonomously to "unblock" a review. If the
+   merge/close, clean up. Never push autonomously to "unblock" a review, and
+   never merge a PR the owner has not approved landing for; a push+PR-only
+   approval leaves the PR open and the issue `waiting-owner` for the merge. If the
    owner holds, leave the branch and commits intact and mark `waiting-owner`; if
    changes are requested, return to the review loop.
 3. When the PR is merged (or the user explicitly closes without merge): verify

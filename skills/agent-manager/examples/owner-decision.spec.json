@@ -2,8 +2,8 @@
   "issue": "owner/repo#123",
   "title": "Decisão: como publicar #123?",
   "ask": "Autorizar o landing de #123?",
-  "chat_context": "#123 adiciona a política de fonte e o guia de operação. Situação atual: head 4f2a1c, checks passam, review 9/8 aprovado; o finding menor de src/x.ts:42 foi aceito na aba do worker. Por que agora: o trabalho local está pronto e precisa da decisão de landing. Opções/tradeoffs: A landing now (recomendada; merge/close/cleanup), B push + PR only (merge depois), C hold (branch local), D pedir mudanças (nova rodada). Risco: rollout depende do plano pago.",
-  "context": "Checks pass · review R1 7/8; R2 9/8 · head 4f2a1c · PR not opened",
+  "chat_context": "#123 adiciona a política de fonte e o guia de operação. Situação atual: head 4f2a1c, checks passam, review 9/8 aprovado, PR #124 aberta e sem merge; o finding menor de src/x.ts:42 foi aceito na aba do worker. Por que agora: o PR está pronto para a decisão de landing. Opções/tradeoffs: A landing now (recomendada; merge/close/cleanup), B manter o PR aberto (merge depois), C hold (PR fica aberto), D pedir mudanças (nova rodada). Risco: rollout depende do plano pago.",
+  "context": "Checks pass · review R1 7/8; R2 9/8 · head 4f2a1c · PR #124 open, unmerged",
   "areas": [
     "core: policy de fonte",
     "docs: guia de operação"
@@ -36,6 +36,10 @@
     {
       "label": "Issue",
       "value": "owner/repo#123 — issue comment #123"
+    },
+    {
+      "label": "PR",
+      "value": "#124 https://github.com/owner/repo/pull/124 — open, head 4f2a1c"
     }
   ],
   "options": [
@@ -53,13 +57,13 @@
     },
     {
       "value": "pr",
-      "label": "B — Só push + PR",
+      "label": "B — Manter o PR aberto",
       "summary": "owner revisa o PR; merge depois",
       "facts": {
         "Merge": "depois",
         "Risco": "mínimo"
       },
-      "effect": "PR aberto; merge fica pendente",
+      "effect": "PR fica aberto; merge fica pendente",
       "tone": "accent"
     },
     {

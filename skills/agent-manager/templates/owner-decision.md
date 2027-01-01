@@ -34,6 +34,26 @@ Can the manager, the responsible worker, a persistent infra worker,
   decision context inside the form; do not report it later as "pending
   owner-gated".
 
+### Landing PR requirement (do this before asking landing)
+
+A landing/merge decision carries the **PR URL**: the owner inspects the PR
+before answering. When the review gate and checks are met and the work is ready
+to land:
+
+1. **PR must exist.** Push the branch and open the PR (body `Closes #N`),
+   unmerged, before the landing form is written. Do it under an earlier
+   explicit push+PR authorization for that exact commit, or ask that early
+   authorization **alone** first — one issue, one question, push+PR only. Never
+   fold merge, close or cleanup into that early ask; they are the later landing
+   decision.
+2. **Put the URL in the form.** The `PR` evidence row carries
+   `#<n> https://<host>/<repo>/pull/<n>` and the rendered form shows it above
+   the choices. Confirm the PR contains the reviewed head commit.
+3. **No PR yet is explicit.** If no PR can exist yet, the row reads
+   `not opened yet — <reason>` with the concrete blocker (remote rejects the
+   branch, local-only close/cleanup decision, no remote to push to). A bare "no
+   PR", "pending" or `TBD` is not acceptable and the helper's `--check` fails it.
+
 Review findings (including a Minor or Important) whose accept/fix is within the
 accepted brief, implementation/UX or wording tradeoffs, Design Grill choices
 and routine clarifications are **worker-level decisions**. The responsible
@@ -86,8 +106,10 @@ Run this before **any** owner-decision form or text package:
    `if_changes`, `full_evidence`, `visual_required` and the visual evidence or
    explicit no-runnable-surface note are present.
 4. **Evidence labels.** The `evidence` rows include **Branch, Head, Commits,
-   Diff (stat/files), Checks, Review (rounds/scores), Issue**; findings use
-   severity and `file:line`; no placeholders like `<sha>` or `TODO`.
+   Diff (stat/files), Checks, Review (rounds/scores), Issue, PR** — PR as the
+   URL of the open PR, or `not opened yet — <reason>` only when no PR can exist
+   yet (`--check` rejects a missing PR row or one with neither value); findings
+   use severity and `file:line`; no placeholders like `<sha>` or `TODO`.
 5. **Validate the spec.** Prefer the helper and run `--check` before
    generating the form; a missing field must block the ask, not be omitted by
    hand.
@@ -175,7 +197,10 @@ decision context rendered inside the form), `context` (compact facts/state),
 `{label, path, before, after, viewport, theme, state, note}` entries) and
 `visual_evidence_note` (the explicit non-visual/no-runnable-surface reason).
 The `evidence` rows must carry the labels **Branch, Head, Commits, Diff,
-Checks, Review, Issue**. The `chat_context` is rendered as the form's `Contexto`
+Checks, Review, Issue, PR**; the PR value is the open PR's URL (or the explicit
+`not opened yet — <reason>` when none can exist yet), rendered as the form's
+`PR` line above the preview and kept out of the evidence table. The
+`chat_context` is rendered as the form's `Contexto`
 block; the helper must put it in `form.html`. The `findings` list is evidence
 only; an open worker-level finding means no manager form yet. For a worker
 question deck use `"mode":"deck"` with `templates/worker-question-deck.html`;
@@ -225,7 +250,8 @@ What was done, by area:
 
 Evidence:
 - Branch: `task/<issue>-<slug>` (base `<base>`), worktree `<path>`
-- PR: #<n> <url> | not opened yet
+- PR: #<n> <url> (open, head `<sha>`, `Closes #N`) | not opened yet — <reason
+  why no PR can exist yet>
 - Head: `<sha>`
 - Commits: `<sha>` <subject>; ...
 - Diff: <N files, +A/−D>; files: <path>, <path>, ...
@@ -242,9 +268,10 @@ Evidence:
 - Follow-ups (not created): <title — why>; none
 
 Decision needed: <one exact action for this issue, phrased as authorization
-for the manager/workers, e.g. "authorize me to push <sha> to
-task/<issue>-<slug>, open the PR with Closes #N, merge it into <base>, close
-the issue and remove the worktree after merge">
+for the manager/workers, e.g. "authorize me to merge PR #<n> (<url>), close
+the issue and remove the worktree after merge">. When the PR does not exist
+yet, the first ask is that early push + open-PR authorization alone, and this
+landing package is asked afterwards with the PR URL.
 Recommendation: <option — reason> (optional)
 Options: A <recommended landing> | B push + PR only | C hold | D request
 changes | E close without merge — include only real alternatives.

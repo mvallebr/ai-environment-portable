@@ -15,6 +15,10 @@ The preview image is block-level: never put it inside a <label> or table cell.
 Do not use <details> on Tern: it does not collapse there; keep the full record
 in the issue comment and only the essential evidence here.
 Do not wrap a simple decision in <fieldset> tabs.
+A landing/merge decision always carries the PR URL (`{{pr_url}}`): push the
+branch and open the PR (no merge) before asking, so the owner can inspect it;
+if opening the PR needed its own early authorization, ask that alone first.
+Only when no PR can exist yet, write "not opened yet — <reason>" there.
 For a visual change, actual post-change screenshots are required test evidence:
 replace the optional visual-evidence slots below with block-level before/after
 images (relevant viewport/theme/state), or use the explicit limitation line.
@@ -25,6 +29,7 @@ Do not use the composite option preview or a Design Grill mockup in their place.
   <p><strong>{{exact_action}}</strong></p>
   <p><strong>Contexto:</strong> {{chat_context}}</p>
   <p><strong>Fatos atuais:</strong> {{compact_context}}</p>
+  <p><strong>PR:</strong> {{pr_url}}</p>
 
   <p><img src="{{preview_svg}}" alt="Comparação visual das opções"></p>
 

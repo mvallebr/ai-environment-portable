@@ -99,10 +99,16 @@ Hard rules in this workspace:
 - **Owner decisions: one issue at a time, complete evidence, manager
   executes.** When an issue reaches a decision point, ask about that issue
   alone (or queue it behind the one pending question) using
-  `templates/owner-decision.md`: summary by area, branch/HEAD/commits, diff
-  stat and files, checks and results, review rounds and scores, remaining
+  `templates/owner-decision.md`: summary by area, branch/HEAD/commits, PR URL,
+  diff stat and files, checks and results, review rounds and scores, remaining
   findings by severity with `file:line`, risks/limitations, decisions already
-  taken, exact action and what approval, hold or changes cause. The form
+  taken, exact action and what approval, hold or changes cause. A landing/
+  merge decision carries the PR URL: push the branch and open the PR
+  (unmerged) before asking, under an earlier push+PR authorization for that
+  exact commit or by asking that early authorization alone first; never fold
+  merge into it. If no PR can exist yet, the form says
+  `not opened yet — <reason>`; the helper's `--check` rejects a missing or
+  URL-less PR evidence row. The form
   carries only the manager-owned action; a finding's accept/fix,
   implementation/UX/wording tradeoff or Design Grill choice is a worker
   question, resolved in its pane and shown here as evidence. For a visual

@@ -19,7 +19,10 @@ Spec fields (all strings unless noted):
   issue, title, ask, chat_context (full decision context, rendered inside
   the form), context (compact facts/state)
   evidence: [{label, value}, ...]  # required labels: Branch, Head,
-                                     # Commits, Diff, Checks, Review, Issue
+                                     # Commits, Diff, Checks, Review, Issue, PR
+                                     # PR is the landing decision's PR URL;
+                                     # "not opened yet — <reason>" is allowed
+                                     # only when no PR can exist yet.
   options: [{value, label, summary, recommended?, screenshot?,
              facts?: {label: value}, effect?, tone?}, ...]
   findings: [{severity, location, note}, ...]    # form mode
@@ -97,10 +100,39 @@ REQUIRED_EVIDENCE = {
     "checks": ("checks", "check", "verification", "testes"),
     "review": ("review", "review rounds", "review rounds/scores", "reviews"),
     "issue": ("issue", "issue/pr", "issue link", "issue evidence"),
+    "pr": ("pr", "pr url", "pull request", "pr link", "pr url/number"),
 }
 PLACEHOLDER_RE = re.compile(
     r"(<[^>]+>|\bTODO\b|\bTBD\b|\bTODO:|\bTBD:|(?i:\bplaceholder\b))"
 )
+PR_LABELS = {alias.casefold() for alias in REQUIRED_EVIDENCE["pr"]}
+PR_URL_RE = re.compile(r"https?://\S+")
+PR_PATH_RE = re.compile(r"/(?:pull|pulls|merge_requests|merge-requests)/\d+")
+PR_NOT_OPENED_RE = re.compile(
+    r"(?i)(?:not opened yet|not opened|not created yet|n[ãa]o aberta|n[ãa]o criada|sem pr)"
+)
+PR_REASON_RE = re.compile(r"[—–:;(]\s*\S|\bbecause\b|\bporque\b|\bpq\b")
+
+
+def pr_evidence_error(value: str) -> str | None:
+    """Return why a PR evidence value cannot back a landing decision."""
+    raw = " ".join(str(value or "").split())
+    url = PR_URL_RE.search(raw)
+    if url and PR_PATH_RE.search(url.group(0)):
+        return None
+    marker = PR_NOT_OPENED_RE.search(raw)
+    if marker:
+        rest = raw[marker.end():].strip()
+        if rest and (PR_REASON_RE.search(rest) or len(rest) >= 20):
+            return None
+        return (
+            "no PR yet needs an explicit reason "
+            "(use 'not opened yet — <reason>')"
+        )
+    return (
+        "needs the PR URL (https://<host>/<repo>/pull/<n>) or an explicit "
+        "'not opened yet — <reason>'"
+    )
 
 
 def esc(value: Any) -> str:
@@ -367,6 +399,20 @@ def validate_form_spec(spec: dict[str, Any]) -> None:
         if not any(alias.casefold() in seen_labels for alias in aliases):
             errors.append(f"evidence is missing {name} (label {aliases[0]})")
 
+    pr_rows = [
+        row for row in rows
+        if isinstance(row, dict)
+        and str(row.get("label") or "").strip().casefold() in PR_LABELS
+    ]
+    if len(pr_rows) > 1:
+        errors.append("evidence has more than one PR row (keep exactly one)")
+    for row in pr_rows:
+        value = str(row.get("value") or "").strip()
+        if value and not PLACEHOLDER_RE.search(value):
+            reason = pr_evidence_error(value)
+            if reason:
+                errors.append(f"evidence (PR): {reason}")
+
     options = spec.get("options")
     if not isinstance(options, list):
         errors.append("missing required field: options")
@@ -475,6 +521,15 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
     )
     areas = [str(x) for x in (spec.get("areas") or [])]
     evidence_rows = list(spec.get("evidence") or [])
+    pr_rows = [
+        row for row in evidence_rows
+        if str(row.get("label") or "").strip().casefold() in PR_LABELS
+    ]
+    pr_value = str(pr_rows[0].get("value") or "").strip() if pr_rows else ""
+    evidence_rows = [
+        row for row in evidence_rows
+        if str(row.get("label") or "").strip().casefold() not in PR_LABELS
+    ]
     visual_required = bool(spec.get("visual_required"))
     visual_items = list(spec.get("visual_evidence") or [])
     visual_note = str(spec.get("visual_evidence_note") or "")
@@ -513,6 +568,7 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
         f"<p><strong>{esc(ask)}</strong></p>" if ask else "",
         f"<p><strong>Contexto:</strong> {esc(decision_context)}</p>" if decision_context else "",
         f"<p><strong>Fatos atuais:</strong> {esc(context)}</p>" if context else "",
+        f"<p><strong>PR:</strong> {esc(pr_value)}</p>" if pr_value else "",
         "<!-- The composite SVG is a preview; the actual visual evidence below is required for a rendered change. -->",
         f'<p><img src="{esc(preview_uri)}" alt="Comparação visual das opções"></p>',
         *screenshot_blocks,

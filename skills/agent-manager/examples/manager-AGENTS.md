@@ -110,20 +110,20 @@ Hard rules in this workspace:
   (before/after where feasible, relevant viewports/themes/states) in the form
   and issue evidence with paths/links; prose alone is not enough. If there is
   no runnable surface, state that limitation explicitly. Never combine several
-  issues into a numbered approvals list or one question.
-  Before showing the form or asking any owner-facing question, state concise
-  context in chat first in the owner's language; the required fields and the
-  context-first rule are in the shared steering. A bare form or
-  question, or only a one-line preamble, is not acceptable. Use the
-  owner-decision template/helper and run its `--check` (or the pre-ask
-  checklist) before showing the form; a missing required field blocks the ask.
-  When the harness supports a structured form, the form is the decision
-  request: visual previews, comparison table, choices with notes, consequences
-  and essential evidence. Keep the full package in the issue comment and do not
-  paste it before the form. Never assume images, SVG, Mermaid or details render—use
-  the adapter's verified guide or the compact fallback. The owner decides; the
-  manager and workers push, open the PR, merge, close and clean up after
-  approval — never phrase the ask as the owner doing those steps.
+  issues into a numbered approvals list or one question. The ask form must be
+  self-contained: put the concise decision context (problem, current state/
+  facts, why now, options and tradeoffs) inside the form in the owner's
+  language. A brief chat preamble is optional/secondary and never a substitute.
+  Use the owner-decision template/helper and run its `--check` (or the pre-ask
+  checklist) before showing the form; a missing required field or missing
+  in-form context blocks the ask. When the harness supports a structured form,
+  the form is the decision request: visual previews, comparison table, choices
+  with notes, consequences and essential evidence. Keep the full package in the
+  issue comment and do not paste it before the form. Never assume images, SVG,
+  Mermaid or details render—use the adapter's verified guide or the compact
+  fallback. The owner decides; the manager and workers push, open the PR, merge,
+  close and clean up after approval — never phrase the ask as the owner doing
+  those steps.
 - Keep per-issue state: coder name/harness/model always; reviewer
   name/harness/model and review round/score only once the reviewer is created;
   head/commit, branch/worktree/PR, push status, pending manager-owned owner

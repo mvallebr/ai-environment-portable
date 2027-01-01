@@ -169,17 +169,17 @@ herdr has no OMP `ask`-form path. Use the compact text package in
 `templates/owner-decision.md` (tables and short evidence; no assumption that
 images, SVG, Mermaid or collapsible details render). State the explicit typed
 fallback before asking; a status line, chat note, issue comment or "pending
-owner-gated" item is not a request. Before the compact package or any
-owner-facing question, state concise context in chat first; the required
-fields and context-first rule are in the shared steering. A bare package/
-question or only a one-line preamble is not acceptable. Run the owner-decision
-pre-ask checklist (and the helper's `--check` when using a spec) before asking;
-missing required fields block the ask. Before using "owner-gated", check
+owner-gated" item is not a request. The package itself must carry the concise
+decision context (problem, current state/facts, why now, options and
+tradeoffs); a brief chat preamble is optional/secondary and not a substitute.
+Run the owner-decision pre-ask checklist (and the helper's `--check` when using
+a spec) before asking; missing required fields or missing in-package context
+block the ask. Before using "owner-gated", check
 whether a worker, `human_infra` or `human_cdk` can do the dependency; DNS/work
 there, key generation, `mcp-publisher publish`, GH metadata and app/API
 verification are delegate work. Reserve it for identity documents/biometrics,
 MFA/login the owner must perform, and manager-owned push/PR/merge/close/publish
-approval. Ask a genuine owner step immediately; keep the pre-form context
+approval. Ask a genuine owner step immediately; keep the in-package context
 concise and the full package in the issue comment. For a visual change, the
 compact package must still carry post-change screenshots as test evidence
 (before/after where feasible, relevant viewports/themes/states) via paths/links

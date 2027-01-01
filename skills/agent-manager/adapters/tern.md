@@ -256,11 +256,12 @@ window with no manager agent does not get one.
 The manager's **main OMP session** presents manager-owned owner-decision forms
 (push/PR/merge/close, plan/scope/acceptance, setup-issue permission). Every
 genuine owner request goes through `ask`; a status line, chat question or
-"pending owner-gated" item is not a request. Before the compact form, state
-concise context in chat first in the owner's language; the required fields and
-the context-first rule are in the shared steering. A bare form/question or
-only a one-line preamble is not acceptable. Worker clarifications belong in
-the worker pane below, not here; their context must be inside their form.
+"pending owner-gated" item is not a request. The form must be self-contained:
+put the concise decision context (problem, current state/facts, why now,
+options and tradeoffs) inside the form; a brief chat preamble is optional/
+secondary and not a substitute. The helper renders the required `chat_context`
+as the form's `Contexto` block. Worker clarifications belong in the worker
+pane below, not here; their context must be inside their form.
 
 Before using "owner-gated", apply the delegability check: the manager, a
 worker, `human_infra` or `human_cdk` can do DNS/work in those repositories, key
@@ -278,9 +279,9 @@ explicit typed fallback.
   ask. Do not use `<fieldset>` for a simple decision or `<details>` as a hiding
   device. Do not use a booldeck in a manager owner-decision: findings,
   implementation/UX choices and Design Grill choices are worker questions in
-  the worker's pane (`worker-question.md`). Keep the pre-form context concise;
+  the worker's pane (`worker-question.md`). Keep the in-form context concise;
   never paste the full text package before the form. See the shared
-  context-first rule.
+  self-contained-form rule.
 - For a visual change, the manager form and issue evidence must include actual
   post-change screenshots as test evidence (block-level local images, before/
   after where feasible, relevant viewports/themes/states). The composite

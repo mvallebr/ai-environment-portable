@@ -5,15 +5,17 @@ finished work (push, PR with `Closes #N`, merge, close, worktree cleanup,
 publish), choosing between landing options, closing without merge, a plan/
 scope/acceptance change beyond the worker brief, setup-issue permission, or
 quota/429 recovery. A brief permission to open an issue follows the manager
-skill's **Issue policy** and the same context-first rule.
+skill's **Issue policy** and the same self-contained ask rule.
 
-**Ask path:** present this request through the harness `ask` tool in the
-manager's main session, with the concise chat context first and the compact
-form after. A status line, chat question, issue comment or "pending
-owner-gated" item is not a decision request. If this harness has no working
-`ask` path, state the explicit typed fallback and ask in the manager pane; do
-not silently defer. Ask immediately when the issue reaches the decision point,
-one issue/question; never hold it for a later status report.
+**Ask path:** present this request through one self-contained harness `ask`
+form in the manager's main session. The form itself must carry the concise
+decision context (problem, current state/facts, why now, options and
+tradeoffs); a brief chat preamble is optional/secondary, not a substitute. A
+status line, chat question, issue comment or "pending owner-gated" item is not
+a decision request. If this harness has no working `ask` path, state the
+explicit typed fallback and ask in the manager pane; do not silently defer.
+Ask immediately when the issue reaches the decision point, one issue/question;
+never hold it for a later status report.
 
 ### Delegability check (do this before asking)
 
@@ -28,8 +30,9 @@ Can the manager, the responsible worker, a persistent infra worker,
   Execution of an approved publish/push remains manager/worker work.
 - **Neither:** a real dependency that can be assigned or run by a worker is not
   a pending owner item. Assign it and keep the loop moving.
-- If the answer is a genuine owner step, ask now through `ask` with context;
-  do not report it later as "pending owner-gated".
+- If the answer is a genuine owner step, ask now through `ask` with the
+  decision context inside the form; do not report it later as "pending
+  owner-gated".
 
 Review findings (including a Minor or Important) whose accept/fix is within the
 accepted brief, implementation/UX or wording tradeoffs, Design Grill choices
@@ -51,14 +54,17 @@ not acceptable. A composite preview or a Design Grill mockup does not replace
 the implemented-change screenshots. If no runnable surface exists, state that
 limitation explicitly instead of silently omitting the visual evidence.
 
-## Presentation: context, then form
+## Presentation: self-contained ask form
 
-Before showing the form, state concise context in chat in the owner's
-language; the required fields and the context-first rule are in the shared
-steering. A bare form/question or only a one-line preamble is not acceptable.
+The ask form is the decision request and must be self-contained. Put the
+concise decision context inside the form in the owner's language: the problem/
+issue, current state and facts, why the decision is needed now, options and
+their tradeoffs. A brief chat preamble is optional/secondary; it never
+substitutes for the in-form context. A form without that context is not
+acceptable.
 
 When the harness has a structured HTML form (omp's `ask` in the manager's main
-session), the form is the decision request. Put the exact action, compact
+session), the form is the decision request. Put the exact action, decision
 context, visual preview, compact comparison table, choices, notes instruction
 and consequences **in the form**. Put the full package (commits, diff/files,
 all findings, follow-ups, decisions) in the issue comment and ledger; the form
@@ -69,10 +75,10 @@ full text package below into chat before the form.
 
 Run this before **any** owner-decision form or text package:
 
-1. **Chat context first.** In the owner's language, state what the issue is,
-   the current facts/state, why the decision is needed now, the exact action
-   requested, and the compact option/tradeoff summary. A one-line preamble or
-   a bare form is a blocker.
+1. **Decision context inside the form.** In the owner's language, put what the
+   issue is, the current facts/state, why the decision is needed now, the
+   exact action requested, and the compact option/tradeoff summary inside the
+   ask form. A brief chat preamble is optional; a contextless form is a blocker.
 2. **Issue record ready.** The issue comment/state has the full package and a
    link/reference; the form points to it.
 3. **Required fields.** `issue`, `title`, `ask`, `chat_context`, `context`,
@@ -159,8 +165,9 @@ python3 <skill>/scripts/owner-decision-preview.py SPEC.json \
 
 It writes `form.html` and `preview.svg`, does not call `ask`, and does not
 prove the form rendered. Read `form.html` and pass it as `ask`'s `html`.
-Required spec fields are `issue`, `title`, `ask`, `chat_context` (the context
-sent in chat before the form), `context`, `areas`, `evidence`, `options`
+Required spec fields are `issue`, `title`, `ask`, `chat_context` (the full
+decision context rendered inside the form), `context` (compact facts/state),
+`areas`, `evidence`, `options`
 (`value`, `label`, `summary`, `recommended`, `screenshot`, `facts`, `effect`,
 `tone`), `findings` (`[]` when none), `risks`, `decisions`, `if_hold`,
 `if_changes`, `mermaid` (optional), `full_evidence`, `visual_required`
@@ -168,12 +175,13 @@ sent in chat before the form), `context`, `areas`, `evidence`, `options`
 `{label, path, before, after, viewport, theme, state, note}` entries) and
 `visual_evidence_note` (the explicit non-visual/no-runnable-surface reason).
 The `evidence` rows must carry the labels **Branch, Head, Commits, Diff,
-Checks, Review, Issue**. The `findings` list is evidence only; an open
-worker-level finding means no manager form yet. For a worker question deck use
-`"mode":"deck"` with `templates/worker-question-deck.html`; do not use that
-mode for this manager form. See `examples/owner-decision.spec.json` and the
-manager before/after example; the worker deck spec/example are
-`examples/worker-question-deck.spec.json` and
+Checks, Review, Issue**. The `chat_context` is rendered as the form's `Contexto`
+block; the helper must put it in `form.html`. The `findings` list is evidence
+only; an open worker-level finding means no manager form yet. For a worker
+question deck use `"mode":"deck"` with `templates/worker-question-deck.html`;
+do not use that mode for this manager form. See
+`examples/owner-decision.spec.json` and the manager before/after example; the
+worker deck spec/example are `examples/worker-question-deck.spec.json` and
 `examples/worker-question-before-after.md`.
 
 ## Rules

@@ -36,8 +36,8 @@ preceding chat line or completion does not substitute for the in-form context.
 
 Rules:
 
-- Put the essential context first; the code snippet, image or Mermaid diagram
-  after the options, only when it helps compare them.
+- Put the essential context first inside the ask form; the code snippet, image
+  or Mermaid diagram after the options, only when it helps compare them.
 - Use 2–4 options with explicit consequences; preselect a recommendation only
   when you actually have one. A date/order choice belongs in the option labels,
   not in prose.

@@ -16,7 +16,8 @@ Usage:
   visual declaration fails loudly before a form is generated.
 
 Spec fields (all strings unless noted):
-  issue, title, ask, chat_context, context
+  issue, title, ask, chat_context (full decision context, rendered inside
+  the form), context (compact facts/state)
   evidence: [{label, value}, ...]  # required labels: Branch, Head,
                                      # Commits, Diff, Checks, Review, Issue
   options: [{value, label, summary, recommended?, screenshot?,
@@ -98,7 +99,7 @@ REQUIRED_EVIDENCE = {
     "issue": ("issue", "issue/pr", "issue link", "issue evidence"),
 }
 PLACEHOLDER_RE = re.compile(
-    r"(?i)(<[^>]+>|\bTODO\b|\bTBD\b|\bplaceholder\b|\bTODO:|\bTBD:)"
+    r"(<[^>]+>|\bTODO\b|\bTBD\b|\bTODO:|\bTBD:|(?i:\bplaceholder\b))"
 )
 
 
@@ -457,6 +458,7 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
     issue = str(spec.get("issue") or "")
     title = str(spec.get("title") or "Decisão")
     ask = str(spec.get("ask") or "")
+    decision_context = str(spec.get("chat_context") or "").strip()
     context = str(spec.get("context") or "")
     options = list(spec.get("options") or [])
     if len(options) < 2:
@@ -509,7 +511,8 @@ def build_form(spec: dict[str, Any], preview_uri: str, cwd: Path, theme: str) ->
         "<form>",
         f"<h1>{esc(title)}</h1>",
         f"<p><strong>{esc(ask)}</strong></p>" if ask else "",
-        f"<p>{esc(context)}</p>" if context else "",
+        f"<p><strong>Contexto:</strong> {esc(decision_context)}</p>" if decision_context else "",
+        f"<p><strong>Fatos atuais:</strong> {esc(context)}</p>" if context else "",
         "<!-- The composite SVG is a preview; the actual visual evidence below is required for a rendered change. -->",
         f'<p><img src="{esc(preview_uri)}" alt="Comparação visual das opções"></p>',
         *screenshot_blocks,

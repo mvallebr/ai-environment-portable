@@ -258,7 +258,8 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
   parallel design reviewer.
 - **Owner iteration**: the coder explores first and proposes concrete mockups
   and recommendations, then asks one decision at a time through `ask` in its
-  own Tern tab (owner language; context first; block-level local images).
+  own Tern tab (owner language; decision context inside the form; block-level
+  local images).
   The manager does not relay, copy or answer routine worker questions. Record
   the worker/pane/topic; keep other loops moving. The coder must obtain the
   owner's **explicit satisfaction** before writing the final spec; "looks good"
@@ -291,8 +292,9 @@ uncertainty is mainly technical feasibility, run a **spike** first (see
      artifacts), updates the sessions comment and ledger/issue-state, and sets
      the next state to **awaiting owner implementation approval**. Do not post
      an unreviewed spec.
-  6. Ask the owner, with the context-first owner-decision form, to authorize
-     implementation from the reviewed spec. Exact action: approve, hold, or
+  6. Ask the owner, with the self-contained owner-decision form (decision
+     context inside the form), to authorize implementation from the reviewed
+     spec. Exact action: approve, hold, or
      request changes; record `implementation` in the issue-state owner
      decisions. Approval starts implementation with the **same coder** using
      the approved spec/plan; hold leaves the issue waiting; changes return to
@@ -476,24 +478,25 @@ If `ask` is unavailable, say so explicitly and use the typed fallback.
    pre-ask checklist in `templates/owner-decision.md`) and inspect `form.html`;
    any missing required field blocks the ask. If `ask` is unavailable, state the
    typed fallback explicitly in the manager/worker pane.
-- **Context, then form.** Before any form or owner-facing question, state
-  concise context in chat first in the owner's language; the required fields
-  and the context-first rule are in the manager shared steering. A bare form/
-  question or only a one-line preamble is forbidden. When the harness has a
-  structured HTML form (omp's `ask` in the manager's main session), make the
-  form the decision: compact question/context, visual option preview, compact
-  comparison table, radio choices with `+ Add note`, consequences and essential
-  evidence. Keep the full package in the issue comment and ledger; do not paste
-  it before the form. Use `templates/owner-decision-ask.html`; prefer the
-  helper `scripts/owner-decision-preview.py`, validate the spec with `--check`
-  before generating `form.html`, and inspect the generated form. Do not use
+- **Self-contained form.** The ask form is the decision request and must carry
+  its own concise decision context in the owner's language (problem, current
+  state/facts, why now, options and tradeoffs). A brief chat preamble is
+  optional/secondary and never a substitute; a contextless form is forbidden.
+  When the harness has a structured HTML form (omp's `ask` in the manager's
+  main session), make the form the decision: decision context, visual option
+  preview, compact comparison table, radio choices with `+ Add note`,
+  consequences and essential evidence. Keep the full package in the issue
+  comment and ledger; do not paste it before the form. Use
+  `templates/owner-decision-ask.html`; prefer the helper
+  `scripts/owner-decision-preview.py`, validate the spec with `--check`, and
+  confirm the generated `form.html` contains the context block (the
+  `chat_context` field is rendered as `Contexto`, not merely validated). Never
+  assume images, SVG, Mermaid or collapsible details render. Do not use
   `<fieldset>` tabs for a simple decision or `<details>` as a hiding device.
   Do not use `templates/worker-question-deck.html` or a booldeck here: findings,
   implementation/UX choices and Design Grill choices are worker questions in
-  the worker's pane, never manager owner-decision options. Verify the adapter's
-  renderer limits; never assume images, SVG, Mermaid or collapsible details
-  render. Fall back to a composite SVG/mermaid, a compact table or the text
-  package.
+  the worker's pane, never manager owner-decision options. Fall back to a
+  composite SVG/mermaid, a compact table or the text package.
 - **One issue, one question, one at a time.** Never group approvals for several
   issues into a numbered list, a combined question or a single "ok". If a
   request is still unanswered when another issue reaches a decision point,

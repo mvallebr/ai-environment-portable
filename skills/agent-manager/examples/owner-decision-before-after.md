@@ -65,7 +65,13 @@ findings back to the coder. The form below it is
 <form>
   <h1>Decisão: como publicar #123?</h1>
   <p><strong>Autorizar o landing de #123?</strong></p>
-  <p>Checks pass · review R1 7/8; R2 9/8 · head 4f2a1c · PR not opened</p>
+  <p><strong>Contexto:</strong> #123 adiciona a política de fonte e o guia de
+  operação; head 4f2a1c, checks passam, review 9/8, o finding menor de
+  src/x.ts:42 foi aceito na aba do worker, e o rollout depende do plano pago.
+  Preciso decidir agora se autorizo o landing; A/B/C/D e tradeoffs estão na
+  tabela abaixo.</p>
+  <p><strong>Fatos atuais:</strong> Checks pass · review R1 7/8; R2 9/8 ·
+  head 4f2a1c · PR not opened</p>
   <p><img src="file:///home/<you>/git/gestor/decision-previews/123/preview.svg"
           alt="Comparação visual das opções"></p>
 
@@ -170,7 +176,7 @@ offers a fix-or-accept finding option. See
 
 | Old text field | New form area |
 | --- | --- |
-| Chat context before the form | concise chat block above; the form's compact context line does not replace it |
+| Decision context | inside the ask form (problem, current state/facts, why now, options/tradeoffs); a brief chat preamble is optional/secondary |
 | Title and exact action | `<h1>` and the bold exact-action line |
 | Summary of what changed | "O que mudou" list |
 | Branch, HEAD, commits, diff, checks, review, issue link | "Evidência essencial" table; worktree, PR status and follow-ups in the issue comment (PR status also in context) |

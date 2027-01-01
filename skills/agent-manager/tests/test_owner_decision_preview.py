@@ -45,6 +45,34 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("deck mode needs non-empty context", result.stderr)
 
+    def test_worker_deck_renders_context_inside_form(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "deck"
+            result = run_helper(
+                json.loads(DECK_EXAMPLE.read_text(encoding="utf-8")),
+                "--out-dir", str(out), "--cwd", tmp,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            deck = (out / "deck.html").read_text(encoding="utf-8")
+            self.assertIn(
+                "Triagem de findings independentes na aba do worker",
+                deck,
+            )
+            self.assertIn("<booldeck", deck)
+
+    def test_worker_radio_template_keeps_context_inside_form(self) -> None:
+        template = (
+            ROOT / "skills/agent-manager/templates/worker-question-ask.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn("<strong>Contexto:</strong>", template)
+        self.assertIn("{{context_inside_form}}", template)
+
+    def test_lowercase_portuguese_todo_is_not_a_placeholder(self) -> None:
+        spec = load_example()
+        spec["chat_context"] = "todo pedido precisa de contexto no formulário."
+        result = run_helper(spec, "--check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_check_with_out_dir_still_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "must-not-exist"
@@ -116,6 +144,8 @@ class OwnerDecisionValidatorTests(unittest.TestCase):
             form = (out / "form.html").read_text(encoding="utf-8")
             for text in (
                 "Autorizar o landing de #123?",
+                "Contexto:",
+                "#123 adiciona a política de fonte",
                 "Checks pass",
                 "Evidência essencial",
                 "Findings restantes",

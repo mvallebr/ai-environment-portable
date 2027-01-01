@@ -12,18 +12,18 @@ same reviewer persists across rounds. Do not create an idle reviewer standby or
 run a standby first turn. Follow the `reviewer-policy.yaml` bundled with that
 skill as the sole source for reviewer selection. `luna-reviewer` (GPT-6 Luna at max reasoning) is the default regardless of active model. If unavailable or rate-limited, use the first available fallback in order: Muse on OpenCode Go; DeepSeek via MiniMax; DeepSeek via OpenCode Go; DeepSeek via OpenDesign; Kimi via OpenDesign; MiniMax 3.1. `minimax-m4-reviewer` and `astra-reviewer` (GPT-6.3 Astra at low reasoning on the ChatGPT Plus Codex subscription) remain opt-in. The selected harness must also have the reviewer adapter and provider authentication; OMP enablement remains harness-native. Never auto-upgrade to M4 or Astra because a task is complex.
 
-In the manager workspace, before any `ask` form, owner-decision request, or
-question to the owner about a worker, state concise context in chat first, in
-the owner's language: what the issue/problem is, the current state and facts,
-why the decision is needed now, and a compact summary of the options and their
-tradeoffs. Only then show the form or ask the question. A bare form or question,
-or only a one-line preamble, is not enough. Keep the context concise; the full
-evidence can stay in the issue. Before the form, run the owner-decision
-pre-ask checklist/`--check`; branch, HEAD, commits, diff stat/files, checks,
-review rounds/scores, findings with severity and `file:line`, risks/decisions,
-issue link, exact action and hold/change consequences must be present, plus
-visual evidence when applicable. Missing required evidence blocks the ask; do
-not use `<fieldset>` for a simple decision or `<details>` as a hiding device.
+In the manager workspace, every genuine owner ask is a **self-contained** `ask`
+form. Put the concise decision context inside the form, in the owner's
+language: what the issue/problem is, the current state and facts, why the
+decision is needed now, and the options and tradeoffs. A brief chat preamble
+is optional/secondary and never a substitute for the in-form context; a
+contextless form is not acceptable. Run the owner-decision pre-ask
+checklist/`--check` before the form; branch, HEAD, commits, diff stat/files,
+checks, review rounds/scores, findings with severity and `file:line`,
+risks/decisions, issue link, exact action and hold/change consequences must be
+present, plus visual evidence when applicable. Missing required evidence blocks
+the ask; do not use `<fieldset>` for a simple decision or `<details>` as a
+hiding device.
 
 Every genuine owner question or dependency must go through the harness `ask`
 tool: the manager's main session for manager-owned decisions, or the

@@ -10,6 +10,7 @@ OMP_BIN="${OMP_BIN:-$(command -v omp || echo /home/$USER/.bun/bin/omp)}"
 CFG="${OMP_CONFIG:-$HOME/.omp/agent/config.yml}"
 RELAY_DIR="${OMP_BROWSER_RELAY_DIR:-$HOME/.omp/browser-relay}"
 ENDPOINTS_DIR="$RELAY_DIR/endpoints"
+FLATPAK_APP="${OMP_BROWSER_RELAY_FLATPAK_APP:-com.google.Chrome}"
 FLATPAK_CHROME="$HOME/.var/app/com.google.Chrome/config/google-chrome"
 HOST_CHROME="$HOME/.config/google-chrome"
 
@@ -124,6 +125,58 @@ for root in sys.argv[1:]:
         print(f"note: [{root}] active profile '{active}' has NO omp extension entry — extension may be in another profile")
 PYEOF
 
+# --- native-host launcher visibility (Flatpak Chrome sandbox) -------------------
+note ""
+note "-- native-host launcher (Flatpak Chrome sandbox)"
+wrapper="$RELAY_DIR/native-host"
+exec_path=""
+if [[ -f "$wrapper" ]]; then
+  exec_path="$(sed -n "s/^exec '\([^']*\)'.*/\1/p; s/^exec \"\([^\"]*\)\".*/\1/p" "$wrapper" | head -1)"
+fi
+if [[ -z "$exec_path" ]]; then
+  bad "cannot read the exec path from $wrapper (missing or unparsable)"
+elif [[ ! -x "$exec_path" ]]; then
+  bad "native-host wrapper execs $exec_path, which is not executable on the host"
+else
+  ok "native-host wrapper execs $exec_path"
+fi
+
+flatpak_pid=""
+for p in $(pgrep -f '/app/(extra|bin)/chrome' 2>/dev/null || true); do
+  [[ -r "/proc/$p/environ" ]] || continue
+  if tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "FLATPAK_ID=$FLATPAK_APP"; then
+    flatpak_pid="$p"
+    break
+  fi
+done
+if [[ -n "$flatpak_pid" && -n "$exec_path" ]]; then
+  if [[ -x "/proc/$flatpak_pid/root$exec_path" ]]; then
+    ok "exec path is executable inside the running Flatpak Chrome sandbox (pid $flatpak_pid)"
+  else
+    bad "native-host exec path $exec_path is NOT visible inside the running Flatpak Chrome sandbox (pid $flatpak_pid) — Chrome cannot spawn the native host. Run scripts/browser-relay-repair.sh"
+  fi
+elif [[ -n "$exec_path" ]]; then
+  note "no running Flatpak Chrome process detected"
+fi
+
+if command -v flatpak >/dev/null 2>&1 && flatpak info "$FLATPAK_APP" >/dev/null 2>&1; then
+  fs_line="$(flatpak info --show-permissions "$FLATPAK_APP" 2>/dev/null | grep '^filesystems=' | head -1 || true)"
+  declare -a expose_dirs=()
+  [[ -d "$HOME/.local/share/tern/omp" ]] && expose_dirs+=("$HOME/.local/share/tern/omp")
+  if [[ -n "$exec_path" && "$exec_path" != "$RELAY_DIR"/* ]]; then
+    expose_dirs+=("$(dirname "$exec_path")")
+  fi
+  for expose_dir in "${expose_dirs[@]}"; do
+    if [[ -n "$fs_line" ]] && grep -Fq "$expose_dir" <<<"$fs_line"; then
+      ok "Flatpak override exposes $expose_dir for future Chrome launches"
+    else
+      bad "Flatpak override ($FLATPAK_APP) does not expose $expose_dir — the native-host exec path can break inside Chrome; run scripts/browser-relay-repair.sh"
+    fi
+  done
+else
+  note "flatpak Chrome ($FLATPAK_APP) not installed; sandbox override check skipped"
+fi
+
 # --- CDP fallback ---------------------------------------------------------------
 note ""
 note "-- CDP fallback (Chrome remote debugging)"
@@ -137,6 +190,14 @@ if [[ -f "$dap" ]]; then
   fi
 else
   note "no DevToolsActivePort (remote debugging off — chrome://inspect/#remote-debugging enables it)"
+fi
+
+note ""
+note "-- auto-repair timer"
+if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active omp-browser-relay-repair.timer >/dev/null 2>&1; then
+  ok "systemd user timer omp-browser-relay-repair.timer is active"
+else
+  note "systemd user timer not active (install with scripts/browser-relay-repair.sh --install-timer)"
 fi
 
 note ""

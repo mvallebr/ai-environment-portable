@@ -109,7 +109,7 @@ else
   elif ((dry_rc != 0)); then
     fail 'Skillshare sync mcp --dry-run failed'
     head -c 500 "$dry_out" >&2
-  elif grep -Fq '"name": "search-console"' "$dry_out"; then
+  elif grep -Eq '"name":[[:space:]]*"search-console"' "$dry_out"; then
     pass 'Skillshare sync mcp dry-run includes search-console (read-only)'
   else
     fail 'Skillshare sync mcp dry-run did not include search-console'

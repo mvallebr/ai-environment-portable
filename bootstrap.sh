@@ -301,6 +301,7 @@ install_chrome_shim() {
     "cdp-ws-endpoint.sh:skillshare-cdp-ws-endpoint" \
     "playwright-mcp.sh:skillshare-playwright-mcp" \
     "browser-relay-connect.sh:skillshare-browser-relay-connect" \
+    "browser-relay-repair.sh:skillshare-browser-relay-repair" \
     "browser-relay-doctor.sh:skillshare-browser-relay-doctor"; do
     src="$ROOT/scripts/${pair%%:*}"
     [[ -f "$src" ]] || continue
@@ -330,6 +331,38 @@ install_chrome_shim() {
   fi
 }
 
+# The Flatpak Chrome relay repair (sandbox-visible omp launcher + host-PID
+# endpoint republish) is safe to repeat, so a 30s user timer keeps it repaired
+# after omp updates or native-host restarts.
+install_browser_relay_watchdog() {
+  local script="$ROOT/scripts/browser-relay-repair.sh"
+  [[ -f "$script" ]] || return 0
+  local has_omp=0 has_relay=0
+  command -v omp >/dev/null 2>&1 && has_omp=1
+  [[ -x "$HOME/.local/share/tern/omp/bin/omp" ]] && has_omp=1
+  if [[ -d "$HOME/.omp/browser-relay" ]]; then
+    has_relay=1
+  elif command -v flatpak >/dev/null 2>&1 && flatpak info com.google.Chrome >/dev/null 2>&1; then
+    has_relay=1
+  fi
+  if ((has_omp == 0 || has_relay == 0)); then
+    printf 'Skipping browser relay repair timer (omp or Flatpak Chrome not installed).\n'
+    return 0
+  fi
+  if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user show-environment >/dev/null 2>&1; then
+    return 0
+  fi
+  if ((APPLY)); then
+    if "$script" --install-timer >/dev/null; then
+      printf 'Installed the browser relay repair timer (omp-browser-relay-repair.timer, every 30s).\n'
+    else
+      printf 'WARNING: could not install the browser relay repair timer.\n' >&2
+    fi
+  else
+    printf 'Would install the browser relay repair timer (omp-browser-relay-repair.timer, every 30s).\n'
+  fi
+}
+
 # The portable MCP source launches `npx` and `uvx` by name. omp resolves a bare MCP
 # command name under ~/.local/bin, so a tool that lives only in /usr/bin would fail
 # to start there. Link the real binary into ~/.local/bin when it is missing.
@@ -352,6 +385,7 @@ ensure_mcp_commands() {
 
 if [[ "$PROFILE" == personal ]]; then
   install_chrome_shim
+  install_browser_relay_watchdog
   ensure_mcp_commands
   if ((${#TARGETS[@]})); then
     TARGET_SELECTION="$(IFS=,; printf '%s' "${TARGETS[*]}")"

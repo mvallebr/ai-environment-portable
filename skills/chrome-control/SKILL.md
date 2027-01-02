@@ -16,17 +16,20 @@ Two independent connections. Pick by what the task needs.
 
 The chain is: extension in the Chrome profile -> native messaging host -> relay daemon -> harness.
 
-Check it before using it:
+Repair-first check (safe to repeat; never kills Chrome or touches tabs):
 
 ```sh
-omp browser-relay install --no-chrome   # re-register the native host
+bash scripts/browser-relay-repair.sh   # sandbox launcher + override + endpoint repair
+scripts/browser-relay-doctor.sh        # read-only diagnosis (exit 0 = healthy)
 ```
 
-Then reload the extension in that Chrome profile (`chrome://extensions` -> the `omp` card -> reload icon) and confirm the harness sees the tabs:
+Then confirm the harness sees the tabs:
 
 ```js
 await browser.targets({ app: "relay" })
 ```
+
+Reload the extension at `chrome://extensions` (the `omp` card -> reload icon) only when the doctor reports the native host is not running after the repair. Do not start with `omp browser-relay install --no-chrome`: it only re-registers the native-messaging manifests, does not fix the Flatpak sandbox path or the endpoint pid, and can overwrite the launcher registration. Run it only when the doctor reports the native-messaging manifest itself is missing, then re-run the repair script.
 
 Machine facts that decide whether this works:
 
@@ -38,15 +41,37 @@ Rules: it is the user's real browser, so never navigate a borrowed tab without a
 
 ### When the harness says "no relay endpoint"
 
-The relay server is the extension's native host process. After an omp update that process re-execs itself, so the endpoint file it publishes in `~/.omp/browser-relay/endpoints/` keeps the pre-exec pid while the listening socket already belongs to the new pid. The harness accepts an endpoint only when the pid named in the file owns that socket, so it reports "omp has no relay endpoint to use" and lists no tab even though the relay is serving.
+Two Flatpak Chrome failure modes produce this message:
 
-Republish it from the live process:
+- **No native-host process at all.** Flatpak Chrome only sees allowlisted home
+  directories. Tern installs omp under `~/.local/share/tern/omp`; when `omp
+  browser-relay sync` writes that path into `~/.omp/browser-relay/native-host`,
+  Chrome cannot exec it inside the sandbox. Reloading the extension or
+  reopening a Chrome window does not fix this, and the endpoint stays stale.
+- **Endpoint named with the wrong pid.** A Flatpak Chrome native host runs in
+  Chrome's PID namespace and writes its namespace pid (`<ns-pid>-<port>`) into
+  `~/.omp/browser-relay/endpoints/`; after a self-reexec it can also keep a
+  pre-exec pid. The harness accepts an endpoint only when the pid named in the
+  file owns the listening socket, so it reports "omp has no relay endpoint to
+  use" and lists no tab even though the relay is serving.
+
+Repair both (idempotent; never kills Chrome or touches tabs):
 
 ```sh
-bash scripts/browser-relay-connect.sh
+bash scripts/browser-relay-repair.sh
 ```
 
-It writes the correct `<pid>-<port>` file and prunes the dead ones. It touches only that endpoint cache: it never navigates a tab and never changes a harness configuration. Then check with `browser.targets({ app: "relay" })`.
+It adds the omp install root read-only to the Flatpak Chrome override (for the
+next full Chrome restart), hardlinks the active omp binary into
+`~/.omp/browser-relay/omp` and points `native-host` at it so the running Chrome
+works without a restart, republishes each live host's `<host-pid>-<port>`
+endpoint and prunes stale/namespace-pid files. `--install-timer` installs a 30s
+systemd user timer that keeps doing this after omp updates or native-host
+restarts; run `scripts/browser-relay-doctor.sh` first for a read-only diagnosis.
+
+Then check with `browser.targets({ app: "relay" })`. If you only need to
+republish an endpoint for an already live host, `scripts/browser-relay-connect.sh`
+still does that alone.
 
 The other escape hatch is the `browser.relayUrl` setting, which points the harness straight at a relay URL. Use it for a relay forwarded from another machine; on the local machine the port changes every time Chrome restarts, so the helper is the better route.
 

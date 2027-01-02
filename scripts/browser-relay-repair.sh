@@ -126,12 +126,12 @@ uninstall_timer() {
   dir="$(timer_unit_dir)"
   service="$dir/omp-browser-relay-repair.service"
   timer="$dir/omp-browser-relay-repair.timer"
+  if ((DRY)); then
+    say "Would disable and remove $service and $timer"
+    return 0
+  fi
   if command -v systemctl >/dev/null 2>&1; then
     systemctl --user disable --now omp-browser-relay-repair.timer >/dev/null 2>&1 || true
-  fi
-  if ((DRY)); then
-    say "Would remove $service and $timer"
-    return 0
   fi
   rm -f "$service" "$timer"
   if command -v systemctl >/dev/null 2>&1; then
@@ -194,7 +194,7 @@ choose_omp_bin() {
   for cand in "${candidates[@]}"; do
     [[ -n "$cand" && -x "$cand" ]] && executable+=("$cand")
   done
-  ((${#executable[@]} > 0)) || die "no executable omp binary found (looked at OMP_BROWSER_RELAY_OMP_BIN, $WRAPPER, PATH, ~/.local/share/tern/omp/bin/omp)"
+  ((${#executable[@]} > 0)) || return 1
 
   chosen=""
   if [[ -n "$ext_version" ]]; then
@@ -280,51 +280,8 @@ atomic_write() {
 }
 
 # --- repair ------------------------------------------------------------------
-((DRY)) || mkdir -p "$RELAY_DIR"
-
-EXT_VERSION="$(extension_version)"
-IFS=$'\t' read -r CHOSEN_BIN RESOLVED_BIN <<< "$(choose_omp_bin "$EXT_VERSION")"
-
-# 1. Flatpak visibility for future launches: the Tern install root (bin/omp is a
-# symlink into versions/) and the relay dir the native host writes endpoints to.
-if [[ -d "$HOME/.local/share/tern/omp" ]]; then
-  ensure_flatpak_override "$HOME/.local/share/tern/omp" "" ":ro"
-fi
-case "$RESOLVED_BIN" in
-  "$HOME"/.local/share/tern/omp/*) : ;;
-  "$HOME"/*)
-    bin_dir="$(dirname "$RESOLVED_BIN")"
-    [[ "$bin_dir" == "$RELAY_DIR" ]] || ensure_flatpak_override "$bin_dir" "" ":ro"
-    ;;
-esac
-ensure_flatpak_override "$RELAY_DIR" "write" ""
-
-# 2. Sandbox-visible launcher + wrapper, so a running Chrome works now without
-# needing the override to take effect first.
-if [[ ! -e "$LAUNCHER" || ! "$LAUNCHER" -ef "$RESOLVED_BIN" ]]; then
-  if ((DRY)); then
-    say "Would link $LAUNCHER -> $RESOLVED_BIN"
-  else
-    tmp_link="$RELAY_DIR/.omp-link.$$"
-    rm -f "$tmp_link"
-    if ! ln "$RESOLVED_BIN" "$tmp_link" 2>/dev/null; then
-      cp -f "$RESOLVED_BIN" "$tmp_link"
-    fi
-    mv -f "$tmp_link" "$LAUNCHER"
-    say "Linked $LAUNCHER -> $RESOLVED_BIN"
-  fi
-fi
-
-WRAPPER_CONTENT="#!/bin/sh
-export PI_CONFIG_DIR='.omp'
-exec $(shq "$LAUNCHER") 'browser-relay' 'native-host'
-"
-atomic_write "$WRAPPER" "$WRAPPER_CONTENT" 0700 "native-host wrapper"
-
-# 3. Endpoint repair: publish host-PID endpoint files and prune stale ones
-# (including Flatpak namespace-PID names the native host writes).
-[[ -d "$ENDPOINTS_DIR" ]] || { ((DRY)) || mkdir -p "$ENDPOINTS_DIR"; }
-
+# Discover live native hosts first: a quiet timer tick on a machine without omp
+# or Chrome must exit 0 before trying to resolve an omp binary.
 declare -a LIVE=()
 host_pids="$(pgrep -f 'omp browser-relay native-host' 2>/dev/null || true)"
 for pid in $host_pids; do
@@ -336,6 +293,68 @@ for pid in $host_pids; do
   done
 done
 
+EXT_VERSION="$(extension_version)"
+HAVE_OMP=1
+if OMP_CHOICE="$(choose_omp_bin "$EXT_VERSION")"; then
+  IFS=$'\t' read -r CHOSEN_BIN RESOLVED_BIN <<< "$OMP_CHOICE"
+else
+  HAVE_OMP=0
+fi
+
+if ((HAVE_OMP == 0)) && ((${#LIVE[@]} == 0)); then
+  if ((QUIET)); then
+    exit 0
+  fi
+  printf 'browser-relay-repair: no executable omp binary found (looked at OMP_BROWSER_RELAY_OMP_BIN, %s, PATH, %s/.local/share/tern/omp/bin/omp) and no live native host; nothing to repair.\n' "$WRAPPER" "$HOME" >&2
+  exit 4
+fi
+
+((DRY)) || mkdir -p "$RELAY_DIR"
+
+if ((HAVE_OMP)); then
+  # 1. Flatpak visibility for future launches: the Tern install root (bin/omp is
+  # a symlink into versions/) and the relay dir the native host writes endpoints to.
+  if [[ -d "$HOME/.local/share/tern/omp" ]]; then
+    ensure_flatpak_override "$HOME/.local/share/tern/omp" "" ":ro"
+  fi
+  case "$RESOLVED_BIN" in
+    "$HOME"/.local/share/tern/omp/*) : ;;
+    "$HOME"/*)
+      bin_dir="$(dirname "$RESOLVED_BIN")"
+      [[ "$bin_dir" == "$RELAY_DIR" ]] || ensure_flatpak_override "$bin_dir" "" ":ro"
+      ;;
+  esac
+  ensure_flatpak_override "$RELAY_DIR" "write" ""
+
+  # 2. Sandbox-visible launcher + wrapper, so a running Chrome works now without
+  # needing the override to take effect first.
+  if [[ ! -e "$LAUNCHER" || ! "$LAUNCHER" -ef "$RESOLVED_BIN" ]]; then
+    if ((DRY)); then
+      say "Would link $LAUNCHER -> $RESOLVED_BIN"
+    else
+      tmp_link="$RELAY_DIR/.omp-link.$$"
+      rm -f "$tmp_link"
+      if ! ln "$RESOLVED_BIN" "$tmp_link" 2>/dev/null; then
+        cp -f "$RESOLVED_BIN" "$tmp_link"
+      fi
+      mv -f "$tmp_link" "$LAUNCHER"
+      say "Linked $LAUNCHER -> $RESOLVED_BIN"
+    fi
+  fi
+
+  WRAPPER_CONTENT="#!/bin/sh
+export PI_CONFIG_DIR='.omp'
+exec $(shq "$LAUNCHER") 'browser-relay' 'native-host'
+"
+  atomic_write "$WRAPPER" "$WRAPPER_CONTENT" 0700 "native-host wrapper"
+else
+  say "No executable omp binary found; skipping launcher/override repair (endpoint repair still runs)."
+fi
+
+# 3. Endpoint repair: publish host-PID endpoint files and prune stale ones
+# (including Flatpak namespace-PID names the native host writes).
+[[ -d "$ENDPOINTS_DIR" ]] || { ((DRY)) || mkdir -p "$ENDPOINTS_DIR"; }
+
 for pair in "${LIVE[@]}"; do
   pid="${pair%%:*}"
   port="${pair##*:}"
@@ -345,8 +364,10 @@ for pair in "${LIVE[@]}"; do
     if ((DRY)); then
       say "Would publish endpoint $file"
     else
-      printf '%s' "$expected" > "$file"
-      chmod 0644 "$file"
+      tmp_ep="$ENDPOINTS_DIR/.$pid-$port.tmp.$$"
+      printf '%s' "$expected" > "$tmp_ep"
+      chmod 0644 "$tmp_ep"
+      mv -f "$tmp_ep" "$file"
       say "Published endpoint $file"
     fi
   fi

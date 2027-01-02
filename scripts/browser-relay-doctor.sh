@@ -161,18 +161,39 @@ fi
 
 if command -v flatpak >/dev/null 2>&1 && flatpak info "$FLATPAK_APP" >/dev/null 2>&1; then
   fs_line="$(flatpak info --show-permissions "$FLATPAK_APP" 2>/dev/null | grep '^filesystems=' | head -1 || true)"
-  declare -a expose_dirs=()
-  [[ -d "$HOME/.local/share/tern/omp" ]] && expose_dirs+=("$HOME/.local/share/tern/omp")
-  if [[ -n "$exec_path" && "$exec_path" != "$RELAY_DIR"/* ]]; then
-    expose_dirs+=("$(dirname "$exec_path")")
-  fi
-  for expose_dir in "${expose_dirs[@]}"; do
-    if [[ -n "$fs_line" ]] && grep -Fq "$expose_dir" <<<"$fs_line"; then
-      ok "Flatpak override exposes $expose_dir for future Chrome launches"
+  fs_entries=()
+  [[ -n "$fs_line" ]] && IFS=';' read -ra fs_entries <<< "${fs_line#filesystems=}"
+  check_exposed() {
+    local dir="$1" kind="$2" entry base
+    for entry in "${fs_entries[@]}"; do
+      [[ -n "$entry" ]] || continue
+      base="${entry%%:*}"
+      base="${base%/}"
+      [[ "$base" == "host" ]] && return 0
+      if [[ "$dir" == "$base" || "$dir" == "$base/"* ]]; then
+        if [[ "$kind" == "write" && "$entry" == *":ro" ]]; then
+          continue
+        fi
+        return 0
+      fi
+    done
+    return 1
+  }
+  report_exposure() {
+    local dir="$1" kind="$2" label="$3"
+    if check_exposed "$dir" "$kind"; then
+      ok "Flatpak override ($FLATPAK_APP) exposes $dir ($label)"
     else
-      bad "Flatpak override ($FLATPAK_APP) does not expose $expose_dir — the native-host exec path can break inside Chrome; run scripts/browser-relay-repair.sh"
+      bad "Flatpak override ($FLATPAK_APP) does not expose $dir ($label) — run scripts/browser-relay-repair.sh"
     fi
-  done
+  }
+  if [[ -d "$HOME/.local/share/tern/omp" ]]; then
+    report_exposure "$HOME/.local/share/tern/omp" "read" "omp install root for the native-host exec path"
+  fi
+  if [[ -n "$exec_path" && "$exec_path" != "$RELAY_DIR"/* ]]; then
+    report_exposure "$(dirname "$exec_path")" "read" "native-host exec dir"
+  fi
+  report_exposure "$RELAY_DIR" "write" "relay dir writable for endpoint files"
 else
   note "flatpak Chrome ($FLATPAK_APP) not installed; sandbox override check skipped"
 fi

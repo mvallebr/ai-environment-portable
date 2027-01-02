@@ -215,6 +215,36 @@ class RepairScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_quiet_without_omp_or_host_exits_zero_silently(self) -> None:
+        shutil.rmtree(self.tern_root)
+        shutil.rmtree(self.relay)
+        result = self.run_script("--quiet")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "")
+        self.assertFalse(self.relay.exists())
+
+    def test_without_omp_or_host_reports_and_exits_four(self) -> None:
+        shutil.rmtree(self.tern_root)
+        shutil.rmtree(self.relay)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 4)
+        self.assertIn("no executable omp binary found", result.stderr)
+        self.assertFalse(self.relay.exists())
+
+    def test_endpoint_write_is_atomic_replacement(self) -> None:
+        self.write_wrapper_to_tern()
+        pid = self.start_fake_host(43703)
+        endpoint = self.relay / "endpoints" / f"{pid}-43703"
+        endpoint.write_text("stale-content", encoding="utf-8")
+        before = os.stat(endpoint).st_ino
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(endpoint.read_text(encoding="utf-8"), f"{pid}-43703")
+        self.assertNotEqual(os.stat(endpoint).st_ino, before)
+        leftovers = [p for p in (self.relay / "endpoints").iterdir() if ".tmp." in p.name]
+        self.assertEqual(leftovers, [])
+
     def test_prefers_binary_matching_extension_version(self) -> None:
         self.write_wrapper_to_tern()
         self.make_omp(self.tern_root / "versions/19.9.3", "19.9.3")
@@ -238,6 +268,14 @@ class RepairScriptTests(unittest.TestCase):
         self.assertIn("OnUnitActiveSec=30s", timer)
         systemctl_calls = (self.state / "systemctl.calls").read_text(encoding="utf-8")
         self.assertIn("--user enable --now omp-browser-relay-repair.timer", systemctl_calls)
+        calls_before_dry = systemctl_calls
+        dry = self.run_script("--uninstall-timer", "--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("Would disable and remove", dry.stdout)
+        self.assertTrue((unit_dir / "omp-browser-relay-repair.service").exists())
+        self.assertTrue((unit_dir / "omp-browser-relay-repair.timer").exists())
+        self.assertEqual((self.state / "systemctl.calls").read_text(encoding="utf-8"),
+                         calls_before_dry)
         result = self.run_script("--uninstall-timer")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((unit_dir / "omp-browser-relay-repair.service").exists())

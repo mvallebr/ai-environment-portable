@@ -337,6 +337,18 @@ install_chrome_shim() {
 install_browser_relay_watchdog() {
   local script="$ROOT/scripts/browser-relay-repair.sh"
   [[ -f "$script" ]] || return 0
+  local has_omp=0 has_relay=0
+  command -v omp >/dev/null 2>&1 && has_omp=1
+  [[ -x "$HOME/.local/share/tern/omp/bin/omp" ]] && has_omp=1
+  if [[ -d "$HOME/.omp/browser-relay" ]]; then
+    has_relay=1
+  elif command -v flatpak >/dev/null 2>&1 && flatpak info com.google.Chrome >/dev/null 2>&1; then
+    has_relay=1
+  fi
+  if ((has_omp == 0 || has_relay == 0)); then
+    printf 'Skipping browser relay repair timer (omp or Flatpak Chrome not installed).\n'
+    return 0
+  fi
   if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user show-environment >/dev/null 2>&1; then
     return 0
   fi

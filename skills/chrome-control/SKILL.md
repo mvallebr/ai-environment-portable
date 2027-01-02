@@ -16,17 +16,20 @@ Two independent connections. Pick by what the task needs.
 
 The chain is: extension in the Chrome profile -> native messaging host -> relay daemon -> harness.
 
-Check it before using it:
+Repair-first check (safe to repeat; never kills Chrome or touches tabs):
 
 ```sh
-omp browser-relay install --no-chrome   # re-register the native host
+bash scripts/browser-relay-repair.sh   # sandbox launcher + override + endpoint repair
+scripts/browser-relay-doctor.sh        # read-only diagnosis (exit 0 = healthy)
 ```
 
-Then reload the extension in that Chrome profile (`chrome://extensions` -> the `omp` card -> reload icon) and confirm the harness sees the tabs:
+Then confirm the harness sees the tabs:
 
 ```js
 await browser.targets({ app: "relay" })
 ```
+
+Reload the extension at `chrome://extensions` (the `omp` card -> reload icon) only when the doctor reports the native host is not running after the repair. Do not start with `omp browser-relay install --no-chrome`: it only re-registers the native-messaging manifests, does not fix the Flatpak sandbox path or the endpoint pid, and can overwrite the launcher registration. Run it only when the doctor reports the native-messaging manifest itself is missing, then re-run the repair script.
 
 Machine facts that decide whether this works:
 

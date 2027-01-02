@@ -69,6 +69,11 @@ servers:
   playwright:
     command: skillshare-playwright-mcp
     args: []
+  postward:
+    # Postward publishing: remote streamable HTTP, OAuth 2.1 resolved by each
+    # client (no secret here). The first connection per harness runs its own
+    # consent; the definition stays portable and profile-agnostic.
+    url: https://postward.cc/mcp
   search-console:
     command: npx
     args:

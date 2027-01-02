@@ -31,7 +31,7 @@ It is the **personal** Git source for non-sensitive shared AI resources. It is n
 - `skills/review-loop/reviewer-policy.yaml`: default and availability-fallback reviewer selection, loop defaults, and opt-in rules.
 - `skills/chrome-control/`: how to drive the user's own Chrome (OMP browser relay) or a headless Chromium, and the limits of each path.
 - `skills/prompt-refine/`: manual prompt refinement through a separate `prompt-refiner` subagent (`refina:` / `refina e executa:`).
-- `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools). Secrets are environment references only; the receiving clients are detected per machine.
+- `mcp.yaml`: the portable MCP connections (MiniMax coding plan and media, funes, Artificial Analysis, Stripe, Wasabi S3, Search Console, Google Ads, chrome-devtools, Postward publishing). Secrets are environment references only; the receiving clients are detected per machine. Postward (`https://postward.cc/mcp`) is remote streamable HTTP with OAuth 2.1 resolved per client; each harness signs in once and the definition stays secret-free.
 - `extras/shared-steering/AGENTS.md`: one public, generic steering baseline appended to supported native instruction files without replacing them.
 - `extras/omp-agents/`: selected personal OMP reviewer definitions. Bootstrap installs them through Skillshare's documented `extras` mechanism only when OMP is present.
 - `optional/omp/minimax-m4-reviewer.md`: opt-in source, not synced by default.

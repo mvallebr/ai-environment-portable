@@ -19,7 +19,7 @@ Read-only checks for the portable search-console Bing setup:
   - with --smoke, the pinned npx server proves the env-only Bing account path.
 No secret is printed or written; Skillshare sync is never applied here.
 
---smoke  Run the search-console-mcp@2.1.4 CLI through npx. Without a local key
+--smoke  Run the search-console-mcp@2.1.6 CLI through npx. Without a local key
          it checks the expected no-key diagnostic and a dummy-key fallback; with
          a local key it performs the owner-gated authenticated smoke.
 --help   Show this help.
@@ -117,7 +117,7 @@ else
 fi
 
 if ((SMOKE)); then
-  printf '\n== runtime smoke (npx search-console-mcp@2.1.4) ==\n'
+  printf '\n== runtime smoke (npx search-console-mcp@2.1.6) ==\n'
   if ! command -v npx >/dev/null 2>&1; then
     printf 'skipped: npx is not on PATH\n'
   else
@@ -131,7 +131,7 @@ if ((SMOKE)); then
     if [[ -n "${BING_API_KEY:-}" ]]; then
       # BING_API_KEY was exported by the sourced local file; do not put the
       # value in the npx/env command line where process args could expose it.
-      if timeout 90 npx -y search-console-mcp@2.1.4 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
+      if timeout 90 npx -y search-console-mcp@2.1.6 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
         if grep -Fq 'No bing accounts found' "$smoke_out"; then
           fail 'authenticated Bing smoke still reports no Bing accounts'
         elif grep -Fq 'InvalidApiKey' "$smoke_out"; then
@@ -148,7 +148,7 @@ if ((SMOKE)); then
     else
       # No real key: prove the missing-key diagnostic and the env-only account
       # path with a non-secret dummy value.
-      if timeout 90 env -u BING_API_KEY npx -y search-console-mcp@2.1.4 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
+      if timeout 90 env -u BING_API_KEY npx -y search-console-mcp@2.1.6 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
         if grep -Fq 'No bing accounts found' "$smoke_out"; then
           pass 'no-key diagnostic is the expected "No bing accounts" path'
         else
@@ -158,7 +158,7 @@ if ((SMOKE)); then
         note="no-key smoke command failed (network/npx unavailable?)"
         printf 'note: %s\n' "$note"
       fi
-      if timeout 90 env BING_API_KEY=portable-check-not-a-key npx -y search-console-mcp@2.1.4 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
+      if timeout 90 env BING_API_KEY=portable-check-not-a-key npx -y search-console-mcp@2.1.6 run sites_list --engine=bing --format=json >"$smoke_out" 2>&1; then
         if grep -Fq 'No bing accounts found' "$smoke_out"; then
           fail 'dummy-key run still reports no Bing account; env mapping is not reaching the server'
         elif grep -Fq 'InvalidApiKey' "$smoke_out"; then

@@ -78,7 +78,7 @@ servers:
     command: npx
     args:
       - -y
-      - search-console-mcp@2.1.4
+      - search-console-mcp@2.1.6
     env:
       # Bing Webmaster Tools uses this optional engine key. The value stays
       # in the local Skillshare credential file, never in this repository.
